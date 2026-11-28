@@ -34,7 +34,7 @@ const at = (iso: string) => new Date(iso).toISOString();
 
 const ANNOUNCEMENTS: { id: string; date: string; category: L; title: L; summary: L; content: L; image: string | L; video?: string; gallery?: string[]; download?: { url: string | L; name: string | L; label: L }; downloads?: { url: string | L; name: string | L; label: L }[]; pinned?: boolean; always?: boolean }[] = [
   {
-    id: 'communique-deces-edouard-ndandu', date: '2026-11-28T18:15:00Z', pinned: true, always: true, image: '/images/actualites/communique-deces-edouard-ndandu.jpg',
+    id: 'communique-deces-edouard-ndandu', date: '2026-11-28T18:15:00Z', pinned: true, always: true, image: '/images/actualites/partage-deces-edouard-ndandu-16-9.jpg',
     category: L("Communiqué nécrologique", "Obituary announcement", "Comunicado necrológico"),
     title: L("Communiqué de décès : le Prédicateur Édouard NDANDU, Papa Nlongi, rappelé à Dieu (Muanda)", "Death announcement: Preacher Édouard NDANDU, Papa Nlongi, called home to God (Muanda)", "Comunicado de falecimento: o Pregador Édouard NDANDU, Papa Nlongi, chamado para junto de Deus (Muanda)"),
     summary: L("L’Église EBNM KCC de la ville de Muanda annonce avec une profonde tristesse le rappel à Dieu du Prédicateur Édouard NDANDU, Papa Nlongi, serviteur fidèle de Yahwe, survenu le samedi 28 novembre 2026 à Muanda.", "The EBNM KCC Church of the city of Muanda announces with deep sorrow that Preacher Édouard NDANDU, Papa Nlongi, faithful servant of Yahweh, was called home to God on Saturday 28 November 2026 in Muanda.", "A Igreja EBNM KCC da cidade de Muanda anuncia com profunda tristeza que o Pregador Édouard NDANDU, Papa Nlongi, servo fiel de Yahweh, foi chamado para junto de Deus no sábado, 28 de novembro de 2026, em Muanda."),

@@ -210,7 +210,7 @@ for (const c of CHALLENGES) {
 }
 // Mémorial : pages d'hommage livrées avec le site.
 for (const m of SHIPPED_MEMORIALS) {
-  render(`/memorial/${m.slug}`, { title: `🕯️ ${m.honorific.fr} ${m.fullName}`, description: `${m.epitaph.fr} ${m.parish}, ${m.city}. Laissez un message de condoléances à la famille.`, image: m.photoUrl });
+  render(`/memorial/${m.slug}`, { title: `🕯️ ${m.honorific.fr} ${m.fullName}`, description: `${m.epitaph.fr} ${m.parish}, ${m.city}. Laissez un message de condoléances à la famille.`, image: m.shareImage ?? m.photoUrl });
   count += 1;
 }
 console.log(`prerender-meta : ${count} pages avec leur aperçu de partage.`);

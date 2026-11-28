@@ -108,7 +108,7 @@ function MemorialDetail({ slug }: { slug: string }) {
           </dl>
           {m.articleUrl && (
             <Link to={m.articleUrl} className="flex items-center gap-2 rounded-2xl border border-night/[0.08] bg-white px-4 py-3 text-sm font-semibold text-night shadow-sm hover:border-gold-400">
-              <Newspaper className="h-4 w-4 text-gold-600" aria-hidden />{tx('Lire le communiqué de la famille', 'Read the family’s announcement', 'Ler o comunicado da família')}
+              <Newspaper className="h-4 w-4 text-gold-600" aria-hidden />{tx('Lire le communiqué', 'Read the announcement', 'Ler o comunicado')}
             </Link>
           )}
         </aside>

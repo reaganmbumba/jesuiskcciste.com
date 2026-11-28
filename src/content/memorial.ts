@@ -27,6 +27,23 @@ export interface ShippedMemorial {
 
 export const SHIPPED_MEMORIALS: ShippedMemorial[] = [
   {
+    slug: 'edouard-ndandu',
+    fullName: 'Édouard NDANDU',
+    honorific: L('Prédicateur', 'Preacher', 'Pregador'),
+    parish: 'EBNM KCC, Ville de Muanda',
+    city: 'Muanda',
+    deathDate: '2026-11-28',
+    photoUrl: '/images/memorial/edouard-ndandu.jpg',
+    epitaph: L('Merci, Papa Nlongi, pour tes conseils et tes prédications. Pema na kimia, mosali na Yahwe.', 'Thank you, Papa Nlongi, for your advice and your preaching. Rest in peace, servant of Yahweh.', 'Obrigado, Papa Nlongi, pelos teus conselhos e pelas tuas pregações. Descansa em paz, servo de Yahweh.'),
+    biography: L(
+      'Le Prédicateur Édouard NDANDU, que tous appelaient Papa Nlongi, servait l’Église EBNM KCC dans la ville de Muanda, au Kongo Central. Grand serviteur et vaillant combattant dans l’œuvre de l’Éternel, il a été pour beaucoup un vrai père : sérieux, sage, humble, doux, joyeux et courageux.\n\nPar ses prédications et ses conseils, il a affermi la foi de nombreux fidèles et les a guidés sur le chemin de Yahwe.\n\nIl a été rappelé à Dieu le samedi 28 novembre 2026, à Muanda.\n\n« Vundila mu yenge, Papa Nlongi. »',
+      'Preacher Édouard NDANDU, whom everyone called Papa Nlongi, served the EBNM KCC Church in the city of Muanda, Kongo Central. A great servant and a valiant fighter in the work of the Eternal, he was a true father to many: serious, wise, humble, gentle, joyful and courageous.\n\nThrough his preaching and his advice, he strengthened the faith of many believers and guided them on the path of Yahweh.\n\nHe was called home to God on Saturday 28 November 2026, in Muanda.\n\n“Vundila mu yenge, Papa Nlongi.” (Rest in peace, Papa Nlongi.)',
+      'O Pregador Édouard NDANDU, a quem todos chamavam Papa Nlongi, servia a Igreja EBNM KCC na cidade de Muanda, no Kongo Central. Grande servo e valente combatente na obra do Eterno, foi para muitos um verdadeiro pai: sério, sábio, humilde, meigo, alegre e corajoso.\n\nPelas suas pregações e pelos seus conselhos, fortaleceu a fé de numerosos fiéis e guiou-os no caminho de Yahweh.\n\nFoi chamado para junto de Deus no sábado, 28 de novembro de 2026, em Muanda.\n\n« Vundila mu yenge, Papa Nlongi. » (Descansa em paz, Papa Nlongi.)',
+    ),
+    articleUrl: '/actualites/edito-ann-communique-deces-edouard-ndandu',
+    createdAt: '2026-11-28T18:15:00Z',
+  },
+  {
     slug: 'malonda-mvumbi-ruth',
     fullName: 'MALONDA MVUMBI Ruth',
     honorific: L('Maman Diaconesse', 'Mother Deaconess', 'Mamã Diaconisa'),

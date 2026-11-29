@@ -29,6 +29,24 @@ export interface ShippedMemorial {
 
 export const SHIPPED_MEMORIALS: ShippedMemorial[] = [
   {
+    slug: 'tuzolana-nkanukunu-zachari',
+    fullName: 'TUZOLANA NKANUKUNU Zachari',
+    honorific: L('Prédicateur', 'Preacher', 'Pregador'),
+    parish: 'Paroisse de Ngandu',
+    city: 'Kinshasa',
+    deathDate: null,
+    photoUrl: '/images/memorial/tuzolana-nkanukunu.jpg',
+    shareImage: '/images/actualites/partage-deces-tuzolana-nkanukunu-16-9.jpg',
+    epitaph: L('Que l’âme de notre cher prédicateur repose en paix et que le Seigneur Éternel console nos cœurs.', 'May the soul of our dear preacher rest in peace, and may the Eternal Lord comfort our hearts.', 'Que a alma do nosso querido pregador descanse em paz e que o Senhor Eterno console os nossos corações.'),
+    biography: L(
+      'Le Prédicateur TUZOLANA NKANUKUNU Zachari était serviteur de l’Éternel au sein de la paroisse de Ngandu, à Kinshasa.\n\nSa disparition brutale a plongé les membres et fidèles KCCistes dans une profonde tristesse. Unissons nos prières et notre soutien pour entourer sa famille biologique éprouvée.\n\nLe programme des obsèques et le lieu du deuil seront communiqués ultérieurement.',
+      'Preacher TUZOLANA NKANUKUNU Zachari was a servant of the Eternal in the Ngandu parish, in Kinshasa.\n\nHis sudden passing has plunged KCCiste members and faithful into deep sorrow. Let us unite our prayers and our support to surround his grieving family.\n\nThe funeral programme and the place of mourning will be announced later.',
+      'O Pregador TUZOLANA NKANUKUNU Zachari era servo do Eterno na paróquia de Ngandu, em Kinshasa.\n\nO seu falecimento repentino mergulhou os membros e fiéis KCCistas numa profunda tristeza. Unamos as nossas orações e o nosso apoio para rodear a sua família enlutada.\n\nO programa do funeral e o local do luto serão comunicados mais tarde.',
+    ),
+    articleUrl: '/actualites/edito-ann-communique-deces-tuzolana-nkanukunu',
+    createdAt: '2026-11-29T08:45:00Z',
+  },
+  {
     slug: 'edouard-ndandu',
     fullName: 'Édouard NDANDU',
     honorific: L('Prédicateur', 'Preacher', 'Pregador'),

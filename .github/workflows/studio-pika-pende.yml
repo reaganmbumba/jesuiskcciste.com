@@ -1,7 +1,7 @@
 name: Studio KCC Pika Pende
 
 # Édition « KCC Pika Pende Studio » (paroisse KCC de Pika Pende, Muanda) du même code que
-# Je suis KCCiste Studio : studio/editions/appliquer.js renomme textes, icônes et identifiants
+# Je suis KCCiste Studio : studio/editions/appliquer.cjs renomme textes, icônes et identifiants
 # dans le dossier de construction, puis la régie (.exe) et l'appli caméra (.apk) sont publiées
 # dans une version GitHub « studio-pika-pende-N ». Le dépôt garde la version Je suis KCCiste.
 on:
@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Appliquer l'édition Pika Pende
-        run: node studio/editions/appliquer.js pika-pende
+        run: node studio/editions/appliquer.cjs pika-pende
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -70,7 +70,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Appliquer l'édition Pika Pende
         working-directory: .
-        run: node studio/editions/appliquer.js pika-pende
+        run: node studio/editions/appliquer.cjs pika-pende
       - uses: actions/setup-node@v4
         with:
           node-version: 20

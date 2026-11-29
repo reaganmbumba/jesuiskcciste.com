@@ -4,7 +4,7 @@ Le code du studio (`studio/desktop`, `studio/camera`, `studio/android`) est celu
 Une édition est une autre identité (nom, icônes, chaîne YouTube, identifiants d'application) fabriquée à partir
 du même code, au moment de la construction seulement :
 
-    node studio/editions/appliquer.js pika-pende
+    node studio/editions/appliquer.cjs pika-pende
 
 Le script modifie `studio/` sur place : ne le lancez que dans un dossier de construction (GitHub Actions),
 jamais avant un commit. Chaque remplacement de `edition.json` doit être trouvé ; sinon la construction

@@ -2,7 +2,7 @@
 /*
  * Transforme le studio « Je suis KCCiste » en une autre édition (ex. : paroisse KCC de Pika Pende).
  * Usage (sur la machine de construction seulement, jamais pour commiter le résultat) :
- *   node studio/editions/appliquer.js pika-pende
+ *   node studio/editions/appliquer.cjs pika-pende
  * Les fichiers du dossier studio/ sont modifiés SUR PLACE : la version Je suis KCCiste
  * reste celle du dépôt, l'édition n'existe que dans le dossier de construction.
  * Chaque remplacement doit être trouvé au moins une fois : si le code du studio change,

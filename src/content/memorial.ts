@@ -29,6 +29,24 @@ export interface ShippedMemorial {
 
 export const SHIPPED_MEMORIALS: ShippedMemorial[] = [
   {
+    slug: 'coco-luzolo',
+    fullName: 'COCO LUZOLO',
+    honorific: L('Maman Diaconesse', 'Mother Deaconess', 'Mamã Diaconisa'),
+    parish: '',
+    city: '',
+    deathDate: '2026-11-29',
+    photoUrl: '/images/memorial/coco-luzolo.jpg',
+    shareImage: '/images/actualites/partage-deces-coco-luzolo-16-9.jpg',
+    epitaph: L('Ta vie a été un exemple de foi, d’amour et de bonté. Tu resteras à jamais dans nos cœurs.', 'Your life was an example of faith, love and kindness. You will remain in our hearts forever.', 'A tua vida foi um exemplo de fé, de amor e de bondade. Ficarás para sempre nos nossos corações.'),
+    biography: L(
+      'Maman Diaconesse COCO LUZOLO était l’épouse du Prédicateur José TEKASALA.\n\nElle a été rappelée à Dieu de manière inopinée le dimanche 29 novembre 2026 au matin. Sa vie a été un exemple de foi, d’amour et de bonté.\n\nPuisse l’Éternel, notre Dieu, nous consoler et nous fortifier. Paix à son âme.',
+      'Mother Deaconess COCO LUZOLO was the wife of Preacher José TEKASALA.\n\nShe was unexpectedly called home to God on the morning of Sunday 29 November 2026. Her life was an example of faith, love and kindness.\n\nMay the Eternal, our God, comfort us and strengthen us. May her soul rest in peace.',
+      'A Mamã Diaconisa COCO LUZOLO era a esposa do Pregador José TEKASALA.\n\nFoi chamada inesperadamente para junto de Deus na manhã de domingo 29 de novembro de 2026. A sua vida foi um exemplo de fé, de amor e de bondade.\n\nQue o Eterno, nosso Deus, nos console e nos fortaleça. Paz à sua alma.',
+    ),
+    articleUrl: '/actualites/edito-ann-communique-deces-coco-luzolo',
+    createdAt: '2026-11-29T22:50:00Z',
+  },
+  {
     slug: 'tuzolana-nkanukunu-zachari',
     fullName: 'TUZOLANA NKANUKUNU Zachari',
     honorific: L('Prédicateur', 'Preacher', 'Pregador'),

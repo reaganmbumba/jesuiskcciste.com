@@ -1,0 +1,60 @@
+{
+  "nom": "KCC Pika Pende Studio",
+  "package": {
+    "name": "pika-pende-studio",
+    "productName": "KCC Pika Pende Studio",
+    "description": "Régie de direct de la paroisse KCC de Pika Pende (Muanda) : téléphones caméras, habillage et diffusion YouTube",
+    "author": "Paroisse KCC Pika Pende",
+    "build.appId": "com.jesuiskcciste.studio.pikapende",
+    "build.productName": "KCC Pika Pende Studio",
+    "build.artifactName": "Pika-Pende-Studio-Setup-${version}.${ext}",
+    "build.nsis.shortcutName": "KCC Pika Pende Studio"
+  },
+  "images": {
+    "desktop/build/icon.png": "icone-512.png",
+    "android/app/src/main/res/mipmap-mdpi/ic_launcher.png": "android/48.png",
+    "android/app/src/main/res/mipmap-hdpi/ic_launcher.png": "android/72.png",
+    "android/app/src/main/res/mipmap-xhdpi/ic_launcher.png": "android/96.png",
+    "android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png": "android/144.png",
+    "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png": "android/192.png",
+    "android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png": "android/48-rond.png",
+    "android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png": "android/72-rond.png",
+    "android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png": "android/96-rond.png",
+    "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png": "android/144-rond.png",
+    "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png": "android/192-rond.png"
+  },
+  "remplacements": [
+    { "fichiers": ["desktop/renderer/anim.js"], "de": "https://www.youtube.com/@Jesuiskcciste", "vers": "https://www.youtube.com/@KCCPikaPende" },
+    { "fichiers": ["desktop/renderer/anim.js"], "de": "label = 'JE SUIS KCCISTE'", "vers": "label = 'PIKA PENDE'" },
+    { "fichiers": ["desktop/renderer/anim.js"], "de": "p < 1 ? 'JE SUIS KCCISTE'", "vers": "p < 1 ? 'PIKA PENDE'" },
+    { "fichiers": ["desktop/renderer/anim.js"], "de": "ctx.fillText('Je suis KCCiste', x + 88 * U", "vers": "ctx.fillText('KCC Pika Pende', x + 88 * U" },
+    { "fichiers": ["desktop/renderer/anim.js"], "de": "['▶', '#ff0000', 'YouTube', 'Je suis KCCiste'], ['f', '#1877f2', 'Facebook', 'Je suis KCCiste']", "vers": "['▶', '#ff0000', 'YouTube', '@KCCPikaPende'], ['f', '#1877f2', 'Facebook', 'KCC Pika Pende']" },
+
+    { "fichiers": ["desktop/renderer/regie.js", "desktop/renderer/index.html", "desktop/renderer/tv.js"], "de": "JE SUIS KCCISTE TV", "vers": "KCC PIKA PENDE" },
+    { "fichiers": ["desktop/renderer/regie.js"], "de": "siteAuto: true", "vers": "siteAuto: false" },
+    { "fichiers": ["desktop/renderer/regie.js", "desktop/renderer/site.js"], "de": "'Culte en direct · Je suis KCCiste'", "vers": "'Culte en direct · KCC Pika Pende'" },
+    { "fichiers": ["desktop/renderer/regie.js", "desktop/renderer/index.html"], "de": "Abonnez-vous à la chaîne Je suis KCCiste", "vers": "Abonnez-vous à la chaîne KCC Pika Pende" },
+    { "fichiers": ["desktop/renderer/regie.js"], "de": "tvEnd3: 'jesuiskcciste.com'", "vers": "tvEnd3: 'youtube.com/@KCCPikaPende'" },
+    { "fichiers": ["desktop/renderer/tv.js"], "de": "S.tvEnd3 || 'jesuiskcciste.com'", "vers": "S.tvEnd3 || 'youtube.com/@KCCPikaPende'" },
+    { "fichiers": ["desktop/renderer/index.html"], "de": "id=\"tvEnd3\" placeholder=\"jesuiskcciste.com\"", "vers": "id=\"tvEnd3\" placeholder=\"youtube.com/@KCCPikaPende\"" },
+    { "fichiers": ["desktop/renderer/regie.js"], "de": "'Bienvenue sur la chaîne Je suis KCCiste · Abonnez-vous et partagez le direct · jesuiskcciste.com'", "vers": "'Bienvenue au culte en direct de la paroisse KCC de Pika Pende (Muanda) · Abonnez-vous à @KCCPikaPende et partagez le direct'" },
+    { "fichiers": ["desktop/renderer/index.html"], "de": "Bienvenue sur la chaîne Je suis KCCiste · Abonnez-vous · jesuiskcciste.com", "vers": "Bienvenue au culte de la paroisse KCC de Pika Pende · Abonnez-vous à @KCCPikaPende" },
+    { "fichiers": ["desktop/renderer/regie.js"], "de": "'kcc-studio-regie'", "vers": "'pika-pende-studio-regie'" },
+    { "fichiers": ["desktop/renderer/site.js"], "de": "'kcc-studio-site'", "vers": "'pika-pende-studio-site'" },
+    { "fichiers": ["desktop/renderer/regie.js"], "de": "'JE SUIS KCCISTE'", "vers": "'PIKA PENDE'" },
+    { "fichiers": ["desktop/renderer/index.html"], "de": "<option value=\"brand\">JE SUIS KCCISTE</option>", "vers": "<option value=\"brand\">PIKA PENDE</option>" },
+    { "fichiers": ["desktop/renderer/regie.js"], "de": "https://studio.youtube.com/channel/UCg4Hdo9XEX8OI7MQH64iX2g/livestreaming/stream", "vers": "https://www.youtube.com/livestreaming/stream" },
+    { "fichiers": ["desktop/renderer/index.html"], "de": "<b>Je suis KCCiste</b><small>Studio · régie de direct</small>", "vers": "<b>KCC Pika Pende</b><small>Studio · paroisse de Muanda</small>" },
+    { "fichiers": ["desktop/renderer/index.html"], "de": "<h3>Sur le site jesuiskcciste.com</h3>", "vers": "<h3>Sur le site jesuiskcciste.com (facultatif)</h3>" },
+
+    { "fichiers": ["desktop/renderer/regie.js", "desktop/renderer/index.html", "desktop/main.js", "camera/camera.js", "camera/camera.html"], "de": "Je suis KCCiste Studio", "vers": "KCC Pika Pende Studio" },
+    { "fichiers": ["desktop/renderer/index.html", "camera/camera.html", "camera/accueil-telephone.html"], "de": "KCC Studio Caméra", "vers": "Pika Pende Caméra" },
+    { "fichiers": ["camera/camera.html"], "de": "<small>Je suis KCCiste</small>", "vers": "<small>Paroisse KCC · Muanda</small>" },
+    { "fichiers": ["camera/accueil-telephone.html"], "de": "<small>Je suis KCCiste · régie de direct</small>", "vers": "<small>Paroisse KCC · Muanda · régie de direct</small>" },
+    { "fichiers": ["camera/accueil-telephone.html", "desktop/server.js"], "de": "KCC-Studio-Camera.apk", "vers": "Pika-Pende-Camera.apk" },
+    { "fichiers": ["desktop/server.js"], "de": "app: 'kcc-studio'", "vers": "app: 'kcc-studio', edition: 'pika-pende'" },
+
+    { "fichiers": ["android/app/build.gradle"], "de": "applicationId 'com.jesuiskcciste.studio.camera'", "vers": "applicationId 'com.jesuiskcciste.studio.pikapende.camera'" },
+    { "fichiers": ["android/app/src/main/res/values/strings.xml"], "de": ">KCC Studio Caméra<", "vers": ">Pika Pende Caméra<" }
+  ]
+}

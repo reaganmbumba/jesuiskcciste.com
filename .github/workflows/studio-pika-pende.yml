@@ -1,0 +1,120 @@
+name: Studio KCC Pika Pende
+
+# Édition « KCC Pika Pende Studio » (paroisse KCC de Pika Pende, Muanda) du même code que
+# Je suis KCCiste Studio : studio/editions/appliquer.js renomme textes, icônes et identifiants
+# dans le dossier de construction, puis la régie (.exe) et l'appli caméra (.apk) sont publiées
+# dans une version GitHub « studio-pika-pende-N ». Le dépôt garde la version Je suis KCCiste.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'studio/**'
+      - '.github/workflows/studio-pika-pende.yml'
+
+permissions:
+  contents: write
+
+env:
+  KCC_VERSION_CODE: ${{ github.run_number }}
+  KCC_VERSION_NAME: 1.0.${{ github.run_number }}
+
+jobs:
+  android:
+    name: Appli caméra (APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Appliquer l'édition Pika Pende
+        run: node studio/editions/appliquer.js pika-pende
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # même clé de signature d'une construction à l'autre (sinon il faudrait désinstaller avant chaque mise à jour)
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: kcc-studio-camera-key-v1
+      - name: Clé de signature (secret facultatif)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KCC_STUDIO_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/studio.jks"
+            echo "KCC_STUDIO_KEYSTORE_PATH=$RUNNER_TEMP/studio.jks" >> "$GITHUB_ENV"
+          fi
+      - name: Construire l'APK
+        working-directory: studio/android
+        env:
+          KCC_STUDIO_KEYSTORE_PASSWORD: ${{ secrets.KCC_STUDIO_KEYSTORE_PASSWORD }}
+          KCC_STUDIO_KEY_ALIAS: ${{ secrets.KCC_STUDIO_KEY_ALIAS }}
+          KCC_STUDIO_KEY_PASSWORD: ${{ secrets.KCC_STUDIO_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          mkdir -p ../out
+          cp app/build/outputs/apk/debug/*.apk ../out/pika-pende-camera.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pika-pende-camera
+          path: studio/out/pika-pende-camera.apk
+
+  windows:
+    name: Régie Windows (.exe)
+    needs: android
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: studio/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - name: Appliquer l'édition Pika Pende
+        working-directory: .
+        run: node studio/editions/appliquer.js pika-pende
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/download-artifact@v4
+        with:
+          name: pika-pende-camera
+          path: studio/desktop/camera-apk
+      - name: Nom attendu par la régie
+        shell: bash
+        run: mv camera-apk/pika-pende-camera.apk camera-apk/kcc-studio-camera.apk
+      - run: npm ci
+      - run: npm test
+      - run: npm version ${{ env.KCC_VERSION_NAME }} --no-git-tag-version --allow-same-version
+      - name: Construire l'installateur
+        run: npx electron-builder --win nsis --x64 --publish never
+      - name: Rassembler
+        shell: bash
+        run: |
+          mkdir -p ../out
+          cp dist/*.exe "../out/Pika-Pende-Studio-Setup.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pika-pende-windows
+          path: studio/out/Pika-Pende-Studio-Setup.exe
+
+  release:
+    name: Publier
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: studio-pika-pende-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: KCC Pika Pende Studio ${{ env.KCC_VERSION_NAME }}
+          prerelease: ${{ github.ref != 'refs/heads/main' }}
+          body: |
+            Régie de direct de la paroisse KCC de Pika Pende (Muanda).
+            - Pika-Pende-Studio-Setup.exe : à installer sur le PC Windows de la régie.
+            - pika-pende-camera.apk : à installer sur chaque téléphone caméra (Android).
+          files: |
+            out/Pika-Pende-Studio-Setup.exe
+            out/pika-pende-camera.apk

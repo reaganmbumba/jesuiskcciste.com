@@ -105,10 +105,10 @@ function renderTiles() {
     t.className = 'tile' + (s.id === pgmId ? ' pgm' : s.id === pvwId ? ' pvw' : '') + (s.kind === 'phone' && !s.connected ? ' off' : '');
     t.dataset.id = s.id;
     const label = s.id === pgmId ? 'ANTENNE' : s.id === pvwId ? 'APERÇU' : '';
-    t.innerHTML = `<span class="badge" ${label ? '' : 'hidden'}>${label}</span><div class="meta"><span class="num">${i + 1}</span><span class="name" title="${esc(s.name)}">${esc(s.name)}</span>${s.kind === 'phone' ? `<span class="dotc ${s.connected ? 'on' : ''}" title="${s.connected ? 'connectée' : 'déconnectée'}"></span>` : ''}${s.kind !== 'standby' ? '<button class="x" title="Retirer">×</button>' : ''}</div>`;
+    t.innerHTML = `<span class="badge" ${label ? '' : 'hidden'}>${label}</span><div class="meta"><span class="num">${i + 1}</span><span class="name" title="${esc(s.name)}">${esc(s.name)}</span>${s.kind === 'phone' ? `<span class="dotc ${s.connected ? 'on' : ''}" title="${s.connected ? 'connectée' : 'déconnectée'}"></span>` : ''}${Mixer.has(s.id) ? `<button class="snd" title="${Mixer.isMuted(s.id) ? 'Rallumer le son' : 'Couper le son'} de cette source">${Mixer.isMuted(s.id) ? '🔇' : '🔊'}</button>` : ''}${s.kind !== 'standby' ? '<button class="x" title="Retirer">×</button>' : ''}</div>`;
     t.prepend(s.cv);
-    t.onclick = (e) => { if (e.target.classList.contains('x')) { removeSource(s.id); return; } setPreview(s.id); };
-    t.ondblclick = (e) => { if (!e.target.classList.contains('x')) take(s.id, 'cut'); };
+    t.onclick = (e) => { if (e.target.classList.contains('x')) { removeSource(s.id); return; } if (e.target.classList.contains('snd')) { Mixer.setMute(s.id, !Mixer.isMuted(s.id)); return; } setPreview(s.id); };
+    t.ondblclick = (e) => { if (!e.target.closest('.x,.snd')) take(s.id, 'cut'); };
     s.tile = t; box.append(t);
   });
   $('pvwName').textContent = byId(pvwId)?.name || '—';
@@ -382,14 +382,22 @@ const Mixer = (() => {
     for (const b of buses) if (b.except !== id) gain.connect(b.node);
     const c = { label, node, gain, an, kind, chain: null };
     chans.set(id, c); wire(id, c);
-    apply(); renderChans();
+    apply(); renderChans(); if (byId(id)) renderTiles();
   }
-  function remove(id) { const c = chans.get(id); if (!c) return; try { c.chain?.stop(); c.node.disconnect(); c.gain.disconnect(); } catch {} chans.delete(id); renderChans(); }
+  function remove(id) { const c = chans.get(id); if (!c) return; try { c.chain?.stop(); c.node.disconnect(); c.gain.disconnect(); } catch {} chans.delete(id); renderChans(); if (byId(id)) renderTiles(); }
+  const confOf = (id) => { const c = chans.get(id); return c ? cfg(id, c.kind !== 'phone') : null; };
+  /** Coupe ou rallume le son d'une caméra ou d'une source (tuile, mixeur, télécommande). */
+  function setMute(id, v) {
+    const conf = confOf(id); if (!conf) return;
+    conf.mute = !!v; save(); apply(); renderChans(); renderTiles();
+    if (typeof Remote === 'object') Remote.push(true);
+  }
   function apply() {
     for (const [id, c] of chans) {
       const conf = cfg(id, c.kind !== 'phone');
       let on = conf.on;
       if (S.followOn && c.kind === 'phone') on = onAir(id);
+      if (conf.mute) on = false; // son de cette caméra coupé (bouton 🔇)
       c.gain.gain.setTargetAtTime(on ? conf.gain : 0, ctx.currentTime, 0.08);
     }
     master.gain.setTargetAtTime(muted ? 0 : S.masterGain, ctx.currentTime, 0.05);
@@ -400,7 +408,8 @@ const Mixer = (() => {
     for (const [id, c] of chans) {
       const conf = cfg(id, c.kind !== 'phone');
       const el = document.createElement('div'); el.className = 'chan'; el.dataset.id = id;
-      el.innerHTML = `<label class="cn check"><input type="checkbox" ${conf.on ? 'checked' : ''}> ${esc(c.label)}</label><span class="muted small">${Math.round(conf.gain * 100)} %</span><div class="meter"><i></i></div><input type="range" min="0" max="2" step="0.05" value="${conf.gain}"><label class="check small voice" title="Voix plus claire : graves sourds coupés, présence, volume égalisé, souffle baissé entre les phrases. Pour les micros de voix, pas pour la musique."><input type="checkbox" class="vx" ${conf.voice ? 'checked' : ''}> ✨ Voix plus claire</label>`;
+      el.innerHTML = `<label class="cn check"><input type="checkbox" ${conf.on ? 'checked' : ''}> ${esc(c.label)}</label><button class="btn small snd ${conf.mute ? 'gold' : ''}" title="Couper ou rallumer le son de cette source">${conf.mute ? '🔇 Son coupé' : '🔊'}</button><span class="muted small">${Math.round(conf.gain * 100)} %</span><div class="meter"><i></i></div><input type="range" min="0" max="2" step="0.05" value="${conf.gain}"><label class="check small voice" title="Voix plus claire : graves sourds coupés, présence, volume égalisé, souffle baissé entre les phrases. Pour les micros de voix, pas pour la musique."><input type="checkbox" class="vx" ${conf.voice ? 'checked' : ''}> ✨ Voix plus claire</label>`;
+      el.querySelector('.snd').onclick = () => setMute(id, !conf.mute);
       el.querySelector('.vx').onchange = (e) => { conf.voice = e.target.checked; wire(id, c); save(); };
       el.querySelector('.cn input[type=checkbox]').onchange = (e) => { conf.on = e.target.checked; apply(); save(); };
       el.querySelector('input[type=range]').oninput = (e) => { conf.gain = Number(e.target.value); el.querySelector('.muted').textContent = Math.round(conf.gain * 100) + ' %'; apply(); save(); };
@@ -415,6 +424,7 @@ const Mixer = (() => {
   return {
     ctx, dest, add, remove, apply, renderChans,
     follow: apply,
+    has: (id) => chans.has(id), isMuted: (id) => !!confOf(id)?.mute, setMute,
     setMonitor(on) { monitorOn = on; try { if (on) master.connect(ctx.destination); else master.disconnect(ctx.destination); } catch {} },
     toggleMute() { muted = !muted; apply(); return muted; },
     track: () => dest.stream.getAudioTracks()[0],

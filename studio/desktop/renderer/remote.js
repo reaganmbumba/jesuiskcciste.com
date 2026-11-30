@@ -12,7 +12,7 @@ const Remote = (() => {
   function state() {
     return {
       type: 'state',
-      sources: sources.map((s, i) => ({ id: s.id, n: i + 1, name: s.name, kind: s.kind, on: s.kind === 'standby' || s.kind === 'image' || s.kind === 'video' || s.kind === 'screen' || s.kind === 'device' || s.kind === 'split' || !!s.connected })),
+      sources: sources.map((s, i) => ({ id: s.id, n: i + 1, name: s.name, kind: s.kind, on: s.kind === 'standby' || s.kind === 'image' || s.kind === 'video' || s.kind === 'screen' || s.kind === 'device' || s.kind === 'split' || !!s.connected, snd: Mixer.has(s.id) ? !Mixer.isMuted(s.id) : null })),
       pgm: pgmId, pvw: pvwId, live: Live.state(), rec: typeof Rec === 'object' && Rec.on(),
       names: (S.ltList || []).map((p) => p.name + (p.role ? ' · ' + p.role : '')),
       lt: $('ltState')?.classList.contains('on'), ftb,
@@ -37,6 +37,7 @@ const Remote = (() => {
     take: (a) => { if (a.id && byId(a.id)) take(a.id, a.mode === 'fade' ? 'fade' : 'cut'); },
     cut: () => take(pvwId, 'cut'), fade: () => take(pvwId, 'fade'),
     ftb: () => click('ftbBtn'),
+    mute: (a) => { if (Mixer.has(a.id)) Mixer.setMute(a.id, a.on === undefined ? !Mixer.isMuted(a.id) : !a.on); },
     key: (a) => { if (/^(g|v|f|e|a|q|c|r|k|p|l|o|x|y|ArrowLeft|ArrowRight)$/.test(a.k)) key(a.k); },
     lt: (a) => { if (a.show === false) click('ltHide'); else if (Number.isInteger(a.i) && S.ltList[a.i]) { const p = S.ltList[a.i]; S.ltName = p.name; S.ltRole = p.role; $('ltName').value = p.name; $('ltRole').value = p.role; save(); showLt(); } else showLt(); },
     live: async (a) => { if (a.on && Live.state() === 'off') await Live.start(); else if (!a.on && Live.state() !== 'off') await Live.stop(); },

@@ -181,3 +181,4 @@ h3{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--gold
 .swatch{display:inline-block;width:22px;height:14px;border-radius:4px;vertical-align:middle;border:1px solid var(--line)}
 .chan .voice{grid-column:1/-1;font-size:11.5px}
 #splitParts{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}#splitParts label,#splitBox>label{display:flex;flex-direction:column;gap:3px;font-size:12.5px}
+.tile .snd{background:none;border:0;cursor:pointer;font-size:13px;padding:0 2px;line-height:1}

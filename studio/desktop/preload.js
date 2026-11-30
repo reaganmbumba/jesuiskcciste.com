@@ -21,4 +21,10 @@ contextBridge.exposeInMainWorld('kcc', {
   onLiveLog: on('live-log'),
   onLiveExit: on('live-exit'),
   onServerLog: on('server-log'),
+  relay: (p, body) => ipcRenderer.invoke('relay', p, body),
+  ytChatStart: (input) => ipcRenderer.invoke('yt-chat-start', input),
+  ytChatStop: () => ipcRenderer.invoke('yt-chat-stop'),
+  onYtChat: on('yt-chat'),
+  clipSave: (o) => ipcRenderer.invoke('clip-save', o),
+  openClips: () => ipcRenderer.invoke('open-clips'),
 });

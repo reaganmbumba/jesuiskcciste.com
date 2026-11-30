@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const QRCode = require('qrcode');
 const { startServer, lanAddresses } = require('./server');
 const { LiveOutput, Recording, detectEncoders } = require('./output');
+const extras = require('./extras');
 
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
@@ -102,4 +103,6 @@ ipcMain.handle('rec-stop', async () => {
   return f;
 });
 ipcMain.handle('open-folder', (_e, p) => { if (p && fs.existsSync(p)) shell.showItemInFolder(p); else shell.openPath(rec.dir); });
+extras.register(ipcMain, { ffmpeg: FFMPEG, clipDir: () => path.join(rec.dir, 'Clips'), send });
+ipcMain.handle('open-clips', () => { const d = path.join(rec.dir, 'Clips'); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); });
 ipcMain.handle('open-url', (_e, u) => { if (/^https:\/\//.test(u)) shell.openExternal(u); });

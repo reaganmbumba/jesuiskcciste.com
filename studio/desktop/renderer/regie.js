@@ -86,6 +86,7 @@ function removeSource(id) {
   if (s.kind === 'standby') return;
   if (s.stream && s.kind !== 'phone') s.stream.getTracks().forEach((t) => t.stop());
   if (s.kind === 'phone') Phones.forget(s);
+  if (s.kind === 'remote' && typeof Invite === 'object') Invite.close(s);
   if (s.url) URL.revokeObjectURL(s.url);
   Mixer.remove(s.id);
   sources.splice(i, 1);
@@ -129,7 +130,7 @@ function take(id, mode) {
   Mixer.follow();
   renderTiles(); tally();
 }
-function tally() { Phones.tally(); }
+function tally() { Phones.tally(); if (typeof Invite === 'object') Invite.tally(); }
 
 /* ---------- dessin ---------- */
 const pgm = $('pgm'), pctx = pgm.getContext('2d');
@@ -186,9 +187,13 @@ function brandScreen(ctx, w, h, t, line1, line2, countdown) {
   ctx.restore();
 }
 function countdownText() {
-  if (!S.sbTime) return '';
-  const [hh, mm] = S.sbTime.split(':').map(Number); const now = new Date(); const tgt = new Date(now); tgt.setHours(hh, mm, 0, 0);
-  let ms = tgt - now; if (ms < -60000) return ''; ms = Math.max(0, ms);
+  // compte à rebours lancé depuis l'onglet « Culte » (à la seconde), sinon l'heure de l'écran d'attente
+  const cd = typeof Culte === 'object' ? Culte.countdownTarget() : 0;
+  if (!cd && !S.sbTime) return '';
+  let ms;
+  if (cd) ms = cd - Date.now();
+  else { const [hh, mm] = S.sbTime.split(':').map(Number); const now = new Date(); const tgt = new Date(now); tgt.setHours(hh, mm, 0, 0); ms = tgt - now; }
+  if (ms < -60000) return ''; ms = Math.max(0, ms);
   const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60, z = (n) => String(n).padStart(2, '0');
   return h ? `${h}:${z(m)}:${z(sec)}` : `${z(m)}:${z(sec)}`;
 }
@@ -201,9 +206,11 @@ function drawSource(ctx, s, w, h, t) {
   if (!s) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h); return; }
   if (s.kind === 'standby') { brandScreen(ctx, w, h, t, S.sbLine1, S.sbLine2, countdownText()); return; }
   if (s.kind === 'phone' && !s.connected) { placeholder(ctx, w, h, `${s.name} : en attente du téléphone…`); return; }
+  if (s.kind === 'remote' && !s.connected) { placeholder(ctx, w, h, `${s.name} : en attente de l'invité…`); return; }
   if (!isReady(s.el)) { placeholder(ctx, w, h, 'Chargement…'); return; }
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
-  const mode = s.kind === 'phone' || s.kind === 'device' ? 'cover' : 'contain';
+  // invité à distance : téléphone tenu en hauteur → image entière, sinon plein cadre
+  const mode = s.kind === 'phone' || s.kind === 'device' || (s.kind === 'remote' && s.el.videoWidth >= s.el.videoHeight) ? 'cover' : 'contain';
   fit(ctx, s.el, 0, 0, w, h, mode, s.mirror);
 }
 
@@ -309,6 +316,7 @@ function render() {
   drawBadge(pctx, t); drawTitle(pctx); drawCard(pctx, t); drawLowerThird(pctx, t); drawTicker(pctx, dt);
   if (typeof Anim === 'object') Anim.draw(pctx, t);
   if (typeof Tv === 'object') Tv.draw(pctx, t);
+  if (typeof Culte === 'object') Culte.draw(pctx, t);
   if (ltOn && ltHideAt && Date.now() > ltHideAt) hideLt();
   // fondu au noir par-dessus tout
   const fk = ftb ? clamp01((t - ftbStart) / 800) : 0;
@@ -329,6 +337,7 @@ const Mixer = (() => {
   master.connect(dest); master.connect(masterAn);
   let monitorOn = false, muted = false;
   const chans = new Map(); // id -> { label, node, gain, an, kind }
+  const buses = new Set(); // retours « tout sauf une voie » (invités à distance)
   const buf = new Float32Array(1024);
   const level = (an) => { an.getFloatTimeDomainData(buf); let p = 0; for (const v of buf) p = Math.max(p, Math.abs(v)); const db = 20 * Math.log10(p || 1e-6); return clamp01((db + 60) / 60); };
 
@@ -338,6 +347,7 @@ const Mixer = (() => {
     remove(id);
     const gain = ctx.createGain(), an = ctx.createAnalyser(); an.fftSize = 1024;
     node.connect(gain); gain.connect(master); node.connect(an);
+    for (const b of buses) if (b.except !== id) gain.connect(b.node);
     chans.set(id, { label, node, gain, an, kind });
     apply(); renderChans();
   }
@@ -374,6 +384,14 @@ const Mixer = (() => {
     setMonitor(on) { monitorOn = on; try { if (on) master.connect(ctx.destination); else master.disconnect(ctx.destination); } catch {} },
     toggleMute() { muted = !muted; apply(); return muted; },
     track: () => dest.stream.getAudioTracks()[0],
+    /** Retour son : tout le direct sauf la voie « except » (l'invité ne s'entend pas lui-même). */
+    busExcept(except) {
+      const node = ctx.createGain(), out = ctx.createMediaStreamDestination(); node.connect(out);
+      const b = { node, except, out };
+      buses.add(b);
+      for (const [id, c] of chans) if (id !== except) c.gain.connect(node);
+      return { track: out.stream.getAudioTracks()[0], close() { buses.delete(b); for (const c of chans.values()) { try { c.gain.disconnect(node); } catch {} } try { node.disconnect(); } catch {} } };
+    },
   };
 })();
 
@@ -724,7 +742,7 @@ async function init() {
   document.addEventListener('click', () => { $('addMenu').hidden = true; });
   $('addMenu').querySelectorAll('[data-add]').forEach((b) => b.onclick = () => {
     $('addMenu').hidden = true;
-    ({ device: addDevice, screen: addScreen, image: addImage, video: addVideo })[b.dataset.add]();
+    ({ device: addDevice, screen: addScreen, image: addImage, video: addVideo, invite: () => Invite.add() })[b.dataset.add]();
   });
   $('muteAll').onclick = () => { const m = Mixer.toggleMute(); $('muteAll').textContent = m ? '🔊 Remettre' : '🔇 Couper'; $('muteAll').classList.toggle('gold', m); };
   $('monitorOn').onchange = (e) => Mixer.setMonitor(e.target.checked);
@@ -771,4 +789,4 @@ async function init() {
   renderTiles(); Phones.renderList(); Mixer.renderChans();
 }
 init();
-window.__kcc = { sources, take, setPreview, S, Mixer, byId };
+window.__kcc = { sources, take, setPreview, S, Mixer, byId, addSource, removeSource, renderTiles };

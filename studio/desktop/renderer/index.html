@@ -56,6 +56,7 @@
             <button data-add="video">🎞️ Vidéo (fichier)</button>
             <button data-add="invite">🌍 Invité à distance (par internet)</button>
             <button data-add="youtube">▶️ Vidéo ou direct YouTube (lien)</button>
+            <button data-add="split">🔲 Écran partagé (2 à 4 caméras)</button>
           </div>
         </div>
       </div>
@@ -90,6 +91,12 @@
       <h3>Caméras connectées</h3>
       <div id="phoneList" class="phonelist"><p class="muted">Aucun téléphone pour l'instant.</p></div>
       <p class="muted small" id="netWarn" hidden></p>
+      <div class="card">
+        <h3>📲 Télécommande sur téléphone</h3>
+        <p class="muted small">Pilotez la régie depuis un téléphone en marchant dans l'église : caméras, coupe, fondu, animations, paroles, noms, direct.</p>
+        <button class="btn small gold" id="remoteShow">Afficher le code QR de la télécommande</button>
+        <div class="qrcard" id="remoteBox" hidden></div>
+      </div>
       <div class="card">
         <h3>🌍 Invité à distance</h3>
         <p class="muted small">Un prédicateur ou un frère dans une autre ville passe dans le direct depuis son téléphone, par internet : envoyez-lui un lien.</p>
@@ -170,6 +177,17 @@
         <p class="muted small">Cliquez un commentaire pour le montrer à l'écran.</p>
         <div class="reslist" id="ytList"></div>
         <div class="row"><input type="text" id="ytManual" class="grow" placeholder="Message d'un fidèle (WhatsApp…) : Nom : texte"><button class="btn small" id="ytSend">Afficher</button></div>
+      </div>
+
+      <div class="card" id="splitCard">
+        <h3>🔲 Écran partagé</h3>
+        <p class="muted small">2 à 4 caméras à l'écran en même temps (prédicateur et traducteur, chorale et soliste, invités). Il devient une source : mettez-le en aperçu puis à l'antenne. Si « le son suit l'antenne » est coché, le son des caméras affichées reste ouvert.</p>
+        <div class="row"><button class="btn small gold" id="splitOn">＋ Créer l'écran partagé</button></div>
+        <div id="splitBox" hidden>
+          <label>Disposition<select id="splitLayout"></select></label>
+          <div id="splitParts" class="grid2"></div>
+          <label class="check"><input type="checkbox" id="splitNames"> Nom de la source dans chaque case</label>
+        </div>
       </div>
 
       <div class="card">
@@ -374,6 +392,8 @@
         <h3>Entrée son du PC</h3>
         <p class="muted small">Table de mixage, micro USB ou micro du PC.</p>
         <select id="micSel"></select>
+        <label class="check"><input type="checkbox" id="micNs"> Réduction du bruit et de l'écho de la salle (micro de voix seul ; à éviter avec une table de mixage qui envoie aussi la musique)</label>
+        <p class="muted small">Pour chaque voie, cochez « ✨ Voix plus claire » (onglet Son › Voies) sur les micros de voix.</p>
       </div>
       <div class="card">
         <h3>Voies</h3>
@@ -474,5 +494,7 @@
 <script src="chroma.js"></script>
 <script src="ytsrc.js"></script>
 <script src="prog.js"></script>
+<script src="remote.js"></script>
+<script src="split.js"></script>
 </body>
 </html>

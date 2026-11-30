@@ -13,6 +13,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const crypto = require('node:crypto');
 const { WebSocketServer } = require('ws');
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.apk': 'application/vnd.android.package-archive' };
@@ -34,6 +35,9 @@ function lanAddresses() {
 function startServer({ port = 8787, cameraDir, apkPath, log = () => {} } = {}) {
   let regie = null; // un seul poste de régie à la fois
   const cameras = new Map(); // id -> { ws, name, devId }
+  const remotes = new Map(); // id -> ws des télécommandes (téléphone qui pilote la régie)
+  // code secret de la télécommande, nouveau à chaque démarrage (dans le code QR de la régie)
+  const remoteKey = crypto.randomBytes(9).toString('base64url');
   let seq = 0;
 
   const send = (ws, msg) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); };
@@ -71,12 +75,27 @@ function startServer({ port = 8787, cameraDir, apkPath, log = () => {} } = {}) {
       for (const [id, c] of cameras) { send(ws, camInfo(id, c)); send(c.ws, { type: 'regie-ready' }); }
       ws.on('message', (data) => {
         let m; try { m = JSON.parse(data); } catch { return; }
-        const c = cameras.get(m.to);
-        if (c) { const { to, ...rest } = m; send(c.ws, rest); }
+        const { to, ...rest } = m;
+        if (to === 'remotes') { for (const r of remotes.values()) send(r, rest); return; }
+        if (remotes.has(to)) { send(remotes.get(to), rest); return; }
+        const c = cameras.get(to);
+        if (c) send(c.ws, rest);
       });
       ws.on('close', () => {
         if (regie === ws) { regie = null; log('régie déconnectée'); for (const c of cameras.values()) send(c.ws, { type: 'regie-gone' }); }
       });
+      return;
+    }
+
+    if (role === 'remote') {
+      if (url.searchParams.get('k') !== remoteKey) { ws.close(4003, 'code'); return; }
+      const rid = 'rc' + (++seq);
+      remotes.set(rid, ws);
+      log(`télécommande connectée (${remote})`);
+      send(regie, { type: 'remote-join', from: rid });
+      send(ws, { type: 'hello', regie: !!regie });
+      ws.on('message', (data) => { let m; try { m = JSON.parse(data); } catch { return; } if (m && typeof m === 'object') send(regie, { type: 'remote-cmd', from: rid, cmd: m }); });
+      ws.on('close', () => { remotes.delete(rid); log('télécommande partie'); send(regie, { type: 'remote-cmd', from: rid, cmd: { type: 'bye' } }); });
       return;
     }
 
@@ -122,8 +141,9 @@ function startServer({ port = 8787, cameraDir, apkPath, log = () => {} } = {}) {
       server.listen(p, '0.0.0.0', () => {
         resolve({
           port: server.address().port,
+          remoteKey,
           close: () => { clearInterval(beat); wss.close(); server.close(); },
-          stats: () => ({ cameras: cameras.size, regie: !!regie }),
+          stats: () => ({ cameras: cameras.size, regie: !!regie, remotes: remotes.size }),
         });
       });
     };

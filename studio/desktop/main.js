@@ -80,7 +80,10 @@ ipcMain.handle('info', async () => {
   const addrs = lanAddresses().map((a) => a.address);
   const qrs = {};
   for (const a of addrs) qrs[a] = await QRCode.toDataURL(`http://${a}:${port}/camera`, { margin: 1, width: 360, color: { dark: '#0b1530', light: '#ffffff' } });
-  return { port, addresses: addrs, qrs, version: app.getVersion(), recDir: rec.dir, ffmpeg: FFMPEG };
+  // télécommande : page servie aux téléphones, avec le code secret de ce démarrage
+  const remote = {};
+  for (const a of addrs) { const url = `http://${a}:${port}/telecommande.html?k=${server?.remoteKey || ''}`; remote[a] = { url, qr: await QRCode.toDataURL(url, { margin: 1, width: 300, color: { dark: '#0b1530', light: '#ffffff' } }) }; }
+  return { port, addresses: addrs, qrs, remote, version: app.getVersion(), recDir: rec.dir, ffmpeg: FFMPEG };
 });
 
 ipcMain.handle('encoders', () => { if (!encoders) encoders = detectEncoders(FFMPEG); return encoders; });

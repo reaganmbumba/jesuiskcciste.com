@@ -88,6 +88,7 @@ function removeSource(id) {
   if (s.kind === 'phone') Phones.forget(s);
   if (s.kind === 'remote' && typeof Invite === 'object') Invite.close(s);
   if (s.kind === 'youtube' && typeof YtSrc === 'object') YtSrc.close(s);
+  if (s.kind === 'split' && S.split) { S.split.on = false; save(); }
   if (s.url) URL.revokeObjectURL(s.url);
   Mixer.remove(s.id);
   sources.splice(i, 1);
@@ -127,10 +128,13 @@ function take(id, mode) {
   pvwId = old;
   ftb = false;
   const s = byId(id); if (s.kind === 'video') { s.el.currentTime = 0; s.el.play().catch(() => {}); }
-  const o = byId(old); if (o && o.kind === 'video') setTimeout(() => { if (pgmId !== o.id) o.el.pause(); }, transDur + 50);
+  if (s.kind === 'split' && typeof Split === 'object') Split.playVideos();
+  const o = byId(old); if (o && o.kind === 'video') setTimeout(() => { if (!onAir(o.id)) o.el.pause(); }, transDur + 50);
   Mixer.follow();
   renderTiles(); tally();
 }
+/** la source est-elle vue à l'antenne (seule ou dans l'écran partagé) ? */
+function onAir(id) { return id === pgmId || (typeof Split === 'object' && Split.shows(id)); }
 function tally() { Phones.tally(); if (typeof Invite === 'object') Invite.tally(); }
 
 /* ---------- dessin ---------- */
@@ -209,6 +213,7 @@ function drawSource(ctx, s, w, h, t) {
   if (s.kind === 'phone' && !s.connected) { placeholder(ctx, w, h, `${s.name} : en attente du téléphone…`); return; }
   if (s.kind === 'remote' && !s.connected) { placeholder(ctx, w, h, `${s.name} : en attente de l'invité…`); return; }
   if (s.kind === 'youtube' && !s.connected) { placeholder(ctx, w, h, 'YouTube : chargement de la vidéo…'); return; }
+  if (s.kind === 'split') { if (typeof Split === 'object') Split.draw(ctx, s, w, h, t); return; }
   if (!isReady(s.el)) { placeholder(ctx, w, h, 'Chargement…'); return; }
   // incrustation (chroma.js) : le fond de couleur est remplacé par l'arrière-plan choisi
   const keyOn = typeof Chroma === 'object' && Chroma.wants(s), el = keyOn ? Chroma.keyed(s, t) : s.el;
@@ -349,20 +354,42 @@ const Mixer = (() => {
 
   function key(id) { const s = byId(id); return s?.devId ? 'p:' + s.devId : id; }
   function cfg(id, defOn) { const k = key(id); if (!S.chans[k]) S.chans[k] = { on: defOn, gain: 1 }; return S.chans[k]; }
+  /** « Voix plus claire » : coupe les graves sourds, enlève le côté boueux, ajoute de la présence,
+   *  égalise le volume (compresseur) et baisse le souffle entre les phrases (porte douce). */
+  function voiceChain() {
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 90; hp.Q.value = 0.7;
+    const mud = ctx.createBiquadFilter(); mud.type = 'peaking'; mud.frequency.value = 250; mud.Q.value = 1; mud.gain.value = -3;
+    const pres = ctx.createBiquadFilter(); pres.type = 'peaking'; pres.frequency.value = 3200; pres.Q.value = 0.9; pres.gain.value = 3.5;
+    const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 9000; air.gain.value = 1.5;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -26; comp.knee.value = 8; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.18;
+    const make = ctx.createGain(); make.gain.value = 1.5;
+    const gate = ctx.createGain(); const an = ctx.createAnalyser(); an.fftSize = 512;
+    hp.connect(mud); mud.connect(pres); pres.connect(air); air.connect(comp); comp.connect(make); make.connect(gate); hp.connect(an);
+    const b = new Float32Array(512); let open = 1;
+    const t = setInterval(() => { an.getFloatTimeDomainData(b); let r = 0; for (const v of b) r += v * v; const db = 10 * Math.log10(r / b.length || 1e-9); const want = db > -52 ? 1 : 0.35; if (want !== open) { open = want; gate.gain.setTargetAtTime(want, ctx.currentTime, want === 1 ? 0.01 : 0.25); } }, 30);
+    return { input: hp, output: gate, stop() { clearInterval(t); try { hp.disconnect(); mud.disconnect(); pres.disconnect(); air.disconnect(); comp.disconnect(); make.disconnect(); gate.disconnect(); } catch {} } };
+  }
+  function wire(id, c) {
+    try { c.node.disconnect(c.gain); } catch {}
+    if (c.chain) { try { c.node.disconnect(c.chain.input); } catch {} c.chain.stop(); c.chain = null; }
+    if (cfg(id, c.kind !== 'phone').voice) { c.chain = voiceChain(); c.node.connect(c.chain.input); c.chain.output.connect(c.gain); }
+    else c.node.connect(c.gain);
+  }
   function add(id, label, node, kind, defOn) {
     remove(id);
     const gain = ctx.createGain(), an = ctx.createAnalyser(); an.fftSize = 1024;
-    node.connect(gain); gain.connect(master); node.connect(an);
+    gain.connect(master); node.connect(an);
     for (const b of buses) if (b.except !== id) gain.connect(b.node);
-    chans.set(id, { label, node, gain, an, kind });
+    const c = { label, node, gain, an, kind, chain: null };
+    chans.set(id, c); wire(id, c);
     apply(); renderChans();
   }
-  function remove(id) { const c = chans.get(id); if (!c) return; try { c.node.disconnect(); c.gain.disconnect(); } catch {} chans.delete(id); renderChans(); }
+  function remove(id) { const c = chans.get(id); if (!c) return; try { c.chain?.stop(); c.node.disconnect(); c.gain.disconnect(); } catch {} chans.delete(id); renderChans(); }
   function apply() {
     for (const [id, c] of chans) {
       const conf = cfg(id, c.kind !== 'phone');
       let on = conf.on;
-      if (S.followOn && c.kind === 'phone') on = id === pgmId;
+      if (S.followOn && c.kind === 'phone') on = onAir(id);
       c.gain.gain.setTargetAtTime(on ? conf.gain : 0, ctx.currentTime, 0.08);
     }
     master.gain.setTargetAtTime(muted ? 0 : S.masterGain, ctx.currentTime, 0.05);
@@ -373,8 +400,9 @@ const Mixer = (() => {
     for (const [id, c] of chans) {
       const conf = cfg(id, c.kind !== 'phone');
       const el = document.createElement('div'); el.className = 'chan'; el.dataset.id = id;
-      el.innerHTML = `<label class="cn check"><input type="checkbox" ${conf.on ? 'checked' : ''}> ${esc(c.label)}</label><span class="muted small">${Math.round(conf.gain * 100)} %</span><div class="meter"><i></i></div><input type="range" min="0" max="2" step="0.05" value="${conf.gain}">`;
-      el.querySelector('input[type=checkbox]').onchange = (e) => { conf.on = e.target.checked; apply(); save(); };
+      el.innerHTML = `<label class="cn check"><input type="checkbox" ${conf.on ? 'checked' : ''}> ${esc(c.label)}</label><span class="muted small">${Math.round(conf.gain * 100)} %</span><div class="meter"><i></i></div><input type="range" min="0" max="2" step="0.05" value="${conf.gain}"><label class="check small voice" title="Voix plus claire : graves sourds coupés, présence, volume égalisé, souffle baissé entre les phrases. Pour les micros de voix, pas pour la musique."><input type="checkbox" class="vx" ${conf.voice ? 'checked' : ''}> ✨ Voix plus claire</label>`;
+      el.querySelector('.vx').onchange = (e) => { conf.voice = e.target.checked; wire(id, c); save(); };
+      el.querySelector('.cn input[type=checkbox]').onchange = (e) => { conf.on = e.target.checked; apply(); save(); };
       el.querySelector('input[type=range]').oninput = (e) => { conf.gain = Number(e.target.value); el.querySelector('.muted').textContent = Math.round(conf.gain * 100) + ' %'; apply(); save(); };
       box.append(el);
     }
@@ -413,7 +441,9 @@ async function openMic() {
   Mixer.remove('pc-mic');
   if (S.mic === 'none') return;
   try {
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: S.mic && S.mic !== 'default' ? { exact: S.mic } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2 } });
+    // réduction du bruit et de l'écho de Chrome : seulement si demandée (elle abîme la musique d'une table de mixage)
+    const ns = !!S.micNs;
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: S.mic && S.mic !== 'default' ? { exact: S.mic } : undefined, echoCancellation: ns, noiseSuppression: ns, autoGainControl: false, channelCount: ns ? 1 : 2 } });
     const label = micStream.getAudioTracks()[0]?.label || 'Entrée son du PC';
     Mixer.add('pc-mic', '🎙️ ' + label, Mixer.ctx.createMediaStreamSource(micStream), 'mic', true);
   } catch (e) { toast('Entrée son du PC indisponible : ' + e.message, 'err'); }
@@ -437,6 +467,7 @@ const Phones = (() => {
     return conf;
   }
   function onMsg(m) {
+    if (m.type === 'remote-join' || m.type === 'remote-cmd') { if (typeof Remote === 'object') Remote.onMsg(m); return; }
     if (m.type === 'camera-join') {
       const devId = m.devId || m.id;
       let s = sources.find((x) => x.kind === 'phone' && x.devId === devId);
@@ -484,7 +515,7 @@ const Phones = (() => {
   }
   function closePc(s) { if (s.pc) { try { s.pc.close(); } catch {} s.pc = null; } }
   function markOff(s) { closePc(s); s.connected = false; Mixer.remove(s.id); renderTiles(); renderList(); }
-  function sendTally(s) { sendTo(s.camId, { type: 'tally', state: s.id === pgmId ? 'program' : s.id === pvwId ? 'preview' : 'off', live: Live.isLive() }); }
+  function sendTally(s) { sendTo(s.camId, { type: 'tally', state: onAir(s.id) ? 'program' : s.id === pvwId ? 'preview' : 'off', live: Live.isLive() }); }
   function tallyAll() { for (const s of byCam.values()) sendTally(s); }
   function forget(s) { if (s.camId) { sendTo(s.camId, { type: 'bye' }); byCam.delete(s.camId); } closePc(s); delete S.phones[s.devId]; save(); renderList(); }
 
@@ -518,7 +549,7 @@ const Phones = (() => {
       box.append(el);
     }
   }
-  return { connect, tally: tallyAll, forget, renderList };
+  return { connect, tally: tallyAll, forget, renderList, send: sendTo };
 })();
 
 /* ---------- sources du PC ---------- */
@@ -748,11 +779,12 @@ async function init() {
   document.addEventListener('click', () => { $('addMenu').hidden = true; });
   $('addMenu').querySelectorAll('[data-add]').forEach((b) => b.onclick = () => {
     $('addMenu').hidden = true;
-    ({ device: addDevice, screen: addScreen, image: addImage, video: addVideo, invite: () => Invite.add(), youtube: () => YtSrc.add() })[b.dataset.add]();
+    ({ device: addDevice, screen: addScreen, image: addImage, video: addVideo, invite: () => Invite.add(), youtube: () => YtSrc.add(), split: () => Split.add() })[b.dataset.add]();
   });
   $('muteAll').onclick = () => { const m = Mixer.toggleMute(); $('muteAll').textContent = m ? '🔊 Remettre' : '🔇 Couper'; $('muteAll').classList.toggle('gold', m); };
   $('monitorOn').onchange = (e) => Mixer.setMonitor(e.target.checked);
   $('micSel').onchange = (e) => { S.mic = e.target.value; save(); openMic(); };
+  $('micNs').checked = !!S.micNs; $('micNs').onchange = (e) => { S.micNs = e.target.checked; save(); openMic(); };
   $('ytHelp').onclick = (e) => { e.preventDefault(); api?.openUrl('https://studio.youtube.com/channel/UCg4Hdo9XEX8OI7MQH64iX2g/livestreaming/stream'); };
   $('siteAdmin').onclick = () => api?.openUrl('https://jesuiskcciste.com/admin/directs');
   $('siteDirect').onclick = () => api?.openUrl('https://jesuiskcciste.com/direct');

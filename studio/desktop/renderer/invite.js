@@ -100,7 +100,7 @@ const Invite = (() => {
     } finally { g.busy = false; }
   }
 
-  function sendTally(g) { if (g.gid) send(g, { type: 'tally', gid: g.gid, state: g.src.id === pgmId ? 'program' : g.src.id === pvwId ? 'preview' : 'off', live: Live.isLive() }); }
+  function sendTally(g) { if (g.gid) send(g, { type: 'tally', gid: g.gid, state: onAir(g.src.id) ? 'program' : g.src.id === pvwId ? 'preview' : 'off', live: Live.isLive() }); }
   function tally() { for (const g of guests.values()) sendTally(g); }
 
   async function add() {

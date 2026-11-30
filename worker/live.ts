@@ -21,6 +21,8 @@
 
 export interface LiveEnv { SUPABASE_URL?: string; SUPABASE_ANON_KEY?: string; CALLS_APP_ID?: string; CALLS_APP_SECRET?: string }
 
+/** Le relais accepte les appels de toute origine : publish reste protégé par le jeton administrateur. */
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization' };
 const RTC = 'https://rtc.live.cloudflare.com/v1/apps/';
 /** Places du plateau : plateau1 … plateau10 (une piste de retour par invité). */
 const PLATEAU = Array.from({ length: 10 }, (_, i) => `plateau${i + 1}`);
@@ -31,7 +33,7 @@ const WATCHABLE = new Set(['video', 'audio', 'retour', 'voix', ...PLATEAU, ...GU
 const SID = /^[A-Za-z0-9_-]{8,128}$/;
 
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS } });
 
 async function rtc(env: LiveEnv, path: string, method: string, body?: unknown) {
   const r = await fetch(RTC + env.CALLS_APP_ID + path, {
@@ -56,6 +58,8 @@ async function hasPermission(env: LiveEnv, token: string, permission: string): P
 }
 
 export async function handleLive(request: Request, env: LiveEnv, path: string): Promise<Response> {
+  // La régie « sans installation » (fichier HTML ouvert depuis le PC) appelle le relais depuis une autre origine.
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...CORS, 'Access-Control-Max-Age': '86400' } });
   if (request.method !== 'POST') return json({ error: 'method' }, 405);
   if (!env.CALLS_APP_ID || !env.CALLS_APP_SECRET) return json({ error: 'not-configured' }, 503);
   let body: Record<string, unknown>;

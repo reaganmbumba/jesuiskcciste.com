@@ -181,6 +181,14 @@
 
     <!-- HABILLAGE -->
     <section class="pane" data-pane="gfx">
+      <div class="card">
+        <h3>🎥 Look de l'image</h3>
+        <p class="muted small">Retouche des caméras en direct, comme un iPhone ou un film : couleurs, contraste, lumière. Les textes et le logo ne changent pas.</p>
+        <select id="look"></select>
+        <label class="lab">Intensité <input type="range" id="lookStrength" min="0" max="1" step="0.05"></label>
+        <label class="check"><input type="checkbox" id="lookBars"> Bandes noires du cinéma (format large)</label>
+        <label class="check"><input type="checkbox" id="lookOnVideo"> Aussi sur les vidéos (fichiers)</label>
+      </div>
       <div class="card tvcard">
         <h3>📺 Animations TV <span class="muted small">touches G · V · F · E</span></h3>
         <p class="muted small">Générique d'ouverture <span class="state" id="tvIntroState">prêt</span></p>
@@ -413,5 +421,6 @@
 <script src="data/paroles.js"></script>
 <script src="data/bible.js"></script>
 <script src="culte.js"></script>
+<script src="look.js"></script>
 </body>
 </html>

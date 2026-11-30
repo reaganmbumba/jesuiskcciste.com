@@ -211,7 +211,9 @@ function drawSource(ctx, s, w, h, t) {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
   // invité à distance : téléphone tenu en hauteur → image entière, sinon plein cadre
   const mode = s.kind === 'phone' || s.kind === 'device' || (s.kind === 'remote' && s.el.videoWidth >= s.el.videoHeight) ? 'cover' : 'contain';
-  fit(ctx, s.el, 0, 0, w, h, mode, s.mirror);
+  // look façon iPhone ou cinéma (look.js) pour les caméras
+  if (typeof Look === 'object' && Look.wants(s)) Look.draw(ctx, s, w, h, t, () => fit(ctx, s.el, 0, 0, w, h, mode, s.mirror));
+  else fit(ctx, s.el, 0, 0, w, h, mode, s.mirror);
 }
 
 /* habillage (repris du studio du site) */

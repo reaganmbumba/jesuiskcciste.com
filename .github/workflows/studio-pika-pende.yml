@@ -101,6 +101,17 @@ jobs:
     needs: [android, windows]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Édition Pika Pende
+        run: node studio/editions/appliquer.cjs pika-pende
+      - name: Régie en un seul fichier HTML (sans installation)
+        run: |
+          npm ci --prefix studio/desktop --ignore-scripts
+          mkdir -p out
+          node studio/desktop/tools/html-web.cjs out/Regie-Pika-Pende-Studio.html
       - uses: actions/download-artifact@v4
         with:
           path: out
@@ -115,6 +126,8 @@ jobs:
             Régie de direct de la paroisse KCC de Pika Pende (Muanda).
             - Pika-Pende-Studio-Setup.exe : à installer sur le PC Windows de la régie.
             - pika-pende-camera.apk : à installer sur chaque téléphone caméra (Android).
+            - Regie-Pika-Pende-Studio.html : la régie sans installation (double-clic, s'ouvre dans Chrome ou Edge) : caméras du PC, habillage, enregistrement.
           files: |
             out/Pika-Pende-Studio-Setup.exe
             out/pika-pende-camera.apk
+            out/Regie-Pika-Pende-Studio.html

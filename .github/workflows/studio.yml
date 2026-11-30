@@ -91,6 +91,15 @@ jobs:
     needs: [android, windows]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Régie en un seul fichier HTML (sans installation)
+        run: |
+          npm ci --prefix studio/desktop --ignore-scripts
+          mkdir -p out
+          node studio/desktop/tools/html-web.cjs out/Regie-KCC-Studio.html
       - uses: actions/download-artifact@v4
         with:
           path: out
@@ -105,6 +114,8 @@ jobs:
             Régie de direct Je suis KCCiste Studio.
             - KCC-Studio-Setup.exe : à installer sur le PC Windows de la régie.
             - kcc-studio-camera.apk : à installer sur chaque téléphone caméra (Android).
+            - Regie-KCC-Studio.html : la régie sans installation (double-clic, s'ouvre dans Chrome ou Edge) : caméras du PC, habillage, enregistrement.
           files: |
             out/KCC-Studio-Setup.exe
             out/kcc-studio-camera.apk
+            out/Regie-KCC-Studio.html

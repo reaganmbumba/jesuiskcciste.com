@@ -178,3 +178,4 @@ h3{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--gold
 .invq{display:flex;gap:12px;align-items:center;margin:10px 0}
 .invq img{width:140px;height:140px;border-radius:8px;background:#fff}
 .invq input{flex:1;min-width:0}
+.swatch{display:inline-block;width:22px;height:14px;border-radius:4px;vertical-align:middle;border:1px solid var(--line)}

@@ -208,12 +208,14 @@ function drawSource(ctx, s, w, h, t) {
   if (s.kind === 'phone' && !s.connected) { placeholder(ctx, w, h, `${s.name} : en attente du téléphone…`); return; }
   if (s.kind === 'remote' && !s.connected) { placeholder(ctx, w, h, `${s.name} : en attente de l'invité…`); return; }
   if (!isReady(s.el)) { placeholder(ctx, w, h, 'Chargement…'); return; }
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+  // incrustation (chroma.js) : le fond de couleur est remplacé par l'arrière-plan choisi
+  const keyOn = typeof Chroma === 'object' && Chroma.wants(s), el = keyOn ? Chroma.keyed(s, t) : s.el;
+  if (keyOn) Chroma.drawBg(ctx, s, w, h, t); else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h); }
   // invité à distance : téléphone tenu en hauteur → image entière, sinon plein cadre
   const mode = s.kind === 'phone' || s.kind === 'device' || (s.kind === 'remote' && s.el.videoWidth >= s.el.videoHeight) ? 'cover' : 'contain';
   // look façon iPhone ou cinéma (look.js) pour les caméras
-  if (typeof Look === 'object' && Look.wants(s)) Look.draw(ctx, s, w, h, t, () => fit(ctx, s.el, 0, 0, w, h, mode, s.mirror));
-  else fit(ctx, s.el, 0, 0, w, h, mode, s.mirror);
+  if (typeof Look === 'object' && Look.wants(s)) Look.draw(ctx, s, w, h, t, () => fit(ctx, el, 0, 0, w, h, mode, s.mirror));
+  else fit(ctx, el, 0, 0, w, h, mode, s.mirror);
 }
 
 /* habillage (repris du studio du site) */

@@ -189,6 +189,23 @@
         <label class="check"><input type="checkbox" id="lookBars"> Bandes noires du cinéma (format large)</label>
         <label class="check"><input type="checkbox" id="lookOnVideo"> Aussi sur les vidéos (fichiers)</label>
       </div>
+      <div class="card">
+        <h3>🟩 Fond vert (incrustation)</h3>
+        <p class="muted small">Filmez devant un fond d'une seule couleur (drap vert ou bleu, bien éclairé, sans plis) : la régie le remplace par un autre arrière-plan.</p>
+        <label class="lab">Caméra <select id="keySrc"></select></label>
+        <label class="check"><input type="checkbox" id="keyOn"> Remplacer le fond de cette caméra</label>
+        <div class="row">
+          <label class="lab grow">Couleur du fond
+            <select id="keyColor"><option value="vert">Vert</option><option value="bleu">Bleu</option><option value="choisie">Couleur choisie</option></select>
+          </label>
+          <button class="btn small" id="keyPick" title="Cliquer ensuite sur le fond dans l'aperçu">🎯 Choisir dans l'image</button>
+        </div>
+        <p class="muted small" id="keyRgbBox" hidden>Couleur choisie : <span id="keySwatch" class="swatch"></span></p>
+        <label class="lab">Nouvel arrière-plan <select id="keyBg"></select></label>
+        <label class="lab">Tolérance (plus = retire plus de fond) <input type="range" id="keySim" min="0.02" max="0.4" step="0.01"></label>
+        <label class="lab">Douceur des bords <input type="range" id="keySmooth" min="0" max="0.3" step="0.01"></label>
+        <label class="lab">Retirer les reflets de couleur sur la personne <input type="range" id="keySpill" min="0" max="1" step="0.05"></label>
+      </div>
       <div class="card tvcard">
         <h3>📺 Animations TV <span class="muted small">touches G · V · F · E</span></h3>
         <p class="muted small">Générique d'ouverture <span class="state" id="tvIntroState">prêt</span></p>
@@ -422,5 +439,6 @@
 <script src="data/bible.js"></script>
 <script src="culte.js"></script>
 <script src="look.js"></script>
+<script src="chroma.js"></script>
 </body>
 </html>

@@ -19,7 +19,9 @@ let first = true;
 html = html.replace(/<script src="([^"]+)"><\/script>/g, (m, src) => {
   if (/^https?:/.test(src)) return m;
   if (sansBible && /bible\.js$/.test(src)) return '<script>window.BIBLE = window.BIBLE || null;</script>';
-  const file = path.resolve(R, src);
+  let file = path.resolve(R, src);
+  // sur le serveur du site, les modules sont installés à la racine du dépôt
+  if (!fs.existsSync(file) && src.includes('node_modules/')) file = path.resolve(D, '..', '..', 'node_modules', src.split('node_modules/')[1]);
   // la bibliothèque Supabase (webpack) a besoin d'une adresse de script : on la sert en data:
   if (/supabase\.js$/.test(src)) return `<script src="data:text/javascript;base64,${fs.readFileSync(file).toString('base64')}"></script>`;
   let s = `<script>\n${inlineImgs(js(file))}\n</script>`;

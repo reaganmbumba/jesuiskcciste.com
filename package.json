@@ -6,7 +6,7 @@
   "description": "JE SUIS KCCiste — La communauté KCCiste",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && vite-node scripts/prerender-meta.ts",
+    "build": "tsc -b && vite build && vite-node scripts/prerender-meta.ts && node scripts/regie-en-ligne.cjs",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",

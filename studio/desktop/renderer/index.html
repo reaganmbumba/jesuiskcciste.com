@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: file:; media-src 'self' blob: mediastream: file:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com 'self'; connect-src ws://127.0.0.1:* 'self' https://anawpwprqvzxgzcpqqwu.supabase.co; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: file:; media-src 'self' blob: mediastream: file:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com 'self'; connect-src ws://127.0.0.1:* 'self' https://anawpwprqvzxgzcpqqwu.supabase.co wss://anawpwprqvzxgzcpqqwu.supabase.co https://jesuiskcciste.com; script-src 'self'">
 <title>Je suis KCCiste Studio</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Archivo:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="regie.css">
@@ -54,6 +54,7 @@
             <button data-add="screen">🖥️ Écran ou fenêtre du PC (chants, PowerPoint)</button>
             <button data-add="image">🖼️ Image (affiche, annonce)</button>
             <button data-add="video">🎞️ Vidéo (fichier)</button>
+            <button data-add="invite">🌍 Invité à distance (par internet)</button>
           </div>
         </div>
       </div>
@@ -64,6 +65,7 @@
   <aside class="side">
     <nav class="tabs" role="tablist">
       <button class="tab on" data-tab="phones">📱 Téléphones</button>
+      <button class="tab" data-tab="culte">⛪ Culte</button>
       <button class="tab" data-tab="gfx">✨ Habillage</button>
       <button class="tab" data-tab="audio">🎚️ Son</button>
       <button class="tab" data-tab="out">📡 Diffusion</button>
@@ -87,6 +89,94 @@
       <h3>Caméras connectées</h3>
       <div id="phoneList" class="phonelist"><p class="muted">Aucun téléphone pour l'instant.</p></div>
       <p class="muted small" id="netWarn" hidden></p>
+      <div class="card">
+        <h3>🌍 Invité à distance</h3>
+        <p class="muted small">Un prédicateur ou un frère dans une autre ville passe dans le direct depuis son téléphone, par internet : envoyez-lui un lien.</p>
+        <button class="btn small gold" id="inviteAdd">＋ Invité à distance</button>
+        <div id="inviteList" class="phonelist"></div>
+      </div>
+    </section>
+
+    <!-- CULTE -->
+    <section class="pane" data-pane="culte">
+      <div class="card">
+        <h3>🎬 Clip <span class="muted small">touche X</span> <span class="state" id="clipState">…</span></h3>
+        <p class="muted small">La régie garde en mémoire les dernières secondes de l'antenne. Un clic enregistre un clip MP4, et sa version verticale pour les Shorts YouTube, TikTok et les statuts WhatsApp.</p>
+        <label class="check"><input type="checkbox" id="clipMem"> Mémoire allumée</label>
+        <div class="row">
+          <label class="lab grow">Durée <select id="clipSec"><option value="30">30 s</option><option value="60">60 s</option><option value="90">90 s</option></select></label>
+          <label class="lab grow">Version verticale <select id="clipShort"><option value="flou">Image entière, fond flou</option><option value="centre">Recadrée au centre</option><option value="">Sans version verticale</option></select></label>
+        </div>
+        <div class="row"><button class="btn small gold" id="clipBtn">🎬 Clip (X)</button><button class="btn small ghost" id="clipOpen">Ouvrir le dossier des clips</button></div>
+      </div>
+
+      <div class="card deck" id="deckCard" hidden>
+        <h3><span id="deckTitle"></span> <span class="state" id="deckState">masqué</span></h3>
+        <p class="decktext" id="deckText"></p>
+        <div class="row">
+          <button class="btn small" id="deckPrev">◀ Précédent</button><span class="muted small" id="deckPos"></span><button class="btn small" id="deckNext">Suivant ▶</button>
+        </div>
+        <div class="row"><button class="btn small gold" id="deckShow">Afficher (L)</button><button class="btn small" id="deckHide">Masquer</button><button class="btn small ghost" id="deckClose">Fermer</button></div>
+        <p class="muted small">Flèches ← → du clavier pour passer d'une diapo à l'autre.</p>
+      </div>
+
+      <div class="card">
+        <h3>🎵 Paroles des chants</h3>
+        <div class="row"><input type="text" id="chantQ" class="grow" placeholder="Numéro ou titre du chant (recueil KCC)"><select id="chantLang" style="width:auto"><option value="">Tous</option><option value="L">Lingala</option><option value="K">Kikongo</option></select></div>
+        <div class="reslist" id="chantRes"></div>
+      </div>
+
+      <div class="card">
+        <h3>📖 Verset biblique</h3>
+        <div class="row"><input type="text" id="versRef" class="grow" placeholder="Ex. : Jean 3:16-18 · Ps 23 · 1 Co 13:4-7"><button class="btn small gold" id="versGo">Chercher</button></div>
+        <p class="muted small">Bible Augustin Crampon (1923). Le texte s'affiche dans la carte verset (onglet Habillage), en plusieurs diapos si le passage est long.</p>
+      </div>
+
+      <div class="card">
+        <h3>🕊️ Paroles du Prophète</h3>
+        <input type="text" id="parQ" placeholder="Chercher un mot…">
+        <div class="reslist" id="parRes"></div>
+      </div>
+
+      <div class="card">
+        <h3>🙏 Offrande <span class="muted small">touche O</span> <span class="state" id="offState">masqué</span></h3>
+        <input type="text" id="offTitle" placeholder="OFFRANDES ET DÎMES">
+        <textarea id="offLines" rows="4" placeholder="Un numéro par ligne, par exemple :&#10;M-Pesa : 08… (nom)&#10;Orange Money : 08… (nom)&#10;Airtel Money : 09… (nom)"></textarea>
+        <div class="row"><button class="btn small gold" id="offShow">Afficher (O)</button><button class="btn small" id="offHide">Masquer</button></div>
+      </div>
+
+      <div class="card">
+        <h3>⏳ Compte à rebours avant le culte <span class="state" id="cdState">arrêté</span></h3>
+        <div class="row">
+          <label class="lab grow">Durée <select id="cdMin"><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option></select></label>
+          <label class="lab grow">Musique (onglet Son) <select id="cdMusic"></select></label>
+        </div>
+        <label class="lab">À zéro
+          <select id="cdEnd"><option value="generique">Générique d'ouverture</option><option value="apercu">Passer l'aperçu à l'antenne</option><option value="rien">Rien (rester sur l'écran d'attente)</option></select>
+        </label>
+        <div class="row"><button class="btn small gold" id="cdStart">▶ Lancer</button></div>
+        <p class="muted small">L'écran d'attente passe à l'antenne avec le compte à rebours ; la musique tourne en boucle et s'arrête en fondu à zéro.</p>
+      </div>
+
+      <div class="card">
+        <h3>💬 Commentaires du direct YouTube <span class="muted small">touche Y</span> <span class="state" id="ytState">arrêté</span></h3>
+        <input type="text" id="ytLink" placeholder="Lien du direct YouTube (ou @chaîne pendant le direct)">
+        <div class="row">
+          <button class="btn small gold" id="ytStart">▶ Lire les commentaires</button><button class="btn small" id="ytHide">Masquer</button>
+          <label class="lab inline">Durée <select id="ytDur"><option value="8">8 s</option><option value="12">12 s</option><option value="20">20 s</option></select></label>
+        </div>
+        <label class="check"><input type="checkbox" id="ytAuto"> Afficher chaque nouveau commentaire tout seul</label>
+        <p class="muted small">Cliquez un commentaire pour le montrer à l'écran.</p>
+        <div class="reslist" id="ytList"></div>
+        <div class="row"><input type="text" id="ytManual" class="grow" placeholder="Message d'un fidèle (WhatsApp…) : Nom : texte"><button class="btn small" id="ytSend">Afficher</button></div>
+      </div>
+
+      <div class="card">
+        <h3>🔁 Vidéos de pause en boucle</h3>
+        <p class="muted small">Une vidéo mise en boucle recommence toute seule tant qu'elle est à l'antenne (attente, collecte, pause).</p>
+        <button class="btn small gold" id="loopAdd">＋ Vidéo de pause (en boucle)</button>
+        <div class="mlist" id="loopList"></div>
+      </div>
     </section>
 
     <!-- HABILLAGE -->
@@ -317,5 +407,11 @@
 <script src="anim.js"></script>
 <script src="tv.js"></script>
 <script src="site.js"></script>
+<script src="../node_modules/@supabase/supabase-js/dist/umd/supabase.js"></script>
+<script src="invite.js"></script>
+<script src="data/cantiques.js"></script>
+<script src="data/paroles.js"></script>
+<script src="data/bible.js"></script>
+<script src="culte.js"></script>
 </body>
 </html>

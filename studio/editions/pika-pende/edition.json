@@ -12,6 +12,7 @@
   },
   "images": {
     "desktop/build/icon.png": "icone-512.png",
+    "desktop/renderer/img/logo-kcc.png": "logo-ecran.png",
     "android/app/src/main/res/mipmap-mdpi/ic_launcher.png": "android/48.png",
     "android/app/src/main/res/mipmap-hdpi/ic_launcher.png": "android/72.png",
     "android/app/src/main/res/mipmap-xhdpi/ic_launcher.png": "android/96.png",
@@ -30,7 +31,7 @@
     { "fichiers": ["desktop/renderer/anim.js"], "de": "ctx.fillText('Je suis KCCiste', x + 88 * U", "vers": "ctx.fillText('KCC Pika Pende', x + 88 * U" },
     { "fichiers": ["desktop/renderer/anim.js"], "de": "['▶', '#ff0000', 'YouTube', 'Je suis KCCiste'], ['f', '#1877f2', 'Facebook', 'Je suis KCCiste']", "vers": "['▶', '#ff0000', 'YouTube', '@KCCPikaPende'], ['f', '#1877f2', 'Facebook', 'KCC Pika Pende']" },
 
-    { "fichiers": ["desktop/renderer/regie.js", "desktop/renderer/index.html", "desktop/renderer/tv.js"], "de": "JE SUIS KCCISTE TV", "vers": "KCC PIKA PENDE" },
+    { "fichiers": ["desktop/renderer/regie.js", "desktop/renderer/index.html", "desktop/renderer/tv.js"], "de": "JE SUIS KCCISTE TV", "vers": "PIKA PENDE TV" },
     { "fichiers": ["desktop/renderer/regie.js"], "de": "siteAuto: true", "vers": "siteAuto: false" },
     { "fichiers": ["desktop/renderer/regie.js", "desktop/renderer/site.js"], "de": "'Culte en direct · Je suis KCCiste'", "vers": "'Culte en direct · KCC Pika Pende'" },
     { "fichiers": ["desktop/renderer/regie.js", "desktop/renderer/index.html"], "de": "Abonnez-vous à la chaîne Je suis KCCiste", "vers": "Abonnez-vous à la chaîne KCC Pika Pende" },

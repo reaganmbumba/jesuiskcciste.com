@@ -153,7 +153,7 @@ const Music = (() => {
     p.textContent = playing && el.duration ? `${fmt(el.currentTime)} / ${fmt(el.duration)}` : '';
   }, 500);
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  return { add, render, stop, setVol: (v) => { if (gain && playing) ramp(v, .2); }, setLoop: (l) => { el.loop = l; } };
+  return { add, render, stop, play, playing: () => playing, setVol: (v) => { if (gain && playing) ramp(v, .2); }, setLoop: (l) => { el.loop = l; } };
 })();
 
 /* ---------- modèles de direct ---------- */

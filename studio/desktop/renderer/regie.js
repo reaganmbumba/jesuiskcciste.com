@@ -594,12 +594,12 @@ const Live = (() => {
     Phones.tally();
   }
   function selected() { return S.dests.filter((d) => d.on && d.url.trim()); }
-  async function start() {
+  async function start(auto) {
     const d = selected();
     if (!d.length) { switchTab('out'); toast('Choisissez au moins une destination (YouTube…) et collez sa clé de flux.', 'err'); return; }
     if (d.some((x) => !x.key.trim() && !/^srt:/.test(x.url))) { switchTab('out'); toast('Il manque la clé de flux pour ' + d.filter((x) => !x.key.trim()).map((x) => x.name).join(', ') + '.', 'err'); return; }
     const names = d.map((x) => x.name).join(' + ');
-    const ok = await modal('Passer en direct ?', `<p>L'image de l'<b>antenne</b> va être envoyée en direct sur <b>${esc(names)}</b>, qualité ${S.quality}p.</p><p class="muted small">Sur YouTube, le direct apparaît une dizaine de secondes après.</p>`, [{ label: 'Annuler', value: false, cls: 'ghost' }, { label: '● Passer en direct', value: true, cls: 'gold' }]);
+    const ok = auto || await modal('Passer en direct ?', `<p>L'image de l'<b>antenne</b> va être envoyée en direct sur <b>${esc(names)}</b>, qualité ${S.quality}p.</p><p class="muted small">Sur YouTube, le direct apparaît une dizaine de secondes après.</p>`, [{ label: 'Annuler', value: false, cls: 'ghost' }, { label: '● Passer en direct', value: true, cls: 'gold' }]);
     if (!ok) return;
     startedAt = Date.now(); retries = 0; state = 'starting'; ui();
     await launch();
@@ -613,8 +613,8 @@ const Live = (() => {
     logLine('Direct : envoi démarré');
   }
   function stopRecorder() { if (recorder && recorder.state !== 'inactive') try { recorder.stop(); } catch {} recorder = null; }
-  async function stop() {
-    const ok = await modal('Arrêter le direct ?', '<p>Le direct s\'arrête pour tout le monde.</p>', [{ label: 'Continuer le direct', value: false, cls: 'ghost' }, { label: 'Arrêter', value: true, cls: 'gold' }]);
+  async function stop(auto) {
+    const ok = auto || await modal('Arrêter le direct ?', '<p>Le direct s\'arrête pour tout le monde.</p>', [{ label: 'Continuer le direct', value: false, cls: 'ghost' }, { label: 'Arrêter', value: true, cls: 'gold' }]);
     if (!ok) return;
     clearTimeout(retryT); state = 'off'; stopRecorder(); await api.liveStop(); ui(); logLine('Direct arrêté');
     if (typeof Site === 'object') Site.liveEnded();
@@ -641,7 +641,7 @@ const Live = (() => {
   }
   btn.onclick = () => (state === 'off' ? start() : stop());
   if (api) { api.onLiveExit(onExit); api.onLiveStats(onStats); api.onLiveLog((t) => logLine(t)); }
-  return { isLive: () => state === 'live' };
+  return { isLive: () => state === 'live', start: () => start(true), stop: () => stop(true), state: () => state, hasDest: () => selected().length > 0 && selected().every((x) => x.key.trim() || /^srt:/.test(x.url)) };
 })();
 function dur(ms) { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), z = (n) => String(n).padStart(2, '0'); return (h ? h + ':' : '') + z(m) + ':' + z(s % 60); }
 
@@ -665,7 +665,7 @@ const Rec = (() => {
     }
   }
   $('recBtn').onclick = toggle;
-  return {};
+  return { toggle, on: () => !!r };
 })();
 
 /* ---------- habillage : formulaire ---------- */

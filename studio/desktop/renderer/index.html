@@ -391,6 +391,29 @@
         <div class="row"><button class="btn small gold" id="keyYt">🔑 Se connecter à YouTube et récupérer la clé</button><button class="btn small" id="keyFb">🔑 Facebook : récupérer la clé</button></div>
       </div>
       <div class="card">
+        <h3>⏰ Programmer le direct <span class="state" id="progState">non programmé</span></h3>
+        <p class="muted small">La régie passe en direct toute seule à l'heure choisie, même si personne n'est devant. Le PC doit rester allumé, connecté, et la régie ouverte.</p>
+        <label class="lab">Début du culte <input type="datetime-local" id="progAt"></label>
+        <div class="row">
+          <label class="lab grow">Passer en direct
+            <select id="progLead"><option value="0">À l'heure exacte</option><option value="5">5 min avant (compte à rebours)</option><option value="10">10 min avant (compte à rebours)</option><option value="15">15 min avant (compte à rebours)</option><option value="30">30 min avant (compte à rebours)</option></select>
+          </label>
+          <label class="lab grow">À l'heure du culte
+            <select id="progEnd"><option value="generique">Générique d'ouverture</option><option value="apercu">Passer l'aperçu à l'antenne</option><option value="rien">Rester sur l'écran d'attente</option></select>
+          </label>
+        </div>
+        <div class="row">
+          <label class="lab grow">Arrêter le direct
+            <select id="progDur"><option value="0">Non, je l'arrête moi-même</option><option value="60">1 h après le début</option><option value="90">1 h 30 après</option><option value="120">2 h après</option><option value="180">3 h après</option><option value="240">4 h après</option></select>
+          </label>
+          <label class="check"><input type="checkbox" id="progRec"> Enregistrer aussi sur le PC</label>
+        </div>
+        <div class="row"><button class="btn small gold" id="progArm">⏰ Programmer</button></div>
+        <p class="small" id="progInfo"></p>
+        <p class="muted small">La musique du compte à rebours est celle choisie dans l'onglet Culte. Les caméras et le micro doivent être branchés avant l'heure.</p>
+      </div>
+
+      <div class="card">
         <h3>Qualité</h3>
         <div class="row">
           <label class="lab grow">Image
@@ -450,5 +473,6 @@
 <script src="look.js"></script>
 <script src="chroma.js"></script>
 <script src="ytsrc.js"></script>
+<script src="prog.js"></script>
 </body>
 </html>

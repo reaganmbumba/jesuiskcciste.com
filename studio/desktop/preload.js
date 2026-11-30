@@ -33,4 +33,5 @@ contextBridge.exposeInMainWorld('kcc', {
   onYtSrc: on('ytsrc'),
   keyFetch: (platform) => ipcRenderer.invoke('key-fetch', platform),
   onStreamKey: on('stream-key'),
+  keepAwake: (on) => ipcRenderer.invoke('keep-awake', !!on),
 });

@@ -108,5 +108,12 @@ ipcMain.handle('open-folder', (_e, p) => { if (p && fs.existsSync(p)) shell.show
 extras.register(ipcMain, { ffmpeg: FFMPEG, clipDir: () => path.join(rec.dir, 'Clips'), send });
 ytSource.register(ipcMain, { send });
 require('./stream-keys').register(ipcMain, { send, parent: () => win });
+// direct programmé : le PC ne doit pas se mettre en veille en attendant l'heure
+let waitAwake = null;
+ipcMain.handle('keep-awake', (_e, on) => {
+  if (on && waitAwake === null) waitAwake = powerSaveBlocker.start('prevent-app-suspension');
+  if (!on && waitAwake !== null) { powerSaveBlocker.stop(waitAwake); waitAwake = null; }
+  return waitAwake !== null;
+});
 ipcMain.handle('open-clips', () => { const d = path.join(rec.dir, 'Clips'); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); });
 ipcMain.handle('open-url', (_e, u) => { if (/^https:\/\//.test(u)) shell.openExternal(u); });

@@ -9,6 +9,8 @@ const build = (studioDir, out) => {
   fs.mkdirSync(path.dirname(out), { recursive: true });
   execFileSync(process.execPath, [path.join(studioDir, 'desktop', 'tools', 'html-web.cjs'), out], { stdio: 'inherit' });
 };
+// une erreur ici ne doit jamais empêcher la mise en ligne du site
+try {
 build(path.join(root, 'studio'), path.join(dist, 'regie', 'index.html'));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'regie-'));
 try {
@@ -20,3 +22,4 @@ try {
   execFileSync(process.execPath, [path.join(tmp, 'studio', 'editions', 'appliquer.cjs'), 'pika-pende'], { stdio: 'inherit', cwd: tmp });
   build(path.join(tmp, 'studio'), path.join(dist, 'regie-pika-pende', 'index.html'));
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+} catch (e) { console.warn('Régie en ligne non fabriquée : ' + (e && e.message)); }

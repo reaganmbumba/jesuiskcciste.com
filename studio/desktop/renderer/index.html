@@ -55,6 +55,8 @@
             <button data-add="image">🖼️ Image (affiche, annonce)</button>
             <button data-add="video">🎞️ Vidéo (fichier)</button>
             <button data-add="invite">🌍 Invité à distance (par internet)</button>
+            <button data-add="youtube">▶️ Vidéo ou direct YouTube (lien)</button>
+            <button data-add="split">🔲 Écran partagé (2 à 4 caméras)</button>
           </div>
         </div>
       </div>
@@ -89,6 +91,12 @@
       <h3>Caméras connectées</h3>
       <div id="phoneList" class="phonelist"><p class="muted">Aucun téléphone pour l'instant.</p></div>
       <p class="muted small" id="netWarn" hidden></p>
+      <div class="card">
+        <h3>📲 Télécommande sur téléphone</h3>
+        <p class="muted small">Pilotez la régie depuis un téléphone en marchant dans l'église : caméras, coupe, fondu, animations, paroles, noms, direct.</p>
+        <button class="btn small gold" id="remoteShow">Afficher le code QR de la télécommande</button>
+        <div class="qrcard" id="remoteBox" hidden></div>
+      </div>
       <div class="card">
         <h3>🌍 Invité à distance</h3>
         <p class="muted small">Un prédicateur ou un frère dans une autre ville passe dans le direct depuis son téléphone, par internet : envoyez-lui un lien.</p>
@@ -171,6 +179,24 @@
         <div class="row"><input type="text" id="ytManual" class="grow" placeholder="Message d'un fidèle (WhatsApp…) : Nom : texte"><button class="btn small" id="ytSend">Afficher</button></div>
       </div>
 
+      <div class="card" id="splitCard">
+        <h3>🔲 Écran partagé</h3>
+        <p class="muted small">2 à 4 caméras à l'écran en même temps (prédicateur et traducteur, chorale et soliste, invités). Il devient une source : mettez-le en aperçu puis à l'antenne. Si « le son suit l'antenne » est coché, le son des caméras affichées reste ouvert.</p>
+        <div class="row"><button class="btn small gold" id="splitOn">＋ Créer l'écran partagé</button></div>
+        <div id="splitBox" hidden>
+          <label>Disposition<select id="splitLayout"></select></label>
+          <div id="splitParts" class="grid2"></div>
+          <label class="check"><input type="checkbox" id="splitNames"> Nom de la source dans chaque case</label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>▶️ Vidéo ou direct YouTube</h3>
+        <p class="muted small">Une vidéo ou un direct YouTube devient une source : passez-le à l'antenne pour le rediffuser sur votre chaîne (vos vidéos, ou avec l'accord de leur auteur).</p>
+        <div class="row"><input type="text" id="ytSrcLink" class="grow" placeholder="https://www.youtube.com/watch?v=…"><button class="btn small gold" id="ytSrcAdd">＋ Ajouter</button></div>
+        <div id="ytSrcList" class="phonelist"></div>
+      </div>
+
       <div class="card">
         <h3>🔁 Vidéos de pause en boucle</h3>
         <p class="muted small">Une vidéo mise en boucle recommence toute seule tant qu'elle est à l'antenne (attente, collecte, pause).</p>
@@ -181,6 +207,31 @@
 
     <!-- HABILLAGE -->
     <section class="pane" data-pane="gfx">
+      <div class="card">
+        <h3>🎥 Look de l'image</h3>
+        <p class="muted small">Retouche des caméras en direct, comme un iPhone ou un film : couleurs, contraste, lumière. Les textes et le logo ne changent pas.</p>
+        <select id="look"></select>
+        <label class="lab">Intensité <input type="range" id="lookStrength" min="0" max="1" step="0.05"></label>
+        <label class="check"><input type="checkbox" id="lookBars"> Bandes noires du cinéma (format large)</label>
+        <label class="check"><input type="checkbox" id="lookOnVideo"> Aussi sur les vidéos (fichiers)</label>
+      </div>
+      <div class="card">
+        <h3>🟩 Fond vert (incrustation)</h3>
+        <p class="muted small">Filmez devant un fond d'une seule couleur (drap vert ou bleu, bien éclairé, sans plis) : la régie le remplace par un autre arrière-plan.</p>
+        <label class="lab">Caméra <select id="keySrc"></select></label>
+        <label class="check"><input type="checkbox" id="keyOn"> Remplacer le fond de cette caméra</label>
+        <div class="row">
+          <label class="lab grow">Couleur du fond
+            <select id="keyColor"><option value="vert">Vert</option><option value="bleu">Bleu</option><option value="choisie">Couleur choisie</option></select>
+          </label>
+          <button class="btn small" id="keyPick" title="Cliquer ensuite sur le fond dans l'aperçu">🎯 Choisir dans l'image</button>
+        </div>
+        <p class="muted small" id="keyRgbBox" hidden>Couleur choisie : <span id="keySwatch" class="swatch"></span></p>
+        <label class="lab">Nouvel arrière-plan <select id="keyBg"></select></label>
+        <label class="lab">Tolérance (plus = retire plus de fond) <input type="range" id="keySim" min="0.02" max="0.4" step="0.01"></label>
+        <label class="lab">Douceur des bords <input type="range" id="keySmooth" min="0" max="0.3" step="0.01"></label>
+        <label class="lab">Retirer les reflets de couleur sur la personne <input type="range" id="keySpill" min="0" max="1" step="0.05"></label>
+      </div>
       <div class="card tvcard">
         <h3>📺 Animations TV <span class="muted small">touches G · V · F · E</span></h3>
         <p class="muted small">Générique d'ouverture <span class="state" id="tvIntroState">prêt</span></p>
@@ -341,6 +392,8 @@
         <h3>Entrée son du PC</h3>
         <p class="muted small">Table de mixage, micro USB ou micro du PC.</p>
         <select id="micSel"></select>
+        <label class="check"><input type="checkbox" id="micNs"> Réduction du bruit et de l'écho de la salle (micro de voix seul ; à éviter avec une table de mixage qui envoie aussi la musique)</label>
+        <p class="muted small">Pour chaque voie, cochez « ✨ Voix plus claire » (onglet Son › Voies) sur les micros de voix.</p>
       </div>
       <div class="card">
         <h3>Voies</h3>
@@ -355,7 +408,31 @@
         <h3>Où envoyer le direct</h3>
         <div id="dests"></div>
         <p class="muted small">La clé de flux YouTube se trouve dans <a href="#" id="ytHelp">YouTube Studio › Créer › Passer au direct › Diffusion</a>. Elle reste uniquement sur ce PC.</p>
+        <div class="row"><button class="btn small gold" id="keyYt">🔑 Se connecter à YouTube et récupérer la clé</button><button class="btn small" id="keyFb">🔑 Facebook : récupérer la clé</button></div>
       </div>
+      <div class="card">
+        <h3>⏰ Programmer le direct <span class="state" id="progState">non programmé</span></h3>
+        <p class="muted small">La régie passe en direct toute seule à l'heure choisie, même si personne n'est devant. Le PC doit rester allumé, connecté, et la régie ouverte.</p>
+        <label class="lab">Début du culte <input type="datetime-local" id="progAt"></label>
+        <div class="row">
+          <label class="lab grow">Passer en direct
+            <select id="progLead"><option value="0">À l'heure exacte</option><option value="5">5 min avant (compte à rebours)</option><option value="10">10 min avant (compte à rebours)</option><option value="15">15 min avant (compte à rebours)</option><option value="30">30 min avant (compte à rebours)</option></select>
+          </label>
+          <label class="lab grow">À l'heure du culte
+            <select id="progEnd"><option value="generique">Générique d'ouverture</option><option value="apercu">Passer l'aperçu à l'antenne</option><option value="rien">Rester sur l'écran d'attente</option></select>
+          </label>
+        </div>
+        <div class="row">
+          <label class="lab grow">Arrêter le direct
+            <select id="progDur"><option value="0">Non, je l'arrête moi-même</option><option value="60">1 h après le début</option><option value="90">1 h 30 après</option><option value="120">2 h après</option><option value="180">3 h après</option><option value="240">4 h après</option></select>
+          </label>
+          <label class="check"><input type="checkbox" id="progRec"> Enregistrer aussi sur le PC</label>
+        </div>
+        <div class="row"><button class="btn small gold" id="progArm">⏰ Programmer</button></div>
+        <p class="small" id="progInfo"></p>
+        <p class="muted small">La musique du compte à rebours est celle choisie dans l'onglet Culte. Les caméras et le micro doivent être branchés avant l'heure.</p>
+      </div>
+
       <div class="card">
         <h3>Qualité</h3>
         <div class="row">
@@ -413,5 +490,11 @@
 <script src="data/paroles.js"></script>
 <script src="data/bible.js"></script>
 <script src="culte.js"></script>
+<script src="look.js"></script>
+<script src="chroma.js"></script>
+<script src="ytsrc.js"></script>
+<script src="prog.js"></script>
+<script src="remote.js"></script>
+<script src="split.js"></script>
 </body>
 </html>

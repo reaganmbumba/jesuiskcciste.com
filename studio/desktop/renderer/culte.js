@@ -261,13 +261,14 @@ const Culte = (() => {
     sel.innerHTML = '<option value="">Sans musique</option>' + S.music.map((m) => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
     sel.value = S.music.some((m) => m.id === S.cdMusic) ? S.cdMusic : '';
   }
-  async function cdStart() {
-    cdTarget = Date.now() + Number(S.cdMin) * 60000; cdFaded = false;
+  let cdEnd = null; // action à zéro imposée par la programmation du direct (prog.js)
+  async function cdStart(target, endAction) {
+    cdTarget = target || Date.now() + Number(S.cdMin) * 60000; cdFaded = false; cdEnd = endAction || null;
     if (pgmId !== 'standby') take('standby', 'fade');
     const m = S.music.find((x) => x.id === S.cdMusic);
     if (m && typeof Music === 'object') { await Music.play(m); Music.setLoop(true); }
     $('cdStart').textContent = '■ Arrêter';
-    toast(`Compte à rebours lancé : ${S.cdMin} min sur l'écran d'attente.`, 'ok', 3000);
+    toast(`Compte à rebours lancé : ${Math.round((cdTarget - Date.now()) / 60000)} min sur l'écran d'attente.`, 'ok', 3000);
   }
   function cdStop(fin) {
     cdTarget = 0; $('cdStart').textContent = '▶ Lancer';
@@ -281,9 +282,10 @@ const Culte = (() => {
     setState('cdState', true, countdownText() || '00:00');
     if (left <= 2500 && !cdFaded) { cdFaded = true; if (typeof Music === 'object' && Music.playing()) Music.stop(); }
     if (left <= 0) {
+      const end = cdEnd || S.cdEnd;
       cdStop(true);
-      if (S.cdEnd === 'generique' && typeof Tv === 'object') Tv.playIntro();
-      else if (S.cdEnd === 'apercu' && pvwId && pvwId !== pgmId) take(pvwId, 'fade');
+      if (end === 'generique' && typeof Tv === 'object') Tv.playIntro();
+      else if (end === 'apercu' && pvwId && pvwId !== pgmId) take(pvwId, 'fade');
       toast('⛪ C\'est l\'heure du culte !', 'ok', 5000);
     }
   }, 250);
@@ -426,5 +428,5 @@ const Culte = (() => {
     });
   }
   init();
-  return { draw, countdownTarget: () => cdTarget, parseRef, verseSlides, chantSlides, chunk, clip: () => Clip.save() };
+  return { draw, countdownTarget: () => cdTarget, countdownTo: (ts, end) => cdStart(ts, end), parseRef, verseSlides, chantSlides, chunk, clip: () => Clip.save() };
 })();

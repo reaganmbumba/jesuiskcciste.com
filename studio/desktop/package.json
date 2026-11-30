@@ -36,6 +36,10 @@
       "server.js",
       "output.js",
       "extras.js",
+      "youtube-source.js",
+      "preload-youtube.js",
+      "stream-keys.js",
+      "preload-cles.js",
       "renderer/**",
       "build/icon.png",
       "package.json"

@@ -99,3 +99,24 @@ test('clip : morceaux WebM → MP4 de 60 s max + version verticale', { timeout: 
   assert.match(dur(r.short), /1080x1920/);
   fs.rmSync(tmp, { recursive: true, force: true });
 });
+
+test('télécommande : code secret obligatoire, ordres relayés à la régie, état renvoyé', async () => {
+  const srv = await startServer({ port: 18890 });
+  const base = `ws://127.0.0.1:${srv.port}/`;
+  const regie = await open(base + '?role=regie');
+  // mauvais code : refusé
+  const bad = new WebSocket(base + '?role=remote&k=faux');
+  const code = await new Promise((r) => bad.on('close', (c) => r(c)));
+  assert.equal(code, 4003);
+  const tel = await open(base + '?role=remote&k=' + srv.remoteKey);
+  await until(() => regie.q.find((m) => m.type === 'remote-join'));
+  tel.ws.send(JSON.stringify({ type: 'cut' }));
+  const cmd = await until(() => regie.q.find((m) => m.type === 'remote-cmd' && m.cmd.type === 'cut'));
+  assert.match(cmd.from, /^rc\d+$/);
+  regie.ws.send(JSON.stringify({ to: 'remotes', type: 'state', pgm: 'standby' }));
+  const st = await until(() => tel.q.find((m) => m.type === 'state'));
+  assert.equal(st.pgm, 'standby'); assert.equal(st.to, undefined);
+  tel.ws.close();
+  await until(() => regie.q.find((m) => m.type === 'remote-cmd' && m.cmd.type === 'bye'));
+  regie.ws.close(); srv.close();
+});

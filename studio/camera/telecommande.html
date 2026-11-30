@@ -25,6 +25,7 @@
   .src i{font-style:normal;background:#222a3a;border-radius:6px;padding:1px 7px;color:var(--muted)}
   .src.pvw{border-color:var(--green);box-shadow:inset 0 0 0 2px var(--green)} .src.pgm{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
   .src.off{opacity:.45}
+  .srcw{display:flex;gap:4px;min-width:0} .srcw .src{flex:1;min-width:0} .snd{flex:0 0 44px;padding:0;font-size:18px} .snd.mut{background:#4a1c1c;border-color:var(--red)}
   .big{font-size:17px;min-height:64px}
   .cut{background:#3a1416;border-color:var(--red)} .fadeb{background:#2b2410;border-color:var(--gold)}
   .gold{background:var(--gold);color:#0b1530;border-color:var(--gold)}
@@ -94,7 +95,11 @@ function render() {
     b.className = 'src' + (s.id === S.pgm ? ' pgm' : s.id === S.pvw ? ' pvw' : '') + (s.on ? '' : ' off');
     b.innerHTML = `<i>${s.n}</i><span>${esc(s.name)}</span>`;
     b.onclick = () => send($('direct').checked ? { type: 'take', id: s.id, mode: 'fade' } : { type: 'preview', id: s.id });
-    box.append(b);
+    if (s.snd === null || s.snd === undefined) { box.append(b); continue; }
+    const w = document.createElement('div'); w.className = 'srcw';
+    const m = document.createElement('button'); m.className = 'snd' + (s.snd ? '' : ' mut'); m.textContent = s.snd ? '🔊' : '🔇';
+    m.title = s.snd ? 'Couper le son' : 'Rallumer le son'; m.onclick = () => send({ type: 'mute', id: s.id, on: !s.snd });
+    w.append(b, m); box.append(w);
   }
   const nb = $('names'); nb.innerHTML = S.names.length ? '' : '<p class="muted">Gardez des noms dans la régie (Habillage › Bandeau du nom › ＋ Garder).</p>';
   S.names.forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => send({ type: 'lt', i }); nb.append(b); });

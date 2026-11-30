@@ -87,6 +87,7 @@ function removeSource(id) {
   if (s.stream && s.kind !== 'phone') s.stream.getTracks().forEach((t) => t.stop());
   if (s.kind === 'phone') Phones.forget(s);
   if (s.kind === 'remote' && typeof Invite === 'object') Invite.close(s);
+  if (s.kind === 'youtube' && typeof YtSrc === 'object') YtSrc.close(s);
   if (s.url) URL.revokeObjectURL(s.url);
   Mixer.remove(s.id);
   sources.splice(i, 1);
@@ -207,6 +208,7 @@ function drawSource(ctx, s, w, h, t) {
   if (s.kind === 'standby') { brandScreen(ctx, w, h, t, S.sbLine1, S.sbLine2, countdownText()); return; }
   if (s.kind === 'phone' && !s.connected) { placeholder(ctx, w, h, `${s.name} : en attente du téléphone…`); return; }
   if (s.kind === 'remote' && !s.connected) { placeholder(ctx, w, h, `${s.name} : en attente de l'invité…`); return; }
+  if (s.kind === 'youtube' && !s.connected) { placeholder(ctx, w, h, 'YouTube : chargement de la vidéo…'); return; }
   if (!isReady(s.el)) { placeholder(ctx, w, h, 'Chargement…'); return; }
   // incrustation (chroma.js) : le fond de couleur est remplacé par l'arrière-plan choisi
   const keyOn = typeof Chroma === 'object' && Chroma.wants(s), el = keyOn ? Chroma.keyed(s, t) : s.el;
@@ -746,7 +748,7 @@ async function init() {
   document.addEventListener('click', () => { $('addMenu').hidden = true; });
   $('addMenu').querySelectorAll('[data-add]').forEach((b) => b.onclick = () => {
     $('addMenu').hidden = true;
-    ({ device: addDevice, screen: addScreen, image: addImage, video: addVideo, invite: () => Invite.add() })[b.dataset.add]();
+    ({ device: addDevice, screen: addScreen, image: addImage, video: addVideo, invite: () => Invite.add(), youtube: () => YtSrc.add() })[b.dataset.add]();
   });
   $('muteAll').onclick = () => { const m = Mixer.toggleMute(); $('muteAll').textContent = m ? '🔊 Remettre' : '🔇 Couper'; $('muteAll').classList.toggle('gold', m); };
   $('monitorOn').onchange = (e) => Mixer.setMonitor(e.target.checked);

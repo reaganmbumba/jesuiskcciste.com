@@ -10,6 +10,7 @@ const QRCode = require('qrcode');
 const { startServer, lanAddresses } = require('./server');
 const { LiveOutput, Recording, detectEncoders } = require('./output');
 const extras = require('./extras');
+const ytSource = require('./youtube-source');
 
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
@@ -41,6 +42,7 @@ async function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false, contextIsolation: true },
   });
   Menu.setApplicationMenu(null);
+  win.on('closed', () => ytSource.closeAll()); // fenêtres YouTube cachées : fermées avec la régie
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.on('close', (e) => {
     if (live?.running || rec?.stream) {
@@ -104,5 +106,7 @@ ipcMain.handle('rec-stop', async () => {
 });
 ipcMain.handle('open-folder', (_e, p) => { if (p && fs.existsSync(p)) shell.showItemInFolder(p); else shell.openPath(rec.dir); });
 extras.register(ipcMain, { ffmpeg: FFMPEG, clipDir: () => path.join(rec.dir, 'Clips'), send });
+ytSource.register(ipcMain, { send });
+require('./stream-keys').register(ipcMain, { send, parent: () => win });
 ipcMain.handle('open-clips', () => { const d = path.join(rec.dir, 'Clips'); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); });
 ipcMain.handle('open-url', (_e, u) => { if (/^https:\/\//.test(u)) shell.openExternal(u); });

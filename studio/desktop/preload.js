@@ -27,4 +27,10 @@ contextBridge.exposeInMainWorld('kcc', {
   onYtChat: on('yt-chat'),
   clipSave: (o) => ipcRenderer.invoke('clip-save', o),
   openClips: () => ipcRenderer.invoke('open-clips'),
+  ytSrcOpen: (id, url) => ipcRenderer.invoke('ytsrc-open', id, url),
+  ytSrcSend: (id, m) => ipcRenderer.invoke('ytsrc-to-page', id, m),
+  ytSrcClose: (id) => ipcRenderer.invoke('ytsrc-close', id),
+  onYtSrc: on('ytsrc'),
+  keyFetch: (platform) => ipcRenderer.invoke('key-fetch', platform),
+  onStreamKey: on('stream-key'),
 });

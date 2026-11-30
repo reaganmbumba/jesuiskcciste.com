@@ -55,6 +55,7 @@
             <button data-add="image">🖼️ Image (affiche, annonce)</button>
             <button data-add="video">🎞️ Vidéo (fichier)</button>
             <button data-add="invite">🌍 Invité à distance (par internet)</button>
+            <button data-add="youtube">▶️ Vidéo ou direct YouTube (lien)</button>
           </div>
         </div>
       </div>
@@ -169,6 +170,13 @@
         <p class="muted small">Cliquez un commentaire pour le montrer à l'écran.</p>
         <div class="reslist" id="ytList"></div>
         <div class="row"><input type="text" id="ytManual" class="grow" placeholder="Message d'un fidèle (WhatsApp…) : Nom : texte"><button class="btn small" id="ytSend">Afficher</button></div>
+      </div>
+
+      <div class="card">
+        <h3>▶️ Vidéo ou direct YouTube</h3>
+        <p class="muted small">Une vidéo ou un direct YouTube devient une source : passez-le à l'antenne pour le rediffuser sur votre chaîne (vos vidéos, ou avec l'accord de leur auteur).</p>
+        <div class="row"><input type="text" id="ytSrcLink" class="grow" placeholder="https://www.youtube.com/watch?v=…"><button class="btn small gold" id="ytSrcAdd">＋ Ajouter</button></div>
+        <div id="ytSrcList" class="phonelist"></div>
       </div>
 
       <div class="card">
@@ -380,6 +388,7 @@
         <h3>Où envoyer le direct</h3>
         <div id="dests"></div>
         <p class="muted small">La clé de flux YouTube se trouve dans <a href="#" id="ytHelp">YouTube Studio › Créer › Passer au direct › Diffusion</a>. Elle reste uniquement sur ce PC.</p>
+        <div class="row"><button class="btn small gold" id="keyYt">🔑 Se connecter à YouTube et récupérer la clé</button><button class="btn small" id="keyFb">🔑 Facebook : récupérer la clé</button></div>
       </div>
       <div class="card">
         <h3>Qualité</h3>
@@ -440,5 +449,6 @@
 <script src="culte.js"></script>
 <script src="look.js"></script>
 <script src="chroma.js"></script>
+<script src="ytsrc.js"></script>
 </body>
 </html>

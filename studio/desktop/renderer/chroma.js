@@ -67,13 +67,13 @@ const Chroma = (() => {
   const wants = (s) => !!(s && s.keyOn && !picking && isReady(s.el));
 
   /* ---------- formulaire ---------- */
-  const keyable = () => sources.filter((s) => ['phone', 'device', 'remote', 'video'].includes(s.kind));
+  const keyable = () => sources.filter((s) => ['phone', 'device', 'remote', 'video', 'youtube'].includes(s.kind));
   function renderSel() {
     const sel = $('keySrc'), bg = $('keyBg'); if (!sel) return;
     const cur = sel.value, list = keyable();
     sel.innerHTML = list.length ? list.map((s) => `<option value="${esc(s.id)}">${s.keyOn ? '🟩 ' : ''}${esc(s.name)}</option>`).join('') : '<option value="">Aucune caméra pour l\'instant</option>';
     if (list.some((s) => s.id === cur)) sel.value = cur;
-    bg.innerHTML = '<option value="fond">Fond de l\'écran d\'attente (animé, photo ou vidéo)</option>' + sources.filter((s) => ['image', 'video', 'screen'].includes(s.kind)).map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+    bg.innerHTML = '<option value="fond">Fond de l\'écran d\'attente (animé, photo ou vidéo)</option>' + sources.filter((s) => ['image', 'video', 'screen', 'youtube'].includes(s.kind)).map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
     bg.value = byId(S.keyBg) || S.keyBg === 'fond' ? S.keyBg : 'fond';
     const s = byId(sel.value); $('keyOn').checked = !!s?.keyOn;
     $('keyRgbBox').hidden = S.keyColor !== 'choisie';

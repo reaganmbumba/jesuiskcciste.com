@@ -22,7 +22,7 @@ const Look = (() => {
 
   function wants(s) {
     if (!s || S.look === 'naturel') return false;
-    return s.kind === 'phone' || s.kind === 'device' || s.kind === 'remote' || (S.lookOnVideo && s.kind === 'video');
+    return s.kind === 'phone' || s.kind === 'device' || s.kind === 'remote' || (S.lookOnVideo && (s.kind === 'video' || s.kind === 'youtube'));
   }
   function filterOf(L, k) {
     const f = [];

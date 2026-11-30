@@ -1,3 +1,4 @@
+import { SHIPPED_MEMORIALS } from '@/content/memorial';
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Building2, CalendarDays, Feather, Flame, MapPin, Newspaper, Send } from 'lucide-react';
@@ -92,7 +93,7 @@ function MemorialDetail({ slug }: { slug: string }) {
   return (
     <>
       <PageHeader eyebrow={tx('Mémorial', 'Memorial', 'Memorial')} title={name} description={years(m) || undefined}
-        metaDescription={summary || tx('Page d’hommage du Mémorial Je suis KCCiste.', 'Tribute page of the Je suis KCCiste Memorial.', 'Página de homenagem do Memorial Je suis KCCiste.')} image={m.photoUrl}>
+        metaDescription={summary || tx('Page d’hommage du Mémorial Je suis KCCiste.', 'Tribute page of the Je suis KCCiste Memorial.', 'Página de homenagem do Memorial Je suis KCCiste.')} image={SHIPPED_MEMORIALS.find((x) => x.slug === m.slug)?.shareImage ?? m.photoUrl}>
         <Link to="/memorial" className="inline-flex items-center gap-1.5 text-sm font-semibold text-gold-300 hover:text-white"><ArrowLeft className="h-4 w-4" aria-hidden />{tx('Tous les fidèles du Mémorial', 'Everyone in the Memorial', 'Todos os fiéis do Memorial')}</Link>
       </PageHeader>
       <section className="container-page grid gap-10 py-10 sm:py-14 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
@@ -108,7 +109,7 @@ function MemorialDetail({ slug }: { slug: string }) {
           </dl>
           {m.articleUrl && (
             <Link to={m.articleUrl} className="flex items-center gap-2 rounded-2xl border border-night/[0.08] bg-white px-4 py-3 text-sm font-semibold text-night shadow-sm hover:border-gold-400">
-              <Newspaper className="h-4 w-4 text-gold-600" aria-hidden />{tx('Lire le communiqué de la famille', 'Read the family’s announcement', 'Ler o comunicado da família')}
+              <Newspaper className="h-4 w-4 text-gold-600" aria-hidden />{tx('Lire le communiqué', 'Read the announcement', 'Ler o comunicado')}
             </Link>
           )}
         </aside>

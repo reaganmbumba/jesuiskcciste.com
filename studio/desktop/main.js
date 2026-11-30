@@ -9,6 +9,8 @@ const fs = require('node:fs');
 const QRCode = require('qrcode');
 const { startServer, lanAddresses } = require('./server');
 const { LiveOutput, Recording, detectEncoders } = require('./output');
+const extras = require('./extras');
+const ytSource = require('./youtube-source');
 
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
@@ -40,6 +42,7 @@ async function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false, contextIsolation: true },
   });
   Menu.setApplicationMenu(null);
+  win.on('closed', () => ytSource.closeAll()); // fenêtres YouTube cachées : fermées avec la régie
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.on('close', (e) => {
     if (live?.running || rec?.stream) {
@@ -77,7 +80,10 @@ ipcMain.handle('info', async () => {
   const addrs = lanAddresses().map((a) => a.address);
   const qrs = {};
   for (const a of addrs) qrs[a] = await QRCode.toDataURL(`http://${a}:${port}/camera`, { margin: 1, width: 360, color: { dark: '#0b1530', light: '#ffffff' } });
-  return { port, addresses: addrs, qrs, version: app.getVersion(), recDir: rec.dir, ffmpeg: FFMPEG };
+  // télécommande : page servie aux téléphones, avec le code secret de ce démarrage
+  const remote = {};
+  for (const a of addrs) { const url = `http://${a}:${port}/telecommande.html?k=${server?.remoteKey || ''}`; remote[a] = { url, qr: await QRCode.toDataURL(url, { margin: 1, width: 300, color: { dark: '#0b1530', light: '#ffffff' } }) }; }
+  return { port, addresses: addrs, qrs, remote, version: app.getVersion(), recDir: rec.dir, ffmpeg: FFMPEG };
 });
 
 ipcMain.handle('encoders', () => { if (!encoders) encoders = detectEncoders(FFMPEG); return encoders; });
@@ -102,4 +108,15 @@ ipcMain.handle('rec-stop', async () => {
   return f;
 });
 ipcMain.handle('open-folder', (_e, p) => { if (p && fs.existsSync(p)) shell.showItemInFolder(p); else shell.openPath(rec.dir); });
+extras.register(ipcMain, { ffmpeg: FFMPEG, clipDir: () => path.join(rec.dir, 'Clips'), send });
+ytSource.register(ipcMain, { send });
+require('./stream-keys').register(ipcMain, { send, parent: () => win });
+// direct programmé : le PC ne doit pas se mettre en veille en attendant l'heure
+let waitAwake = null;
+ipcMain.handle('keep-awake', (_e, on) => {
+  if (on && waitAwake === null) waitAwake = powerSaveBlocker.start('prevent-app-suspension');
+  if (!on && waitAwake !== null) { powerSaveBlocker.stop(waitAwake); waitAwake = null; }
+  return waitAwake !== null;
+});
+ipcMain.handle('open-clips', () => { const d = path.join(rec.dir, 'Clips'); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); });
 ipcMain.handle('open-url', (_e, u) => { if (/^https:\/\//.test(u)) shell.openExternal(u); });

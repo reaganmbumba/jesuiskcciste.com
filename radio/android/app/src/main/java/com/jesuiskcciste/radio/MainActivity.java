@@ -12,6 +12,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.view.WindowInsets;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -42,6 +43,15 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#0b0e16"));
         setContentView(web);
+        // Android 15+ affiche l'application bord à bord : on garde la page hors de la barre d'état,
+        // de la barre de navigation et du clavier.
+        if (Build.VERSION.SDK_INT >= 30) {
+            web.setOnApplyWindowInsetsListener((v, insets) -> {
+                android.graphics.Insets b = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
+                v.setPadding(b.left, b.top, b.right, b.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -88,6 +98,8 @@ public class MainActivity extends Activity {
     }
 
     private String urlFrom(Intent i) {
+        // ouverte par l'alarme d'une émission : la radio démarre toute seule
+        if (i != null && i.getBooleanExtra("play", false)) { i.removeExtra("play"); return HOME + "?play=1"; }
         if (i != null && i.getData() != null && "https".equals(i.getData().getScheme())) {
             String path = i.getData().getPath();
             return path != null && path.startsWith("/radio/app") ? i.getData().toString() : HOME;

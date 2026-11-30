@@ -19,6 +19,7 @@ import { useI18n } from '@/i18n';
 const RadioAppPage = lazy(() => import('@/pages/public/RadioAppPage'));
 const StudioAppPage = lazy(() => import('@/pages/public/StudioAppPage'));
 const PlateauPage = lazy(() => import('@/pages/public/PlateauPage'));
+const InviteDirectPage = lazy(() => import('@/pages/public/InviteDirectPage'));
 const HomePage = lazy(() => import('@/pages/public/HomePage'));
 const AboutPage = lazy(() => import('@/pages/public/AboutPage'));
 const TeachingsPage = lazy(() => import('@/pages/public/TeachingsPage'));
@@ -40,6 +41,8 @@ const ApostleBiographiesPage = lazy(() => import('@/pages/public/ApostleBiograph
 const VideosPage = lazy(() => import('@/pages/public/VideosPage'));
 const LivePage = lazy(() => import('@/pages/public/LivePage'));
 const RadioPage = lazy(() => import('@/pages/public/RadioPage'));
+const RadioRediffusionsPage = lazy(() => import('@/pages/public/RadioRediffusionsPage'));
+const RadioHostFormPage = lazy(() => import('@/pages/public/RadioHostFormPage'));
 const JobsPage = lazy(() => import('@/pages/public/JobsPage'));
 const PushNotificationsPage = lazy(() => import('@/pages/public/PushNotificationsPage'));
 const PrivacyPage = lazy(() => import('@/pages/public/PrivacyPage'));
@@ -116,6 +119,7 @@ const AdminSermons = lazy(() => import('@/pages/admin/AdminSermons'));
 const AdminLivestreams = lazy(() => import('@/pages/admin/AdminLivestreams'));
 const AdminRadio = lazy(() => import('@/pages/admin/AdminRadio'));
 const AdminRadioAntenne = lazy(() => import('@/pages/admin/AdminRadioAntenne'));
+const AdminRadioCandidatures = lazy(() => import('@/pages/admin/AdminRadioCandidatures'));
 const AdminJobs = lazy(() => import('@/pages/admin/AdminJobs'));
 const AdminNotifications = lazy(() => import('@/pages/admin/AdminNotifications'));
 const AdminMemorial = lazy(() => import('@/pages/admin/AdminMemorial'));
@@ -160,6 +164,7 @@ const ADMIN_MENU: (SideItem & { permission: Permission })[] = [
   { to: '/admin/directs', label: 'Directs des cultes', icon: Radio, permission: 'settings.manage' },
   { to: '/admin/radio', label: 'Radio Je suis KCCiste', icon: Headphones, permission: 'settings.manage' },
   { to: '/admin/radio/antenne', label: 'Radio : antenne en direct', icon: Radio, permission: 'settings.manage' },
+  { to: '/admin/radio/candidatures', label: 'Radio : candidatures animateurs', icon: ClipboardList, permission: 'settings.manage' },
   { to: '/admin/emplois', label: 'Opportunités et emplois', icon: Briefcase, permission: 'settings.manage' },
   { to: '/admin/notifications', label: 'Notifications', icon: Bell, permission: 'settings.manage' },
   { to: '/admin/memorial', label: 'Mémorial', icon: Flame, permission: 'settings.manage' },
@@ -192,6 +197,8 @@ export function AppRoutes() {
       <Route path="radio/studio" element={<Suspense fallback={<PageLoader />}><StudioAppPage /></Suspense>} />
       {/* Invités du plateau de la radio (lien envoyé par l'animateur) */}
       <Route path="radio/plateau" element={<Suspense fallback={<PageLoader />}><PlateauPage /></Suspense>} />
+      {/* Invité à distance de la régie Studio (lien envoyé par la régie Windows) */}
+      <Route path="invite-direct" element={<Suspense fallback={<PageLoader />}><InviteDirectPage /></Suspense>} />
       <Route element={<PublicLayout />}>
         <Route index element={<HomePage />} />
         <Route path="a-propos" element={<AboutPage />} />
@@ -217,6 +224,8 @@ export function AppRoutes() {
         <Route path="videos" element={<VideosPage />} />
         <Route path="direct" element={<LivePage />} />
         <Route path="radio" element={<RadioPage />} />
+        <Route path="radio/rediffusions" element={<RadioRediffusionsPage />} />
+        <Route path="radio/animateurs" element={<RadioHostFormPage />} />
         <Route path="emplois" element={<JobsPage />} />
         <Route path="communaute" element={<CommunityPage />} />
         <Route path="communaute/annuaire" element={<DirectoryPage />} />
@@ -307,6 +316,7 @@ export function AppRoutes() {
           <Route element={<RequirePermission permission="settings.manage" />}><Route path="directs" element={<AdminLivestreams />} /></Route>
           <Route element={<RequirePermission permission="settings.manage" />}><Route path="radio" element={<AdminRadio />} /></Route>
           <Route element={<RequirePermission permission="settings.manage" />}><Route path="radio/antenne" element={<AdminRadioAntenne />} /></Route>
+          <Route element={<RequirePermission permission="settings.manage" />}><Route path="radio/candidatures" element={<AdminRadioCandidatures />} /></Route>
           <Route element={<RequirePermission permission="settings.manage" />}><Route path="emplois" element={<AdminJobs />} /></Route>
           <Route element={<RequirePermission permission="settings.manage" />}><Route path="notifications" element={<AdminNotifications />} /></Route>
           <Route element={<RequirePermission permission="settings.manage" />}><Route path="memorial" element={<AdminMemorial />} /></Route>

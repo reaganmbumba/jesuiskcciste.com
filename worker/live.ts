@@ -9,6 +9,9 @@
  *   POST /api/live/watch    { sessionId, tracks:[trackName] }   → offre à accepter
  *   POST /api/live/answer   { sessionId, sdp }                  → réponse du spectateur
  *   POST /api/live/call     { sdp, mid }                        → voix d'un auditeur qui appelle la radio
+ *   POST /api/live/guest    { sdp, tracks:[{mid, trackName}] }  → invité à distance de la régie (Studio) :
+ *        l'invité envoie « invite-video » + « invite-audio », la régie lui renvoie « invite-retour ».
+ *        Sans compte : le lien secret de la régie fait office de clé (la signalisation passe par Supabase Realtime).
  *
  * Pistes : « video » et « audio » (l'antenne), « retour » (ce que l'auditeur au
  * téléphone entend : l'animateur sans sa propre voix), « voix » (l'auditeur).
@@ -19,8 +22,12 @@
 export interface LiveEnv { SUPABASE_URL?: string; SUPABASE_ANON_KEY?: string; CALLS_APP_ID?: string; CALLS_APP_SECRET?: string }
 
 const RTC = 'https://rtc.live.cloudflare.com/v1/apps/';
-const TRACKS = new Set(['video', 'audio', 'retour', 'plateau1', 'plateau2', 'plateau3']);
-const WATCHABLE = new Set(['video', 'audio', 'retour', 'voix', 'plateau1', 'plateau2', 'plateau3']);
+/** Places du plateau : plateau1 … plateau10 (une piste de retour par invité). */
+const PLATEAU = Array.from({ length: 10 }, (_, i) => `plateau${i + 1}`);
+const TRACKS = new Set(['video', 'audio', 'retour', ...PLATEAU]);
+/** Invité à distance de la régie (Studio Windows). */
+const GUEST = new Set(['invite-video', 'invite-audio', 'invite-retour']);
+const WATCHABLE = new Set(['video', 'audio', 'retour', 'voix', ...PLATEAU, ...GUEST]);
 const SID = /^[A-Za-z0-9_-]{8,128}$/;
 
 const json = (body: unknown, status = 200) =>
@@ -82,6 +89,22 @@ export async function handleLive(request: Request, env: LiveEnv, path: string): 
       const res = await rtc(env, `/sessions/${sessionId}/tracks/new`, 'POST', {
         sessionDescription: { type: 'offer', sdp },
         tracks: [{ location: 'local', mid, trackName: 'voix' }],
+      });
+      const desc = res.sessionDescription as { sdp: string };
+      return json({ sessionId, sdp: desc.sdp });
+    }
+    if (path === 'guest') {
+      // Invité à distance (image + son) ou retour son de la régie : pistes « invite-… » seulement.
+      const sdp = typeof body.sdp === 'string' ? body.sdp : '';
+      const tracks = Array.isArray(body.tracks) ? body.tracks as { mid?: unknown; trackName?: unknown }[] : [];
+      const names = tracks.map((t) => String(t.trackName));
+      if (!sdp || sdp.length > 60000 || !tracks.length || tracks.length > 2 || new Set(names).size !== names.length
+        || tracks.some((t) => typeof t.mid !== 'string' || (t.mid as string).length > 16 || !GUEST.has(String(t.trackName)))) return json({ error: 'input' }, 400);
+      const s = await rtc(env, '/sessions/new', 'POST');
+      const sessionId = String(s.sessionId);
+      const res = await rtc(env, `/sessions/${sessionId}/tracks/new`, 'POST', {
+        sessionDescription: { type: 'offer', sdp },
+        tracks: tracks.map((t) => ({ location: 'local', mid: t.mid, trackName: t.trackName })),
       });
       const desc = res.sessionDescription as { sdp: string };
       return json({ sessionId, sdp: desc.sdp });

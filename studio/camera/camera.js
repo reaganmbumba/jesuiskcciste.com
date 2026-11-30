@@ -88,7 +88,7 @@ async function openCamera() {
     video: videoConstraints(),
     audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true, channelCount: 1 },
   });
-  const vt = stream.getVideoTracks()[0]; if (vt) vt.contentHint = 'motion';
+  const vt = stream.getVideoTracks()[0]; if (vt) { vt.contentHint = 'motion'; autoCamera(vt); }
   stream.getAudioTracks().forEach((t) => { t.enabled = micOn; });
   $('preview').srcObject = stream; $('preview').play().catch(() => {});
   $('preview').style.transform = facing === 'user' ? 'scaleX(-1)' : '';
@@ -101,7 +101,7 @@ async function reopenVideo() {
   let ns;
   try { ns = await navigator.mediaDevices.getUserMedia({ video: videoConstraints(), audio: false }); }
   catch (e) { msg('Caméra indisponible : ' + (e.message || e.name)); setTimeout(() => msg(''), 3000); return; }
-  const nt = ns.getVideoTracks()[0]; nt.contentHint = 'motion';
+  const nt = ns.getVideoTracks()[0]; nt.contentHint = 'motion'; autoCamera(nt);
   if (old) stream.removeTrack(old);
   stream.addTrack(nt);
   const sender = pc && pc.getSenders().find((s) => s.track === old || (s.track && s.track.kind === 'video') || (!s.track && s !== audioSender()));
@@ -109,6 +109,14 @@ async function reopenVideo() {
   $('preview').srcObject = stream;
   $('preview').style.transform = facing === 'user' ? 'scaleX(-1)' : '';
   torch = false; updateButtons(); sendStatus(); setBitrate();
+}
+/** Mise au point, exposition et balance des blancs automatiques en continu (image plus nette, comme un iPhone). */
+function autoCamera(t) {
+  if (!t || !t.getCapabilities) return;
+  let c = {}; try { c = t.getCapabilities(); } catch { return; }
+  const adv = {};
+  for (const k of ['focusMode', 'exposureMode', 'whiteBalanceMode']) if (Array.isArray(c[k]) && c[k].includes('continuous')) adv[k] = 'continuous';
+  if (Object.keys(adv).length) t.applyConstraints({ advanced: [adv] }).catch(() => {});
 }
 function audioSender() { return pc && pc.getSenders().find((s) => s.track && s.track.kind === 'audio'); }
 function videoTrack() { return stream && stream.getVideoTracks()[0]; }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader2, Mic, MicOff, PhoneOff, SwitchCamera, Video } from 'lucide-react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { chromeLink, classify, detectBrowser, helpSteps, isAndroid, openMedia, permissionState, type MediaProblem } from '@/features/studio/mediaAccess';
 import { channelName, listenRetour, parseRegieMsg, publishGuest, readInviteLink } from '@/features/studio/invite';
 
 type Step = 'form' | 'connecting' | 'waiting' | 'joined' | 'ended' | 'error';
@@ -16,6 +17,9 @@ export default function InviteDirectPage() {
   const [step, setStep] = useState<Step>('form');
   const [nom, setNom] = useState(() => { try { return localStorage.getItem('kcc-invite-nom') ?? ''; } catch { return ''; } });
   const [error, setError] = useState('');
+  const [problem, setProblem] = useState<MediaProblem | null>(null);
+  const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+  const browser = detectBrowser(ua), android = isAndroid(ua);
   const [muted, setMuted] = useState(false);
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
   const [tally, setTally] = useState<'program' | 'preview' | 'off'>('off');
@@ -33,10 +37,7 @@ export default function InviteDirectPage() {
   useEffect(() => { document.title = `Invité du direct${regie ? ' · ' + regie : ''}`; }, [regie]);
 
   const openCam = async (f: 'user' | 'environment') => {
-    const s = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: f }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } },
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-    });
+    const s = await openMedia(f);
     cam.current?.getTracks().forEach((t) => t.stop());
     cam.current = s;
     s.getAudioTracks().forEach((t) => { t.enabled = !muted; });
@@ -61,12 +62,14 @@ export default function InviteDirectPage() {
     if (!token) { setError('Lien incomplet : demandez le lien à la régie.'); return; }
     if (!supabase) { setError('Connexion au site impossible.'); return; }
     try { localStorage.setItem('kcc-invite-nom', nom.trim()); } catch { /* navigation privée */ }
-    setError(''); setStep('connecting');
+    setError(''); setProblem(null); setStep('connecting');
+    let camOk = false;
     try {
       // l'écoute est branchée pendant le clic (exigé par les téléphones)
       const earEl = ear.current!;
       const ms = new MediaStream(); earEl.srcObject = ms; void earEl.play().catch(() => {});
       const s = await openCam(facing);
+      camOk = true;
       pub.current = await publishGuest(s);
       const sb = supabase;
       const channel = sb.channel(channelName(token), { config: { broadcast: { self: false } } });
@@ -108,7 +111,11 @@ export default function InviteDirectPage() {
     } catch (e) {
       cleanup();
       const msg = e instanceof Error ? e.message : '';
-      setError(/Permission|NotAllowed|denied/i.test(msg) ? 'La caméra ou le micro est refusé : autorisez-les puis réessayez.' : msg || 'Connexion impossible. Réessayez.');
+      if (!camOk) {
+        let p = classify(e);
+        if (p === 'inconnu' && (await permissionState()) === 'denied') p = 'refuse';
+        setProblem(p); setError(p === 'inconnu' ? (msg || 'La caméra n’a pas démarré. Réessayez.') : '');
+      } else setError(msg || 'Connexion impossible. Réessayez.');
       setStep('error');
     }
   }
@@ -146,6 +153,15 @@ export default function InviteDirectPage() {
             <p className="text-center text-sm text-white/65">La régie vous invite dans le direct. Tenez le téléphone <b>à l’horizontale</b>, dans un endroit calme et éclairé, et <b>mettez des écouteurs</b> : vous entendrez le direct.</p>
             <input className={field} maxLength={60} placeholder="Votre nom (ex. : Prédicateur …)" aria-label="Votre nom" value={nom} onChange={(e) => setNom(e.target.value)} autoComplete="name" />
             {error && <p className="rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-200" role="alert">{error}</p>}
+            {problem && problem !== 'inconnu' && (() => { const h = helpSteps(browser, android, problem); return (
+              <div className="rounded-xl bg-red-500/15 px-3 py-3 text-sm text-red-100" role="alert">
+                <p className="font-semibold">{h.title}</p>
+                <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-red-100/90">{h.steps.map((x) => <li key={x}>{x}</li>)}</ol>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => window.location.reload()} className="rounded-lg bg-white/15 px-3 py-2 text-xs font-semibold text-white">↻ Recharger la page</button>
+                  {android && browser !== 'chrome' && <a href={chromeLink(window.location.href)} className="rounded-lg bg-white/15 px-3 py-2 text-xs font-semibold text-white">Ouvrir dans Chrome</a>}
+                </div>
+              </div>); })()}
             <button type="button" onClick={() => void join()} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gold py-3 font-semibold text-night"><Video className="h-5 w-5" />Rejoindre le direct</button>
           </div>
         )}

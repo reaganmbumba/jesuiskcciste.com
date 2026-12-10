@@ -1,0 +1,45 @@
+apply plugin: 'com.android.application'
+
+// Version : numéro de la construction GitHub (KCC_VERSION_CODE), sinon 1
+def vCode = (System.getenv('KCC_VERSION_CODE') ?: '1') as Integer
+def vName = System.getenv('KCC_VERSION_NAME') ?: '1.0.0'
+
+android {
+    namespace 'com.jesuiskcciste.bible'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.jesuiskcciste.bible'
+        minSdk 24
+        targetSdk 36
+        versionCode vCode
+        versionName vName
+    }
+    // Google Play (.aab) : clé d'importation de l'application principale (android/kcc-upload.jks.enc).
+    def playKs = System.getenv('KCC_PLAY_KEYSTORE_PATH')
+    signingConfigs {
+        if (playKs) {
+            play {
+                storeFile file(playKs)
+                storePassword System.getenv('KCC_KEYSTORE_PASSWORD')
+                keyAlias 'kcc-upload'
+                keyPassword System.getenv('KCC_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (playKs) signingConfig signingConfigs.play
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    // le texte biblique (bible.js) reste lisible tel quel, sans compression qui ralentirait l'ouverture
+    androidResources { noCompress 'js' }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}

@@ -1,0 +1,73 @@
+name: La Bible (Android)
+
+# Fabrique l'application Android « La Bible » (APK + AAB Google Play) et la publie dans une version GitHub « bible-apk-N ».
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'bible/android/**'
+      - '.github/workflows/bible-android.yml'
+  pull_request:
+    paths:
+      - 'bible/android/**'
+      - '.github/workflows/bible-android.yml'
+
+permissions:
+  contents: write
+
+env:
+  KCC_VERSION_CODE: ${{ github.run_number }}
+  KCC_VERSION_NAME: 1.0.${{ github.run_number }}
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # même clé de signature d'une construction à l'autre : les mises à jour s'installent par-dessus
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: kcc-bible-apk-key-v1
+      - name: Construire l'APK
+        working-directory: bible/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          mkdir -p ../out
+          cp app/build/outputs/apk/debug/*.apk ../out/La-Bible.apk
+      # Google Play : .aab signé avec la clé d'importation de l'application principale
+      # (android/kcc-upload.jks.enc + secret KCC_KEYSTORE_PASSWORD).
+      - name: Construire l'AAB Google Play
+        working-directory: bible/android
+        env:
+          KCC_KEYSTORE_PASSWORD: ${{ secrets.KCC_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KCC_KEYSTORE_PASSWORD" ]; then echo "::warning::Secret KCC_KEYSTORE_PASSWORD absent : pas d'AAB."; exit 0; fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in ../../android/kcc-upload.jks.enc \
+            -out "$RUNNER_TEMP/kcc.jks" -pass env:KCC_KEYSTORE_PASSWORD
+          KCC_PLAY_KEYSTORE_PATH="$RUNNER_TEMP/kcc.jks" ./gradlew --no-daemon bundleRelease
+          cp app/build/outputs/bundle/release/app-release.aab ../out/La-Bible-google-play.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: La-Bible-apk
+          path: bible/out/
+      # Depuis une PR : version « pré-publication », pour récupérer les fichiers avant la fusion.
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: bible-apk-${{ github.run_number }}
+          target_commitish: ${{ github.event.pull_request.head.sha || github.sha }}
+          prerelease: ${{ github.event_name == 'pull_request' }}
+          name: La Bible Android ${{ env.KCC_VERSION_NAME }}
+          make_latest: false
+          body: |
+            Application Android « La Bible » (Bible du Rabbinat, traduction Zadoc Kahn) : lecture hors connexion,
+            recherche, favoris, surlignage, notes, thèmes clair / sépia / nuit.
+          files: |
+            bible/out/La-Bible.apk
+            bible/out/La-Bible-google-play.aab

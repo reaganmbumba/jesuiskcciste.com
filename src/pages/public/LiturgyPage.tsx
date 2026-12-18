@@ -81,10 +81,14 @@ function RiteSection({ rite, index, acclamation }: { rite: Rite; index: number; 
         </div>
         <h2 className="mt-2 font-display text-3xl font-semibold text-night">{rite.title}</h2>
         <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-ink/75">{rite.summary}</p>
-        {rite.download && (
-          <a href={rite.download.url} download={rite.download.name} className="mt-4 inline-flex items-center gap-2 rounded-full border border-gold/50 bg-gold-50/60 px-4 py-2 text-sm font-semibold text-gold-700 transition hover:bg-gold hover:text-night">
-            <Download className="h-4 w-4 shrink-0" aria-hidden />{rite.download.label}
-          </a>
+        {rite.downloads && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {rite.downloads.map((d) => (
+              <a key={d.url} href={d.url} download={d.name} className="inline-flex items-center gap-2 rounded-full border border-gold/50 bg-gold-50/60 px-4 py-2 text-sm font-semibold text-gold-700 transition hover:bg-gold hover:text-night">
+                <Download className="h-4 w-4 shrink-0" aria-hidden />{d.label}
+              </a>
+            ))}
+          </div>
         )}
 
         {rite.programme && (

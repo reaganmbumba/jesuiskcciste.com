@@ -66,7 +66,10 @@ export const rites: Rite[] = [
   },
   {
     id: 'alliance',
-    download: { url: '/livres/actes-alliance-lingala-2025.pdf', name: 'Actes-d-Alliance-lingala-Misala-mpo-na-kondimana-2025.pdf', label: "Descarregar o documento oficial em lingala «Misala mpo na kondimana» (PDF, 11 páginas, 2025)" },
+    downloads: [
+      { url: '/livres/actes-alliance-lingala-2025.pdf', name: 'Actes-d-Alliance-lingala-Misala-mpo-na-kondimana-2025.pdf', label: "Descarregar o documento oficial em lingala «Misala mpo na kondimana» (PDF, 11 páginas, 2025)" },
+      { url: '/livres/actes-alliance-kikongo-2015.pdf', name: 'Actes-d-Alliance-kikongo-Mavanga-mu-diambu-dia-luwawanu-2015.pdf', label: 'Descarregar o programa oficial em kikongo «Mavanga mu diambu dia luwawanu» (PDF passado a limpo, 10 páginas, 2015)' },
+    ],
     title: 'Os Atos de Aliança',
     when: 'Festa da Aliança, celebrada todos os anos',
     bible: 'Êxodo 24:3-8',

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, CalendarClock, Info, ScrollText } from 'lucide-react';
+import { BookOpen, CalendarClock, Download, Info, ScrollText } from 'lucide-react';
 import { PageHeader } from '@/components/ui/Misc';
 import { Badge } from '@/components/ui/Badge';
 import * as fr from '@/content/liturgie';
@@ -52,7 +52,7 @@ function RiteTexts({ texts }: { texts: RiteText[] }) {
                   {p.lines.map((l, j) => (l === '—' ? <hr key={j} className="my-3 border-night/10" />
                     : /^(Refrain|Aleluya|Alleluia|Mvutu)/.test(l) ? <p key={j} className="font-semibold text-night">{l}</p>
                     : l.startsWith('N.B.') ? <p key={j} className="rounded-lg bg-mist px-3 py-2 text-sm text-ink/70">{l}</p>
-                    : /^\d\. /.test(l) ? <p key={j} className="font-semibold text-gold-700">{l}</p>
+                    : /^\d{1,2}\. /.test(l) ? <p key={j} className="font-semibold text-gold-700">{l}</p>
                     : <p key={j}>{l}</p>))}
                 </div>
               </details>
@@ -81,6 +81,11 @@ function RiteSection({ rite, index, acclamation }: { rite: Rite; index: number; 
         </div>
         <h2 className="mt-2 font-display text-3xl font-semibold text-night">{rite.title}</h2>
         <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-ink/75">{rite.summary}</p>
+        {rite.download && (
+          <a href={rite.download.url} download={rite.download.name} className="mt-4 inline-flex items-center gap-2 rounded-full border border-gold/50 bg-gold-50/60 px-4 py-2 text-sm font-semibold text-gold-700 transition hover:bg-gold hover:text-night">
+            <Download className="h-4 w-4 shrink-0" aria-hidden />{rite.download.label}
+          </a>
+        )}
 
         {rite.programme && (
           <div className={`mt-6 grid gap-4 ${rite.programme.length > 2 ? 'sm:grid-cols-2 lg:grid-cols-4' : rite.programme.length === 2 ? 'sm:grid-cols-2' : ''}`}>

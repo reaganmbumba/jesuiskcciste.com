@@ -18,7 +18,7 @@ export interface Rite {
   notes?: string[];
   bible?: string;
   /** Document officiel à télécharger (PDF dans public/livres). */
-  download?: { url: string; name: string; label: string };
+  downloads?: { url: string; name: string; label: string }[];
 }
 
 export const liturgyIntro = {
@@ -85,7 +85,10 @@ export const rites: Rite[] = [
   },
   {
     id: 'alliance',
-    download: { url: '/livres/actes-alliance-lingala-2025.pdf', name: 'Actes-d-Alliance-lingala-Misala-mpo-na-kondimana-2025.pdf', label: "Télécharger le document officiel en lingala « Misala mpo na kondimana » (PDF, 11 pages, 2025)" },
+    downloads: [
+      { url: '/livres/actes-alliance-lingala-2025.pdf', name: 'Actes-d-Alliance-lingala-Misala-mpo-na-kondimana-2025.pdf', label: "Télécharger le document officiel en lingala « Misala mpo na kondimana » (PDF, 11 pages, 2025)" },
+      { url: '/livres/actes-alliance-kikongo-2015.pdf', name: 'Actes-d-Alliance-kikongo-Mavanga-mu-diambu-dia-luwawanu-2015.pdf', label: 'Télécharger le programme officiel en kikongo « Mavanga mu diambu dia luwawanu » (PDF remis au propre, 10 pages, 2015)' },
+    ],
     title: 'Les Actes d’Alliance',
     when: 'Fête de l’Alliance, célébrée chaque année',
     bible: 'Exode 24 : 3-8',

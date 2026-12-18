@@ -68,7 +68,7 @@ export const rites: Rite[] = [
     id: 'alliance',
     downloads: [
       { url: '/livres/actes-alliance-lingala-2025.pdf', name: 'Actes-d-Alliance-lingala-Misala-mpo-na-kondimana-2025.pdf', label: "Download the official Lingala document “Misala mpo na kondimana” (PDF, 11 pages, 2025)" },
-      { url: '/livres/actes-alliance-kikongo-2015.pdf', name: 'Actes-d-Alliance-kikongo-Mavanga-mu-diambu-dia-luwawanu-2015.pdf', label: 'Download the official Kikongo programme “Mavanga mu diambu dia luwawanu” (clean PDF, 10 pages, 2015)' },
+      { url: '/livres/actes-alliance-kikongo-2015.pdf', name: 'Actes-d-Alliance-kikongo-Mavanga-mu-diambu-dia-luwawanu-2015.pdf', label: 'Download the official Kikongo programme “Mavanga mu diambu dia luwawanu” (PDF, 10 pages, 2015 — Je suis KCCiste copy, true to the original)' },
     ],
     title: 'The Acts of Covenant',
     when: 'Feast of the Covenant, celebrated every year',

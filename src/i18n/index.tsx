@@ -49,6 +49,17 @@ function readStoredLocale(): Locale | null {
   return null;
 }
 
+/** Langue demandée par le lien (`?lang=pt`, `?lang=en`, `?lang=fr`), par exemple un lien partagé sur WhatsApp. */
+function urlLocale(): Locale | null {
+  try {
+    const v = new URLSearchParams(window.location.search).get('lang')?.toLowerCase().slice(0, 2);
+    if (v && v in dictionaries) return v as Locale;
+  } catch {
+    /* hors navigateur */
+  }
+  return null;
+}
+
 /** Le site s'ouvre toujours en français ; l'anglais et le portugais restent au choix du visiteur. */
 function browserLocale(): Locale {
   return 'fr';
@@ -58,7 +69,19 @@ function browserLocale(): Locale {
 const frenchOnly = () => typeof window !== 'undefined' && /^\/radio\/(app|studio|plateau)/.test(window.location.pathname);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [stored] = useState(readStoredLocale);
+  // Un lien avec `?lang=` l'emporte et devient le choix du visiteur (il peut toujours changer).
+  const [stored] = useState(() => {
+    const fromUrl = urlLocale();
+    if (fromUrl) {
+      try {
+        localStorage.setItem(STORAGE_KEY, fromUrl);
+      } catch {
+        /* ignore */
+      }
+      return fromUrl;
+    }
+    return readStoredLocale();
+  });
   const [locale, setLocaleState] = useState<Locale>(() => (frenchOnly() ? 'fr' : stored ?? browserLocale()));
   const [chosen, setChosen] = useState(stored !== null);
   const setLocale = useCallback((l: Locale) => {

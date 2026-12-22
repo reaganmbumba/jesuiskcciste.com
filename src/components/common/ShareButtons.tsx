@@ -64,10 +64,26 @@ const excerpt = (s: string, max = 180) => {
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
 };
 
+/**
+ * Lien dans la langue de celui qui partage : en anglais ou en portugais, on ajoute `?lang=en|pt`
+ * pour que la personne qui clique ouvre directement la même langue. En français, le lien reste tel quel.
+ */
+export function withLang(url: string, locale: Locale = 'fr'): string {
+  try {
+    const u = new URL(url);
+    if (!/(^|\.)jesuiskcciste\.com$|\.pages\.dev$|^localhost$/.test(u.hostname)) return url;
+    if (locale === 'fr') u.searchParams.delete('lang');
+    else u.searchParams.set('lang', locale);
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
 /** Message complet : titre, court extrait, lien du contenu, puis la signature du site. */
 export function shareMessage(url: string, title?: string, locale: Locale = 'fr', text?: string) {
   const head = [title, text && text !== title ? excerpt(text) : undefined].filter(Boolean);
-  return [...head, url, '', shareSignature(locale)].join('\n');
+  return [...head, withLang(url, locale), '', shareSignature(locale)].join('\n');
 }
 
 export function whatsappShareUrl(url: string, title?: string, locale: Locale = 'fr', text?: string) {
@@ -121,7 +137,7 @@ export function ShareButtons({ url, title, text, image, tone = 'light', size = '
   const { tx, locale } = useI18n();
   const toast = useOptionalToast();
   const [copied, setCopied] = useState(false);
-  const href = () => absoluteShareUrl(url);
+  const href = () => withLang(absoluteShareUrl(url), locale);
 
   const message = () => shareMessage(href(), title, locale, text);
 

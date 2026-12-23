@@ -69,6 +69,9 @@ export default function NewsDetailPage() {
           : data.gallery?.length
             ? <div className="mb-6 grid gap-3 sm:grid-cols-3">{data.gallery.map((src) => <a key={src} href={src} target="_blank" rel="noreferrer"><img src={src} alt="" className="aspect-[3/4] w-full rounded-2xl object-cover" loading="lazy" /></a>)}</div>
             : data.imageUrl && <img src={data.imageUrl} alt="" className="mb-6 w-full rounded-2xl object-cover" loading="lazy" />}
+        {data.pageLink && (
+          <ButtonLink to={data.pageLink.to} variant="primary" className="mb-6 w-full !justify-start text-left !whitespace-normal" icon={<Lock className="h-5 w-5 shrink-0" aria-hidden />}>{data.pageLink.label}</ButtonLink>
+        )}
         {data.download && !data.downloads?.length && (
           <a href={data.download.url} download={data.download.name} className={buttonClass('primary', 'md', 'mb-6 w-full !justify-start text-left !whitespace-normal')}>
             <Download className="h-5 w-5 shrink-0" aria-hidden />{data.download.label}

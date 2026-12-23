@@ -31,6 +31,7 @@ const LiturgyPage = lazy(() => import('@/pages/public/LiturgyPage'));
 const CallingPage = lazy(() => import('@/pages/public/CallingPage'));
 const ProphetWordsPage = lazy(() => import('@/pages/public/ProphetWordsPage'));
 const KccismeBookPage = lazy(() => import('@/pages/public/KccismeBookPage'));
+const ProtectedDocPage = lazy(() => import('@/pages/public/ProtectedDocPage'));
 const CivilRecognitionPage = lazy(() => import('@/pages/public/CivilRecognitionPage'));
 const ProphetTourPage = lazy(() => import('@/pages/public/ProphetTourPage'));
 const SermonsPage = lazy(() => import('@/pages/public/SermonsPage'));
@@ -211,6 +212,8 @@ export function AppRoutes() {
         <Route path="appel-du-prophete" element={<CallingPage />} />
         <Route path="paroles-du-prophete" element={<ProphetWordsPage />} />
         <Route path="livre-kccisme" element={<KccismeBookPage />} />
+        <Route path="statuts-eglise" element={<ProtectedDocPage key="statuts" doc="statuts" />} />
+        <Route path="reglement-interieur" element={<ProtectedDocPage key="reglement" doc="reglement" />} />
         <Route path="histoire/reconnaissance-juridique" element={<CivilRecognitionPage />} />
         <Route path="predications/tournee-bas-congo-2012" element={<ProphetTourPage />} />
         <Route path="predications" element={<SermonsPage />} />

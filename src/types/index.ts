@@ -104,6 +104,8 @@ export interface Announcement {
   download?: { url: string; name: string; label: string };
   /** Autres fichiers à télécharger, affichés sous le premier. */
   downloads?: { url: string; name: string; label: string }[];
+  /** Page du site à ouvrir (document lisible avec un code d'accès…), contenu de base uniquement. */
+  pageLink?: { to: string; label: string };
   author: string;
   category: string;
   publishedAt: ISODate;

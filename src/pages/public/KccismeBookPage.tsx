@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { BookOpen, Eye, EyeOff, Lock, LockOpen, Minus, Phone, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/ui/Misc';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { useI18n } from '@/i18n';
@@ -139,6 +140,7 @@ function Gate({ checking, onOpen }: { checking: boolean; onOpen: (b: Book, code:
               <a href={`https://wa.me/${CONTACT_TEL.slice(1)}?text=${encodeURIComponent('Bonjour, je souhaite le code d’accès pour lire le livre « Le KCCisme » sur jesuiskcciste.com.')}`} target="_blank" rel="noopener noreferrer" className={buttonClass('outline', 'sm')}>WhatsApp</a>
             </div>
           </div>
+          <p className="mt-5 text-sm text-ink/60">{tx('Avec ce code, lisez aussi', 'With this code, also read', 'Com este código, leia também')} <Link to="/statuts-eglise" className="font-semibold text-gold-700 underline">{tx('les Statuts de l’Église', 'the Statutes of the Church', 'os Estatutos da Igreja')}</Link> {tx('et', 'and', 'e')} <Link to="/reglement-interieur" className="font-semibold text-gold-700 underline">{tx('le Règlement intérieur', 'the Internal Regulations', 'o Regulamento interno')}</Link>.</p>
         </div>
       </div>
     </section>

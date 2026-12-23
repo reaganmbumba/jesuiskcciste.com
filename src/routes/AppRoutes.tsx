@@ -27,6 +27,7 @@ const AssistantPage = lazy(() => import('@/pages/public/AssistantPage'));
 const DoctrinePage = lazy(() => import('@/pages/public/DoctrinePage'));
 const HymnalPage = lazy(() => import('@/pages/public/HymnalPage'));
 const CatechismPage = lazy(() => import('@/pages/public/CatechismPage'));
+const GroupEditionPage = lazy(() => import('@/pages/public/GroupEditionPage'));
 const LiturgyPage = lazy(() => import('@/pages/public/LiturgyPage'));
 const CallingPage = lazy(() => import('@/pages/public/CallingPage'));
 const ProphetWordsPage = lazy(() => import('@/pages/public/ProphetWordsPage'));
@@ -207,6 +208,8 @@ export function AppRoutes() {
         <Route path="doctrine" element={<DoctrinePage />} />
         <Route path="cantiques" element={<HymnalPage />} />
         <Route path="catechisme" element={<CatechismPage />} />
+        <Route path="groupe" element={<GroupEditionPage />} />
+        <Route path="groupe/:date" element={<GroupEditionPage />} />
         <Route path="liturgie" element={<LiturgyPage />} />
         <Route path="appel-du-prophete" element={<CallingPage />} />
         <Route path="paroles-du-prophete" element={<ProphetWordsPage />} />

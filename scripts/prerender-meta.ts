@@ -25,6 +25,8 @@ import { NEOPHYTE_LESSONS } from '@/content/parcours-neophyte';
 import { SHIPPED_MEMORIALS } from '@/content/memorial';
 import { featuredLivestream, liveThumbUrl, PINNED_LIVESTREAMS } from '@/features/livestreams/livestreams';
 import { buildNotificationFeed } from '@/features/notifications/feed';
+import { GROUP_EDITIONS } from '@/content/groupe';
+import { editionDate } from '@/pages/public/GroupEditionPage';
 
 const SITE = 'https://jesuiskcciste.com';
 const NAME = 'JE SUIS KCCiste';
@@ -213,6 +215,15 @@ for (const c of CHALLENGES) {
 // Mémorial : pages d'hommage livrées avec le site.
 for (const m of SHIPPED_MEMORIALS) {
   render(`/memorial/${m.slug}`, { title: `🕯️ ${m.honorific.fr} ${m.fullName}`, description: `${m.epitaph.fr} ${m.parish}, ${m.city}. Laissez un message de condoléances à la famille.`, image: m.shareImage ?? m.photoUrl });
+  count += 1;
+}
+// Émission du groupe WhatsApp : le lien « Em português » montre un aperçu en portugais.
+for (const e of GROUP_EDITIONS) {
+  render(`/groupe/${e.date}`, { title: `Em português · O encontro do dia: ${editionDate(e.date, 'pt')}`, description: 'As mensagens do grupo WhatsApp Je suis KCCiste em português. Les messages du groupe en français et en portugais.' });
+  count += 1;
+}
+if (GROUP_EDITIONS[0]) {
+  render('/groupe', { title: 'Le rendez-vous du jour · O encontro do dia', description: 'Les messages du groupe WhatsApp Je suis KCCiste en français et en portugais.' });
   count += 1;
 }
 console.log(`prerender-meta : ${count} pages avec leur aperçu de partage.`);

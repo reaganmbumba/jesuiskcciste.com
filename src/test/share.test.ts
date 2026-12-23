@@ -31,3 +31,14 @@ describe('Partage', () => {
     keys.forEach((k) => expect(k).toMatch(/^[a-z0-9][a-z0-9-]{0,120}$/));
   });
 });
+
+describe('lien dans la langue du partage', () => {
+  it('ajoute ?lang=pt ou ?lang=en, et rien en français', async () => {
+    const { withLang } = await import('@/components/common/ShareButtons');
+    expect(withLang('https://jesuiskcciste.com/doctrine', 'pt')).toBe('https://jesuiskcciste.com/doctrine?lang=pt');
+    expect(withLang('https://jesuiskcciste.com/actualites/x#a', 'en')).toBe('https://jesuiskcciste.com/actualites/x?lang=en#a');
+    expect(withLang('https://jesuiskcciste.com/doctrine?lang=pt', 'fr')).toBe('https://jesuiskcciste.com/doctrine');
+    expect(withLang('https://chat.whatsapp.com/abc', 'pt')).toBe('https://chat.whatsapp.com/abc');
+    expect(shareMessage('https://jesuiskcciste.com/radio', 'Radio', 'pt')).toContain('https://jesuiskcciste.com/radio?lang=pt');
+  });
+});

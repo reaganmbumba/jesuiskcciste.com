@@ -8,8 +8,8 @@ export const edition: GroupEdition = {
       titre: { fr: 'Bonjour KCCiste', pt: 'Bom dia, KCCista' },
       fr: fr(`*Paix à vous, KCCistes !*
 
-*La réponse du quiz d'hier* : B.
-Les signes KCC sont apparus dans le ciel à Boma le 12 avril 1958. Bravo à tous ceux qui ont trouvé !
+*La réponse du quiz d'hier* : A.
+Le 11 octobre 2005, notre Église a été enregistrée au Ministère des Affaires intérieures sous le n° 0182. Bravo à tous ceux qui ont trouvé !
 
 *Commençons la journée à genoux :*
 « Seigneur Éternel, nous Te rendons grâce de nous avoir offert l'occasion de nous lever en ce jour et de nous tenir devant Toi, afin de commémorer Ta bonté et Ta bienveillance, Toi qui nous as indiqué le chemin du salut. Daigne, Seigneur Éternel, recevoir nos actions de grâces. Qu'il en soit ainsi par Ton Saint Nom. Alléluia ! »
@@ -23,8 +23,8 @@ Les signes KCC sont apparus dans le ciel à Boma le 12 avril 1958. Bravo à tous
 22 h · Bonne nuit`),
       pt: pt(`*Paz a vós, KCCistas!*
 
-*A resposta do quiz de ontem*: B.
-Os sinais KCC apareceram no céu em Boma a 12 de abril de 1958. Parabéns a todos os que acertaram!
+*A resposta do quiz de ontem*: A.
+A 11 de outubro de 2005, a nossa Igreja foi registada no Ministério dos Assuntos Interiores sob o n.º 0182. Parabéns a todos os que acertaram!
 
 *Comecemos o dia de joelhos:*
 « Senhor Eterno, damos-Te graças por nos teres concedido a oportunidade de nos levantarmos neste dia e de estarmos diante de Ti, para celebrar a Tua bondade e a Tua benevolência, Tu que nos indicaste o caminho da salvação. Digna-Te, Senhor Eterno, receber as nossas ações de graças. Assim seja pelo Teu Santo Nome. Aleluia! »

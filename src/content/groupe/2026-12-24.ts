@@ -12,7 +12,7 @@ export const edition: GroupEdition = {
 Le 11 octobre 2005, notre Église a été enregistrée au Ministère des Affaires intérieures sous le n° 0182. Bravo à tous ceux qui ont trouvé !
 
 *Commençons la journée à genoux :*
-« Seigneur Éternel, nous Te rendons grâce de nous avoir offert l'occasion de nous lever en ce jour et de nous tenir devant Toi, afin de commémorer Ta bonté et Ta bienveillance, Toi qui nous as indiqué le chemin du salut. Daigne, Seigneur Éternel, recevoir nos actions de grâces. Qu'il en soit ainsi par Ton Saint Nom. Alléluia ! »
+« Seigneur Éternel, nous te rendons grâce de nous avoir offert l'occasion de nous lever en ce jour et de nous tenir devant toi, afin de commémorer ta bonté et ta bienveillance, toi qui nous as indiqué le chemin du salut. Daigne, Seigneur Éternel, recevoir nos actions de grâces. Qu'il en soit ainsi par ton Saint Nom. Alléluia ! »
 
 *Au programme aujourd'hui*
 09 h · La Parole du jour
@@ -27,7 +27,7 @@ Le 11 octobre 2005, notre Église a été enregistrée au Ministère des Affaire
 A 11 de outubro de 2005, a nossa Igreja foi registada no Ministério dos Assuntos Interiores sob o n.º 0182. Parabéns a todos os que acertaram!
 
 *Comecemos o dia de joelhos:*
-« Senhor Eterno, damos-Te graças por nos teres concedido a oportunidade de nos levantarmos neste dia e de estarmos diante de Ti, para celebrar a Tua bondade e a Tua benevolência, Tu que nos indicaste o caminho da salvação. Digna-Te, Senhor Eterno, receber as nossas ações de graças. Assim seja pelo Teu Santo Nome. Aleluia! »
+« Senhor Eterno, damos-te graças por nos teres concedido a oportunidade de nos levantarmos neste dia e de estarmos diante de ti, para celebrar a tua bondade e a tua benevolência, tu que nos indicaste o caminho da salvação. Digna-te, Senhor Eterno, receber as nossas ações de graças. Assim seja pelo teu Santo Nome. Aleluia! »
 
 *No programa de hoje*
 09 h · A Palavra do dia
@@ -171,7 +171,7 @@ Avant de dormir, mettons-nous à l'abri de l'Éternel :
 « Celui qui demeure sous l'abri du Très-Haut repose à l'ombre du Tout-Puissant. Je dis à l'Éternel : Mon refuge et ma forteresse, mon Dieu en qui je me confie ! »
 _Psaume 91 : 1-2_
 
-Qu'il en soit ainsi par Ton Saint Nom. Alléluia !
+Qu'il en soit ainsi par ton Saint Nom. Alléluia !
 
 Demain vendredi : *Le cantique de la semaine* à 12 h.`),
       pt: pt(`*Boa noite, KCCistas*
@@ -181,7 +181,7 @@ Antes de dormir, coloquemo-nos ao abrigo do Eterno:
 « Aquele que habita no esconderijo do Altíssimo, à sombra do Omnipotente descansará. Direi do Eterno: Ele é o meu refúgio e a minha fortaleza, o meu Deus, em quem confio. »
 _Salmo 91:1-2_
 
-Assim seja pelo Teu Santo Nome. Aleluia!
+Assim seja pelo teu Santo Nome. Aleluia!
 
 Amanhã, sexta-feira: *O cântico da semana* às 12 h.`),
     },

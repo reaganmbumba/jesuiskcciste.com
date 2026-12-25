@@ -8,6 +8,12 @@ export default function GamesPage() {
   const { tx } = useI18n();
   const games = [
     {
+      to: '/jeux/feux-unicite',
+      image: '/images/jeux/feux-unicite-partage.jpg',
+      title: tx('Feux d’artifice de l’unicité', 'Fireworks of the oneness of God', 'Fogo de artifício da unicidade'),
+      text: tx('Touchez les paroles vraies sur l’unicité de Dieu : elles éclatent en feu d’artifice. Évitez les fausses !', 'Tap the true words about the oneness of God: they burst into fireworks. Avoid the false ones!', 'Toque nas palavras verdadeiras sobre a unicidade de Deus: explodem em fogo de artifício. Evite as falsas!'),
+    },
+    {
       to: '/jeux/un-seul-dieu',
       image: '/images/jeux/un-seul-dieu-partage.jpg',
       title: tx('Un seul Dieu : l’Éternel', 'One God: the Eternal', 'Um só Deus: o Eterno'),

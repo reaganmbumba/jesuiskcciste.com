@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { ArrowRight, Heart, RotateCcw, Sparkles, Zap } from 'lucide-react';
+import { ArrowRight, Heart, Maximize2, RotateCcw, Sparkles, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ViewCount } from '@/features/views/ViewCount';
-import { playSound } from '@/features/games/sounds';
-import { SoundToggle } from '@/features/games/GamePlayer';
+import { playSound, useSound } from '@/features/games/sounds';
 import { FALSE_WORDS, LIVES, ROUND_SECONDS, TRUE_WORDS, type FireWord } from '@/content/jeu-feux-unicite';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { Button } from '@/components/ui/Button';
-import { ShareButtons, absoluteShareUrl, shareSignature } from '@/components/common/ShareButtons';
+import { absoluteShareUrl, shareSignature } from '@/components/common/ShareButtons';
 import { useI18n, type Locale } from '@/i18n';
 
 const PATH = '/jeux/feux-unicite';
@@ -49,6 +48,7 @@ export default function FireworksGamePage() {
   const [hits, setHits] = useState(0);
   const [best, setBest] = useState(readBest);
   const [shake, setShake] = useState(false);
+  const { muted, toggle: toggleSound } = useSound();
 
   // État du jeu lu par la boucle d’animation (hors React pour rester fluide).
   const game = useRef({
@@ -84,8 +84,9 @@ export default function FireworksGamePage() {
     if (!ctx) return;
     const g = game.current;
     const resize = () => {
+      // Le jeu occupe tout l’écran du téléphone (ou de la fenêtre).
       const w = wrap.clientWidth;
-      const h = Math.round(Math.min(window.innerHeight * 0.68, w * 1.3, 640));
+      const h = wrap.clientHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = w * dpr;
       canvas.height = h * dpr;
@@ -97,6 +98,9 @@ export default function FireworksGamePage() {
     };
     resize();
     window.addEventListener('resize', resize);
+    window.visualViewport?.addEventListener('resize', resize);
+    const ro = new ResizeObserver(resize);
+    ro.observe(wrap);
 
     let raf = 0;
     let last = performance.now();
@@ -133,7 +137,7 @@ export default function FireworksGamePage() {
           const truth = Math.random() < 0.64;
           const word = nextWord(truth);
           const label = word.text[g.locale] ?? word.text.fr;
-          const size = w < 420 ? 15 : 17;
+          const size = Math.round(Math.max(15, Math.min(22, Math.min(w, h) / 24)));
           ctx.font = `600 ${size}px "Plus Jakarta Sans Variable", system-ui, sans-serif`;
           const tw = Math.min(ctx.measureText(label).width + 30, w - 16);
           const x = 8 + Math.random() * Math.max(1, w - tw - 16);
@@ -213,7 +217,7 @@ export default function FireworksGamePage() {
         ctx.shadowColor = f.color;
         ctx.shadowBlur = 18;
         ctx.fillStyle = f.color;
-        const size = f.big ? (w < 420 ? 24 : 32) : (w < 420 ? 15 : 18);
+        const size = f.big ? Math.round(Math.max(24, Math.min(44, w / 14))) : Math.round(Math.max(15, Math.min(22, w / 24)));
         ctx.font = `600 ${size}px "Fraunces Variable", Georgia, serif`;
         const fx = w / 2;
         ctx.fillText(f.text, fx, f.y, w - 24);
@@ -230,7 +234,7 @@ export default function FireworksGamePage() {
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); window.visualViewport?.removeEventListener('resize', resize); ro.disconnect(); };
   }, [burst, nextWord]);
 
   const finish = useCallback(() => {
@@ -267,7 +271,7 @@ export default function FireworksGamePage() {
     setHits(0);
     setTimeLeft(ROUND_SECONDS);
     playSound('tap');
-    wrapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    
   };
 
   const onPointer = (e: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -343,127 +347,116 @@ export default function FireworksGamePage() {
     );
   const whatsappHref = `https://wa.me/?text=${encodeURIComponent([shareText, absoluteShareUrl(PATH), '', shareSignature(locale)].join('\n'))}`;
 
+  // Pas de défilement de la page derrière le jeu en plein écran.
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+
+  const toggleFullscreen = () => {
+    const el = document.documentElement;
+    if (document.fullscreenElement) void document.exitFullscreen?.();
+    else void el.requestFullscreen?.().catch(() => { /* non pris en charge (iPhone) : la page occupe déjà l’écran */ });
+  };
+
   return (
-    <>
-      <header className="relative isolate overflow-hidden bg-night-900 py-5 text-white sm:py-8">
-        <div className="pointer-events-none absolute inset-0 -z-10 bg-grid mask-radial opacity-60" aria-hidden />
-        <div className="container-page flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="eyebrow text-gold-300"><Link to="/jeux" className="hover:text-gold-200">{tx('Jeux pour apprendre', 'Games to learn', 'Jogos para aprender')}</Link></p>
-            <h1 className="mt-1 font-display text-[1.7rem] font-medium leading-tight sm:text-4xl">{title}</h1>
-            <ViewCount path={PATH} record tone="dark" className="mt-1" />
-          </div>
-          <ShareButtons url={PATH} title={title} text={shareText} image={SHARE_IMAGE} tone="dark" size="sm" showLabel={false} />
+    <div ref={wrapRef} className={`fixed inset-0 z-[55] h-[100dvh] w-screen overflow-hidden bg-night-950 ${shake ? 'kcc-shake' : ''}`}>
+      <canvas ref={canvasRef} onPointerDown={onPointer} className="absolute inset-0 block h-full w-full touch-none select-none" aria-label={title} />
+
+      {/* Barre du haut : quitter, chrono, points, vies, record, son, plein écran. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-[max(0.6rem,env(safe-area-inset-top))] px-3">
+        <Link to="/jeux" aria-label={tx('Quitter le jeu', 'Leave the game', 'Sair do jogo')} className="pointer-events-auto grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-white backdrop-blur hover:bg-white/20">
+          <X className="h-5 w-5" aria-hidden />
+        </Link>
+        <div className="flex flex-1 flex-wrap items-center justify-center gap-1.5 text-white">
+          <Hud label={tx('Temps', 'Time', 'Tempo')} value={`${timeLeft}s`} />
+          <Hud label={tx('Points', 'Points', 'Pontos')} value={score} />
+          <Hud label={tx('Vies', 'Lives', 'Vidas')} value={<span className="flex gap-0.5">{Array.from({ length: LIVES }, (_, i) => <Heart key={i} className={`h-3.5 w-3.5 ${i < lives ? 'fill-rose-500 text-rose-500' : 'text-white/30'}`} aria-hidden />)}</span>} />
+          <Hud label={tx('Record', 'Best', 'Recorde')} value={best} />
         </div>
-      </header>
+        <div className="pointer-events-auto flex shrink-0 flex-col gap-1.5">
+          <button type="button" onClick={toggleSound} aria-label={muted ? tx('Remettre le son', 'Sound on', 'Ligar o som') : tx('Couper le son', 'Sound off', 'Desligar o som')} className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white backdrop-blur hover:bg-white/20">
+            {muted ? <VolumeX className="h-5 w-5" aria-hidden /> : <Volume2 className="h-5 w-5" aria-hidden />}
+          </button>
+          <button type="button" onClick={toggleFullscreen} aria-label={tx('Plein écran', 'Full screen', 'Ecrã inteiro')} className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white backdrop-blur hover:bg-white/20">
+            <Maximize2 className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
+      </div>
 
-      <section className="container-page py-4 sm:py-10">
-        <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,560px)_1fr] lg:items-start">
-          <div className="mx-auto w-full max-w-[560px]">
-            <div className="mb-3 grid grid-cols-4 gap-2 text-center">
-              <Stat label={tx('Temps', 'Time', 'Tempo')} value={`${timeLeft}s`} />
-              <Stat label={tx('Points', 'Points', 'Pontos')} value={score} />
-              <Stat label={tx('Vies', 'Lives', 'Vidas')} value={<span className="flex gap-0.5">{Array.from({ length: LIVES }, (_, i) => <Heart key={i} className={`h-4 w-4 sm:h-5 sm:w-5 ${i < lives ? 'fill-rose-500 text-rose-500' : 'text-night/20'}`} aria-hidden />)}</span>} />
-              <Stat label={tx('Record', 'Best', 'Recorde')} value={best} />
-            </div>
+      {phase === 'play' && combo >= 2 && (
+        <span key={combo} className="kcc-letter pointer-events-none absolute left-1/2 top-[calc(max(0.6rem,env(safe-area-inset-top))+3.5rem)] inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-gold-400/90 px-3 py-1 text-sm font-bold text-night shadow-glow">
+          <Zap className="h-4 w-4" aria-hidden /> ×{Math.min(5, combo)}
+        </span>
+      )}
 
-            <div ref={wrapRef} className={`relative overflow-hidden rounded-[1.6rem] shadow-lift ${shake ? 'kcc-shake' : ''}`}>
-              <canvas ref={canvasRef} onPointerDown={onPointer} className="block w-full touch-none select-none" aria-label={title} />
-              {phase === 'play' && combo >= 2 && (
-                <span key={combo} className="kcc-letter pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-gold-400/90 px-3 py-1 text-sm font-bold text-night shadow-glow">
-                  <Zap className="h-4 w-4" aria-hidden /> ×{Math.min(5, combo)}
-                </span>
+      {phase === 'intro' && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-y-auto p-4">
+          <div className="pointer-events-auto w-full max-w-sm rounded-3xl bg-white/95 p-5 text-center shadow-lift animate-fade-up">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">{tx(`${ROUND_SECONDS} secondes · ${LIVES} vies · sans inscription`, `${ROUND_SECONDS} seconds · ${LIVES} lives · no sign-up`, `${ROUND_SECONDS} segundos · ${LIVES} vidas · sem inscrição`)}</p>
+            <h1 className="mt-2 font-display text-2xl font-semibold leading-tight text-night">{title}</h1>
+            <ViewCount path={PATH} record className="mt-1 justify-center" />
+            <p className="mt-2 text-sm leading-relaxed text-ink/70">
+              {tx(
+                'Des paroles montent dans le ciel. Touchez celles qui disent la vérité sur l’unicité de Dieu : elles éclatent en feu d’artifice. Une parole fausse vous coûte une vie.',
+                'Words rise into the sky. Tap the ones that tell the truth about the oneness of God: they burst into fireworks. A false word costs you a life.',
+                'Palavras sobem ao céu. Toque nas que dizem a verdade sobre a unicidade de Deus: explodem em fogo de artifício. Uma palavra falsa custa uma vida.',
               )}
-
-              {phase === 'intro' && (
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
-                  <div className="pointer-events-auto w-full max-w-sm rounded-3xl bg-white/95 p-5 text-center shadow-lift animate-fade-up">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">{tx(`${ROUND_SECONDS} secondes · ${LIVES} vies`, `${ROUND_SECONDS} seconds · ${LIVES} lives`, `${ROUND_SECONDS} segundos · ${LIVES} vidas`)}</p>
-                    <p className="mt-2 font-display text-2xl font-semibold leading-tight text-night">{tx('Faites éclater la vérité !', 'Make the truth shine!', 'Faça brilhar a verdade!')}</p>
-                    <p className="mt-2 text-sm leading-relaxed text-ink/70">
-                      {tx(
-                        'Des paroles montent dans le ciel. Touchez celles qui disent la vérité sur l’unicité de Dieu : elles éclatent en feu d’artifice. Une parole fausse vous coûte une vie.',
-                        'Words rise into the sky. Tap the ones that tell the truth about the oneness of God: they burst into fireworks. A false word costs you a life.',
-                        'Palavras sobem ao céu. Toque nas que dizem a verdade sobre a unicidade de Deus: explodem em fogo de artifício. Uma palavra falsa custa uma vida.',
-                      )}
-                    </p>
-                    <Button variant="gold" className="mt-4 w-full" icon={<Sparkles className="h-4 w-4" aria-hidden />} onClick={start}>
-                      {tx('Lancer les feux d’artifice', 'Launch the fireworks', 'Lançar o fogo de artifício')}
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {phase === 'end' && (
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-y-auto p-4">
-                  <div className="pointer-events-auto w-full max-w-sm rounded-3xl bg-white/95 p-5 text-center shadow-lift animate-fade-up">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">
-                      {lives <= 0 ? tx('Plus de vies !', 'No lives left!', 'Sem vidas!') : tx('Temps écoulé !', 'Time is up!', 'Tempo esgotado!')}
-                    </p>
-                    <p className="mt-1 font-display text-4xl font-semibold text-night tabular-nums">{score} <span className="text-lg text-ink/60">{tx('points', 'points', 'pontos')}</span></p>
-                    <p className="text-sm text-ink/70">
-                      {tx(`${hits} feux d’artifice · meilleure série ×${g.bestCombo}`, `${hits} fireworks · best streak ×${g.bestCombo}`, `${hits} fogos de artifício · melhor série ×${g.bestCombo}`)}
-                    </p>
-                    {score >= best && score > 0 && <p className="mt-1 text-sm font-semibold text-emerald-700">{tx('Nouveau record !', 'New record!', 'Novo recorde!')}</p>}
-                    <p className="mt-3 rounded-2xl bg-mist p-3 text-sm italic leading-relaxed text-ink/80">
-                      {tx('« Quels que soient les miracles qu’il opère, un homme ne peut être Dieu. »', '“Whatever miracles he performs, a man cannot be God.”', '«Sejam quais forem os milagres que realize, um homem não pode ser Deus.»')}
-                      <span className="mt-1 block text-xs not-italic text-ink/55">{tx('Oracle du 15 avril 2003', 'Oracle of 15 April 2003', 'Oráculo de 15 de abril de 2003')}</span>
-                    </p>
-                    <a
-                      href={whatsappHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(37,211,102,.9)] transition hover:-translate-y-0.5 hover:bg-[#1EBE5A]"
-                    >
-                      <WhatsAppGlyph className="h-5 w-5" />
-                      {tx('Partager sur WhatsApp', 'Share on WhatsApp', 'Partilhar no WhatsApp')}
-                    </a>
-                    <Button variant="outline" className="mt-2 w-full" icon={<RotateCcw className="h-4 w-4" aria-hidden />} onClick={start}>
-                      {tx('Rejouer', 'Play again', 'Jogar de novo')}
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-              <SoundToggle />
-              <p className="text-xs text-ink/60">{tx('Astuce : touchez le ciel pour lancer un petit feu d’artifice.', 'Tip: tap the sky to launch a small firework.', 'Dica: toque no céu para lançar um pequeno fogo de artifício.')}</p>
-            </div>
-          </div>
-
-          <div className="space-y-5">
-            <div className="rounded-3xl bg-night-900 p-5 text-white shadow-soft">
-              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-gold-300"><Sparkles className="h-4 w-4" aria-hidden />{tx('Comment jouer', 'How to play', 'Como jogar')}</p>
-              <ul className="mt-4 space-y-1.5 text-sm text-white/75">
-                <li>{tx('• Touchez une parole VRAIE (« L’Éternel est Un ! ») : feu d’artifice et +10 points.', '• Tap a TRUE word (“The Eternal is One!”): fireworks and +10 points.', '• Toque numa palavra VERDADEIRA («O Eterno é Um!»): fogo de artifício e +10 pontos.')}</li>
-                <li>{tx('• Enchaînez les bonnes réponses : ×2, ×3… jusqu’à ×5.', '• Chain right answers: ×2, ×3… up to ×5.', '• Encadeie respostas certas: ×2, ×3… até ×5.')}</li>
-                <li>{tx('• Une parole FAUSSE (« Dieu est né un 25 décembre ») coûte une vie et montre la correction.', '• A FALSE word (“God was born on 25 December”) costs a life and shows the correction.', '• Uma palavra FALSA («Deus nasceu a 25 de dezembro») custa uma vida e mostra a correção.')}</li>
-                <li>{tx(`• ${ROUND_SECONDS} secondes, de plus en plus vite. Chaque feu d’artifice affiche son verset ou son texte officiel.`, `• ${ROUND_SECONDS} seconds, faster and faster. Each firework shows its verse or official text.`, `• ${ROUND_SECONDS} segundos, cada vez mais rápido. Cada fogo de artifício mostra o seu versículo ou texto oficial.`)}</li>
-              </ul>
-            </div>
-            <div className="rounded-3xl border border-night/[0.06] bg-white p-5 shadow-soft">
-              <p className="mb-3 text-sm font-semibold text-night">{tx('Invitez vos amis à jouer', 'Invite your friends to play', 'Convide os seus amigos a jogar')}</p>
-              <ShareButtons url={PATH} title={title} text={shareText} image={SHARE_IMAGE} showLabel={false} />
-              <Link to="/jeux/un-seul-dieu" className="mt-4 flex items-center gap-2 text-sm font-semibold text-night hover:text-gold-700">
-                {tx('Jouer aussi aux cartes « Un seul Dieu »', 'Also play the “One God” cards', 'Jogue também as cartas «Um só Deus»')} <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-              <Link to="/jeux" className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-night hover:text-gold-700">
-                {tx('Les autres jeux', 'The other games', 'Os outros jogos')} <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-            </div>
+            </p>
+            <p className="mt-2 text-xs text-ink/55">{tx('Bonnes réponses d’affilée : ×2, ×3… jusqu’à ×5. Touchez le ciel pour un petit feu d’artifice.', 'Right answers in a row: ×2, ×3… up to ×5. Tap the sky for a small firework.', 'Respostas certas seguidas: ×2, ×3… até ×5. Toque no céu para um pequeno fogo de artifício.')}</p>
+            <Button variant="gold" className="mt-4 w-full" icon={<Sparkles className="h-4 w-4" aria-hidden />} onClick={start}>
+              {tx('Lancer les feux d’artifice', 'Launch the fireworks', 'Lançar o fogo de artifício')}
+            </Button>
+            <Link to="/jeux" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-ink/60 hover:text-night">
+              {tx('Les autres jeux du site Je suis KCCiste', 'The other games of Je suis KCCiste', 'Os outros jogos do Je suis KCCiste')} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </Link>
           </div>
         </div>
-      </section>
-    </>
+      )}
+
+      {phase === 'end' && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-y-auto p-4">
+          <div className="pointer-events-auto w-full max-w-sm rounded-3xl bg-white/95 p-5 text-center shadow-lift animate-fade-up">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">
+              {lives <= 0 ? tx('Plus de vies !', 'No lives left!', 'Sem vidas!') : tx('Temps écoulé !', 'Time is up!', 'Tempo esgotado!')}
+            </p>
+            <p className="mt-1 font-display text-4xl font-semibold text-night tabular-nums">{score} <span className="text-lg text-ink/60">{tx('points', 'points', 'pontos')}</span></p>
+            <p className="text-sm text-ink/70">
+              {tx(`${hits} feux d’artifice · meilleure série ×${g.bestCombo}`, `${hits} fireworks · best streak ×${g.bestCombo}`, `${hits} fogos de artifício · melhor série ×${g.bestCombo}`)}
+            </p>
+            {score >= best && score > 0 && <p className="mt-1 text-sm font-semibold text-emerald-700">{tx('Nouveau record !', 'New record!', 'Novo recorde!')}</p>}
+            <p className="mt-3 rounded-2xl bg-mist p-3 text-sm italic leading-relaxed text-ink/80">
+              {tx('« Quels que soient les miracles qu’il opère, un homme ne peut être Dieu. »', '“Whatever miracles he performs, a man cannot be God.”', '«Sejam quais forem os milagres que realize, um homem não pode ser Deus.»')}
+              <span className="mt-1 block text-xs not-italic text-ink/55">{tx('Oracle du 15 avril 2003', 'Oracle of 15 April 2003', 'Oráculo de 15 de abril de 2003')}</span>
+            </p>
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(37,211,102,.9)] transition hover:-translate-y-0.5 hover:bg-[#1EBE5A]"
+            >
+              <WhatsAppGlyph className="h-5 w-5" />
+              {tx('Partager sur WhatsApp', 'Share on WhatsApp', 'Partilhar no WhatsApp')}
+            </a>
+            <Button variant="outline" className="mt-2 w-full" icon={<RotateCcw className="h-4 w-4" aria-hidden />} onClick={start}>
+              {tx('Rejouer', 'Play again', 'Jogar de novo')}
+            </Button>
+            <Link to="/jeux/un-seul-dieu" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-ink/60 hover:text-night">
+              {tx('Jouer aussi aux cartes « Un seul Dieu »', 'Also play the “One God” cards', 'Jogue também as cartas «Um só Deus»')} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
-function Stat({ label, value }: { label: string; value: ReactNode }) {
+function Hud({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="rounded-2xl bg-white px-1 py-2 shadow-soft">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/55">{label}</p>
-      <div className="flex min-h-[1.75rem] items-center justify-center font-display text-xl font-semibold leading-tight text-night tabular-nums sm:text-2xl">{value}</div>
+    <div className="min-w-[3.6rem] rounded-2xl bg-white/10 px-2 py-1 text-center backdrop-blur">
+      <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-white/60">{label}</p>
+      <div className="flex min-h-[1.25rem] items-center justify-center font-display text-base font-semibold leading-tight tabular-nums">{value}</div>
     </div>
   );
 }

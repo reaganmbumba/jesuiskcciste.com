@@ -49,6 +49,24 @@ function readStoredLocale(): Locale | null {
   return null;
 }
 
+/**
+ * Langue donnée dans le lien (?lang=pt, ?lang=en, ?lang=fr) : elle l'emporte
+ * sur le choix enregistré et est gardée pour la suite, sans passer par le
+ * choix de la langue. Sert aux liens envoyés dans chaque groupe WhatsApp.
+ */
+function urlLocale(): Locale | null {
+  try {
+    const v = new URLSearchParams(window.location.search).get('lang')?.toLowerCase().slice(0, 2);
+    if (v && v in dictionaries) {
+      try { localStorage.setItem(STORAGE_KEY, v); } catch { /* ignore */ }
+      return v as Locale;
+    }
+  } catch {
+    /* pas de fenêtre */
+  }
+  return null;
+}
+
 /** Le site s'ouvre toujours en français ; l'anglais et le portugais restent au choix du visiteur. */
 function browserLocale(): Locale {
   return 'fr';
@@ -58,7 +76,7 @@ function browserLocale(): Locale {
 const frenchOnly = () => typeof window !== 'undefined' && /^\/radio\/(app|studio|plateau)/.test(window.location.pathname);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [stored] = useState(readStoredLocale);
+  const [stored] = useState(() => urlLocale() ?? readStoredLocale());
   const [locale, setLocaleState] = useState<Locale>(() => (frenchOnly() ? 'fr' : stored ?? browserLocale()));
   const [chosen, setChosen] = useState(stored !== null);
   const setLocale = useCallback((l: Locale) => {

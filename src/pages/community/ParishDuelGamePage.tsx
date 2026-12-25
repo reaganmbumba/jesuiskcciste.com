@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowRight, Check, Clock, Medal, RotateCcw, Search, Swords, Trophy, UserRound, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowRight, Check, Clock, Medal, Pause, Play, RotateCcw, Search, Swords, Trophy, UserRound, Volume2, VolumeX, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ViewCount } from '@/features/views/ViewCount';
 import { playSound, useSound } from '@/features/games/sounds';
@@ -10,7 +10,7 @@ import { GroupScoreShare } from '@/features/games/GroupScoreShare';
 import { Leaderboard, usePlayer } from '@/features/games/GamePlayer';
 import { cleanPlayer, saveScore, type Player } from '@/features/games/scores';
 import { DUEL_GAME, guessParish, isOfficialParishValue, parishRanking, readDuelBest, saveDuelBest, searchParishes, type DuelParish, type ParishRankRow } from '@/features/games/duel';
-import { drawRounds, DUEL_THEMES, MAX_SCORE, pointsFor, QUESTIONS_PER_GAME, SECONDS_PER_QUESTION, type DuelRound } from '@/content/jeu-duel-paroisses';
+import { drawRounds, DUEL_THEMES, MAX_SCORE, pointsFor, QUESTIONS_PER_GAME, restoreRounds, SAVE_EVERY, SECONDS_PER_QUESTION, type DuelRound, type SavedDuel } from '@/content/jeu-duel-paroisses';
 import { useI18n } from '@/i18n';
 
 const PATH = '/jeux/duel-paroisses';
@@ -19,7 +19,38 @@ const SHARE_IMAGE = '/images/jeux/duel-paroisses-partage.jpg';
 type Phase = 'intro' | 'play' | 'end';
 interface Answer { chosen: number | null; correct: boolean; points: number }
 
-/** « Le duel des paroisses » : 10 questions rapides, les points de chaque joueur comptent pour sa paroisse. */
+const SAVE_KEY = 'kcc-duel-paroisses-partie';
+const playerKey = (p: Player) => `${p.name.toLowerCase()}|${p.parish.toLowerCase()}`;
+
+function readSaved(p: Player | null): { rounds: DuelRound[]; answers: Answer[] } | null {
+  if (!p) return null;
+  try {
+    const v = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as SavedDuel | null;
+    if (!v || v.player !== playerKey(p)) return null;
+    const rounds = restoreRounds(v);
+    const answers = (v.answers ?? []).filter(Boolean) as Answer[];
+    if (!rounds || answers.length === 0 || answers.length >= rounds.length) return null;
+    return { rounds, answers };
+  } catch { return null; }
+}
+
+function writeSaved(p: Player, rounds: DuelRound[], answers: Answer[]) {
+  try {
+    const v: SavedDuel = { player: playerKey(p), rounds: rounds.map((r) => ({ id: r.id, order: r.order })), answers };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(v));
+  } catch { /* navigation privée */ }
+}
+
+const clearSaved = () => { try { localStorage.removeItem(SAVE_KEY); } catch { /* navigation privée */ } };
+
+function totals(all: Answer[]) {
+  let best = 0;
+  let run = 0;
+  for (const a of all) { run = a.correct ? run + 1 : 0; best = Math.max(best, run); }
+  return { total: all.reduce((s, a) => s + a.points, 0), right: all.filter((a) => a.correct).length, bestStreak: best };
+}
+
+/** « Le duel des paroisses » : 100 questions, on s’arrête quand on veut ; les points de chaque joueur comptent pour sa paroisse. */
 export default function ParishDuelGamePage() {
   const { tx, pick } = useI18n();
   const [phase, setPhase] = useState<Phase>('intro');
@@ -33,7 +64,10 @@ export default function ParishDuelGamePage() {
   const [saved, setSaved] = useState<'idle' | 'saving' | 'ok' | 'error'>('idle');
   const [gain, setGain] = useState(0);
   const [prevBest, setPrevBest] = useState(0);
+  const [stopped, setStopped] = useState(false);
+  const [resume, setResume] = useState(() => readSaved(player));
   const questionStart = useRef(0);
+  const bestAtStart = useRef(0);
   const { muted, toggle: toggleSound } = useSound();
 
   // Le duel n'accepte que les paroisses de la liste officielle.
@@ -42,17 +76,24 @@ export default function ParishDuelGamePage() {
   const answer = answers[index] as Answer | undefined;
   const score = answers.reduce((s, a) => s + a.points, 0);
   const rightCount = answers.filter((a) => a.correct).length;
+  const answeredCount = answers.length;
 
-  const begin = useCallback(() => {
-    setRounds(drawRounds());
-    setIndex(0);
-    setAnswers([]);
+  useEffect(() => { setResume(readSaved(player)); }, [player]);
+
+  const play = useCallback((r: DuelRound[], a: Answer[]) => {
+    setRounds(r);
+    setAnswers(a);
+    setIndex(a.length);
     setLeft(SECONDS_PER_QUESTION);
     setSaved('idle');
+    setStopped(false);
+    bestAtStart.current = readDuelBest(player);
     questionStart.current = performance.now();
     setPhase('play');
     playSound('tap');
-  }, []);
+  }, [player]);
+
+  const begin = useCallback(() => { clearSaved(); setResume(null); play(drawRounds(), []); }, [play]);
 
   const start = () => {
     if (!ready) { setAskPlayer(true); return; }
@@ -64,10 +105,13 @@ export default function ParishDuelGamePage() {
     const secondsLeft = Math.max(0, SECONDS_PER_QUESTION - (performance.now() - questionStart.current) / 1000);
     const correct = chosen === current.correct;
     const points = correct ? pointsFor(secondsLeft) : 0;
-    setAnswers((a) => { const n = [...a]; n[index] = { chosen, correct, points }; return n; });
-    if (correct) playSound('combo', Math.min(5, answers.filter((a) => a.correct).length));
+    const all = [...answers];
+    all[index] = { chosen, correct, points };
+    setAnswers(all);
+    if (player) writeSaved(player, rounds, all);
+    if (correct) playSound('combo', Math.min(5, all.filter((a) => a.correct).length));
     else playSound('error');
-  }, [current, answers, index]);
+  }, [current, answers, index, player, rounds]);
 
   // Chrono de la question.
   useEffect(() => {
@@ -80,43 +124,57 @@ export default function ParishDuelGamePage() {
     return () => clearInterval(id);
   }, [phase, answer, respond]);
 
-  const finish = useCallback((all: Answer[]) => {
-    setPhase('end');
-    const total = all.reduce((s, a) => s + a.points, 0);
-    const right = all.filter((a) => a.correct).length;
-    let bestStreak = 0;
-    let run = 0;
-    for (const a of all) { run = a.correct ? run + 1 : 0; bestStreak = Math.max(bestStreak, run); }
-    playSound(right >= 7 ? 'win' : 'lose');
+  /** Enregistre le score en ligne (le meilleur score du joueur compte pour sa paroisse). */
+  const pushScore = useCallback((all: Answer[], quiet: boolean) => {
     const p = player;
     if (!p) return;
-    const before = readDuelBest(p);
-    setPrevBest(before);
-    setGain(Math.max(0, total - before));
+    const { total, right, bestStreak } = totals(all);
     saveDuelBest(p, total);
-    if (total <= 0) { setSaved('idle'); return; }
-    setSaved('saving');
-    saveScore(DUEL_GAME, p, total, 1, { hits: right, bestCombo: bestStreak })
-      .then(() => setSaved('ok'))
-      .catch(() => setSaved('error'))
+    if (total <= 0) return;
+    if (!quiet) setSaved('saving');
+    const send = () => saveScore(DUEL_GAME, p, total, 1, { hits: right, bestCombo: bestStreak });
+    // Le serveur refuse deux scores du même joueur à moins de 3 s : on réessaie une fois.
+    send()
+      .catch(() => new Promise((r) => setTimeout(r, 3500)).then(send))
+      .then(() => { if (!quiet) setSaved('ok'); })
+      .catch(() => { if (!quiet) setSaved('error'); })
       .finally(() => setBoardKey((k) => k + 1));
   }, [player]);
 
+  const finish = useCallback((all: Answer[], stop: boolean) => {
+    setPhase('end');
+    setStopped(stop);
+    const { total, right } = totals(all);
+    playSound(right >= all.length * 0.7 ? 'win' : 'lose');
+    setPrevBest(bestAtStart.current);
+    setGain(Math.max(0, total - bestAtStart.current));
+    if (stop) setResume(player ? readSaved(player) : null);
+    else { clearSaved(); setResume(null); }
+    pushScore(all, false);
+  }, [player, pushScore]);
+
   const next = () => {
-    if (index + 1 >= rounds.length) { finish(answers); return; }
+    if (index + 1 >= rounds.length) { finish(answers, false); return; }
+    if ((index + 1) % SAVE_EVERY === 0) pushScore(answers, true);
     setIndex(index + 1);
     setLeft(SECONDS_PER_QUESTION);
     questionStart.current = performance.now();
     playSound('tap');
   };
 
+  const stopNow = () => {
+    const done = answers.filter(Boolean);
+    if (done.length === 0) { setPhase('intro'); return; }
+    finish(done, true);
+  };
+
   const title = tx('Le duel des paroisses', 'The parish duel', 'O duelo das paróquias');
   usePageMeta({
     title,
     description: tx(
-      '10 questions rapides sur la Bible et la foi KCC. Les points de chaque joueur s’ajoutent à sa paroisse : quelle paroisse sera la première du classement ?',
-      '10 quick questions on the Bible and the KCC faith. Each player’s points count for their parish: which parish will top the ranking?',
-      '10 perguntas rápidas sobre a Bíblia e a fé KCC. Os pontos de cada jogador contam para a sua paróquia: que paróquia ficará em primeiro lugar?',
+      '100 questions sur la Bible et la foi KCC. Les points de chaque joueur s’ajoutent à sa paroisse : quelle paroisse sera la première du classement ?',
+      '100 questions on the Bible and the KCC faith. Each player’s points count for their parish: which parish will top the ranking?',
+      '100 perguntas sobre a Bíblia e a fé KCC. Os pontos de cada jogador contam para a sua paróquia: que paróquia ficará em primeiro lugar?',
     ),
     image: SHARE_IMAGE,
   });
@@ -130,9 +188,9 @@ export default function ParishDuelGamePage() {
 
   const parishName = player?.parish ?? '';
   const shareText = tx(
-    `Duel des paroisses : j’ai fait ${score} points (${rightCount}/10 bonnes réponses) pour « ${parishName} » ! Qui fera mieux pour sa paroisse ?`,
-    `Parish duel: I scored ${score} points (${rightCount}/10 right answers) for “${parishName}”! Who will do better for their parish?`,
-    `Duelo das paróquias: fiz ${score} pontos (${rightCount}/10 respostas certas) por «${parishName}»! Quem fará melhor pela sua paróquia?`,
+    `Duel des paroisses : j’ai fait ${score} points (${rightCount} bonnes réponses sur ${answeredCount}) pour « ${parishName} » ! Qui fera mieux pour sa paroisse ?`,
+    `Parish duel: I scored ${score} points (${rightCount} right answers out of ${answeredCount}) for “${parishName}”! Who will do better for their parish?`,
+    `Duelo das paróquias: fiz ${score} pontos (${rightCount} respostas certas em ${answeredCount}) por «${parishName}»! Quem fará melhor pela sua paróquia?`,
   );
 
   const pct = Math.max(0, Math.min(1, left / SECONDS_PER_QUESTION));
@@ -160,14 +218,14 @@ export default function ParishDuelGamePage() {
         {phase === 'intro' && (
           <div className="m-auto w-full max-w-md rounded-3xl bg-white/95 p-5 text-center shadow-lift animate-fade-up">
             <Swords className="mx-auto h-9 w-9 text-gold-500" aria-hidden />
-            <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">{tx(`${QUESTIONS_PER_GAME} questions · ${SECONDS_PER_QUESTION} s chacune · sans compte`, `${QUESTIONS_PER_GAME} questions · ${SECONDS_PER_QUESTION} s each · no account`, `${QUESTIONS_PER_GAME} perguntas · ${SECONDS_PER_QUESTION} s cada · sem conta`)}</p>
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">{tx(`${QUESTIONS_PER_GAME} questions · ${SECONDS_PER_QUESTION} s chacune · pause quand vous voulez`, `${QUESTIONS_PER_GAME} questions · ${SECONDS_PER_QUESTION} s each · pause any time`, `${QUESTIONS_PER_GAME} perguntas · ${SECONDS_PER_QUESTION} s cada · pausa quando quiser`)}</p>
             <h1 className="mt-1 font-display text-3xl font-semibold leading-tight text-night">{title}</h1>
             <ViewCount path={PATH} record className="mt-1 justify-center" />
             <p className="mt-2 text-sm leading-relaxed text-ink/70">
               {tx(
-                'Répondez à 10 questions tirées de 100 : la Bible, le KCCisme, Mon Appel, l’Oracle, la personnalité civile et la vie du Prophète DIZOLELE-MPUNGU WAFIDUSWA Isaac. Plus vous répondez vite, plus vous gagnez de points. Vos points comptent pour votre paroisse !',
-                'Answer 10 questions drawn from 100: the Bible, KCCism, Mon Appel, the Oracle, legal recognition and the life of the Prophet DIZOLELE-MPUNGU WAFIDUSWA Isaac. The faster you answer, the more points you win. Your points count for your parish!',
-                'Responda a 10 perguntas tiradas de 100: a Bíblia, o KCCismo, Mon Appel, o Oráculo, a personalidade civil e a vida do Profeta DIZOLELE-MPUNGU WAFIDUSWA Isaac. Quanto mais depressa responder, mais pontos ganha. Os seus pontos contam para a sua paróquia!',
+                'Répondez aux 100 questions : la Bible, le KCCisme, Mon Appel, l’Oracle, la personnalité civile et la vie du Prophète DIZOLELE-MPUNGU WAFIDUSWA Isaac. Plus vous répondez vite, plus vous gagnez de points. Vous pouvez vous arrêter quand vous voulez : vos points sont enregistrés et vous reprenez plus tard là où vous étiez.',
+                'Answer the 100 questions: the Bible, KCCism, Mon Appel, the Oracle, legal recognition and the life of the Prophet DIZOLELE-MPUNGU WAFIDUSWA Isaac. The faster you answer, the more points you win. You can stop whenever you like: your points are saved and you pick up later where you left off.',
+                'Responda às 100 perguntas: a Bíblia, o KCCismo, Mon Appel, o Oráculo, a personalidade civil e a vida do Profeta DIZOLELE-MPUNGU WAFIDUSWA Isaac. Quanto mais depressa responder, mais pontos ganha. Pode parar quando quiser: os seus pontos ficam guardados e retoma mais tarde onde parou.',
               )}
             </p>
             <p className="mt-2 rounded-2xl bg-mist p-3 text-left text-xs leading-relaxed text-ink/70">
@@ -184,9 +242,20 @@ export default function ParishDuelGamePage() {
                 <button type="button" onClick={() => setAskPlayer(true)} className="font-semibold text-gold-700 underline-offset-4 hover:underline">{tx('changer', 'change', 'mudar')}</button>
               </p>
             )}
-            <Button variant="gold" className="mt-3 w-full" icon={<Swords className="h-4 w-4" aria-hidden />} onClick={start}>
-              {tx('Jouer pour ma paroisse', 'Play for my parish', 'Jogar pela minha paróquia')}
-            </Button>
+            {resume && ready ? (
+              <>
+                <Button variant="gold" className="mt-3 w-full" icon={<Play className="h-4 w-4" aria-hidden />} onClick={() => play(resume.rounds, resume.answers)}>
+                  {tx(`Reprendre à la question ${resume.answers.length + 1}/${QUESTIONS_PER_GAME}`, `Resume at question ${resume.answers.length + 1}/${QUESTIONS_PER_GAME}`, `Retomar na pergunta ${resume.answers.length + 1}/${QUESTIONS_PER_GAME}`)}
+                </Button>
+                <button type="button" onClick={start} className="mt-2 w-full text-sm font-semibold text-ink/60 underline-offset-4 hover:text-night hover:underline">
+                  {tx('Recommencer une nouvelle partie', 'Start a new game', 'Começar um novo jogo')}
+                </button>
+              </>
+            ) : (
+              <Button variant="gold" className="mt-3 w-full" icon={<Swords className="h-4 w-4" aria-hidden />} onClick={start}>
+                {tx('Jouer pour ma paroisse', 'Play for my parish', 'Jogar pela minha paróquia')}
+              </Button>
+            )}
             <ParishBoard refreshKey={boardKey} mine={ready ? player?.parish : undefined} className="mt-4" />
             <Leaderboard game={DUEL_GAME} refreshKey={boardKey} player={player} expandable className="mt-3 text-left !p-4" />
             <Link to="/jeux" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-ink/60 hover:text-night">
@@ -245,14 +314,18 @@ export default function ParishDuelGamePage() {
                 </div>
               )}
             </div>
+            <button type="button" onClick={stopNow} className="mx-auto mt-3 flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white backdrop-blur hover:bg-white/20">
+              <Pause className="h-4 w-4" aria-hidden /> {tx('Arrêter et enregistrer mes points', 'Stop and save my points', 'Parar e guardar os meus pontos')}
+            </button>
           </div>
         )}
 
         {phase === 'end' && (
           <div className="m-auto w-full max-w-md rounded-3xl bg-white/95 p-5 text-center shadow-lift animate-fade-up">
             <Trophy className="mx-auto h-9 w-9 text-gold-500" aria-hidden />
+            {stopped && <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">{tx('Partie en pause', 'Game paused', 'Jogo em pausa')}</p>}
             <p className="mt-1 font-display text-4xl font-semibold tabular-nums text-night">{score} <span className="text-lg text-ink/60">/ {MAX_SCORE}</span></p>
-            <p className="text-sm text-ink/70">{tx(`${rightCount} bonnes réponses sur 10`, `${rightCount} right answers out of 10`, `${rightCount} respostas certas em 10`)}</p>
+            <p className="text-sm text-ink/70">{tx(`${rightCount} bonnes réponses sur ${answeredCount} questions`, `${rightCount} right answers out of ${answeredCount} questions`, `${rightCount} respostas certas em ${answeredCount} perguntas`)}</p>
             {player && (
               <p className={`mt-3 rounded-2xl p-3 text-sm font-semibold ${gain > 0 ? 'bg-emerald-50 text-emerald-800' : 'bg-mist text-ink/75'}`}>
                 {gain > 0
@@ -271,8 +344,13 @@ export default function ParishDuelGamePage() {
             )}
             <ParishBoard refreshKey={boardKey} mine={player?.parish} className="mt-4" />
             <GroupScoreShare text={shareText} />
+            {stopped && resume && (
+              <Button variant="gold" className="mt-3 w-full" icon={<Play className="h-4 w-4" aria-hidden />} onClick={() => play(resume.rounds, resume.answers)}>
+                {tx(`Continuer à la question ${resume.answers.length + 1}/${QUESTIONS_PER_GAME}`, `Continue at question ${resume.answers.length + 1}/${QUESTIONS_PER_GAME}`, `Continuar na pergunta ${resume.answers.length + 1}/${QUESTIONS_PER_GAME}`)}
+              </Button>
+            )}
             <Button variant="outline" className="mt-2 w-full" icon={<RotateCcw className="h-4 w-4" aria-hidden />} onClick={begin}>
-              {tx('Rejouer', 'Play again', 'Jogar de novo')}
+              {stopped ? tx('Recommencer depuis le début', 'Start again from the beginning', 'Recomeçar do início') : tx('Rejouer', 'Play again', 'Jogar de novo')}
             </Button>
             <Leaderboard game={DUEL_GAME} refreshKey={boardKey} player={player} expandable className="mt-3 text-left !p-4" />
             <Link to="/jeux" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-ink/60 hover:text-night">

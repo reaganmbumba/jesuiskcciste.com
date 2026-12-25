@@ -11,7 +11,7 @@ export default function GamesPage() {
       to: '/jeux/duel-paroisses',
       image: '/images/jeux/duel-paroisses-partage.jpg',
       title: tx('Le duel des paroisses', 'The parish duel', 'O duelo das paróquias'),
-      text: tx('10 questions tirées de 100 (Bible, KCCisme, Mon Appel, Oracle, personnalité civile, vie du Prophète DIZOLELE-MPUNGU WAFIDUSWA Isaac). Vos points s’ajoutent à ceux de votre paroisse : laquelle sera la première ?', '10 questions drawn from 100 (Bible, KCCism, Mon Appel, Oracle, legal recognition, life of the Prophet DIZOLELE-MPUNGU WAFIDUSWA Isaac). Your points add up with your parish’s: which one will be first?', '10 perguntas tiradas de 100 (Bíblia, KCCismo, Mon Appel, Oráculo, personalidade civil, vida do Profeta DIZOLELE-MPUNGU WAFIDUSWA Isaac). Os seus pontos somam-se aos da sua paróquia: qual será a primeira?'),
+      text: tx('100 questions (Bible, KCCisme, Mon Appel, Oracle, personnalité civile, vie du Prophète DIZOLELE-MPUNGU WAFIDUSWA Isaac). Vos points s’ajoutent à ceux de votre paroisse : laquelle sera la première ?', '100 questions (Bible, KCCism, Mon Appel, Oracle, legal recognition, life of the Prophet DIZOLELE-MPUNGU WAFIDUSWA Isaac). Your points add up with your parish’s: which one will be first?', '100 perguntas (Bíblia, KCCismo, Mon Appel, Oráculo, personalidade civil, vida do Profeta DIZOLELE-MPUNGU WAFIDUSWA Isaac). Os seus pontos somam-se aos da sua paróquia: qual será a primeira?'),
     },
     {
       to: '/jeux/feux-unicite',

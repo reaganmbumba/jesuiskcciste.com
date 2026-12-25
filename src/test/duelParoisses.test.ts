@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { ALL_QUESTIONS, BIBLE_QUESTIONS, DUEL_THEMES, MAX_SCORE, QUESTIONS_PER_GAME, drawRounds, pointsFor } from '@/content/jeu-duel-paroisses';
+import { ALL_QUESTIONS, BIBLE_QUESTIONS, DUEL_THEMES, MAX_SCORE, QUESTIONS_PER_GAME, drawRounds, pointsFor, restoreRounds } from '@/content/jeu-duel-paroisses';
 import { DUEL_PARISHES, computeParishRanking, guessParish, isOfficialParishValue, parishRanking, searchParishes } from '@/features/games/duel';
 import { resetDemoScores, saveScore } from '@/features/games/scores';
 
@@ -22,8 +22,9 @@ describe('Le duel des paroisses', () => {
     expect(new Set(BIBLE_QUESTIONS.map((q) => q.q.fr)).size).toBe(BIBLE_QUESTIONS.length);
   });
 
-  it('tire 10 questions différentes, au moins une par thème, avec la bonne réponse retrouvée', () => {
-    for (let k = 0; k < 20; k++) {
+  it('pose les 100 questions dans le désordre, avec la bonne réponse retrouvée', () => {
+    expect(QUESTIONS_PER_GAME).toBe(100);
+    for (let k = 0; k < 5; k++) {
       const rounds = drawRounds();
       expect(rounds).toHaveLength(QUESTIONS_PER_GAME);
       for (const th of DUEL_THEMES) expect(rounds.some((r) => r.question.theme === th.id)).toBe(true);
@@ -36,7 +37,15 @@ describe('Le duel des paroisses', () => {
     expect(pointsFor(15)).toBe(20);
     expect(pointsFor(3.7)).toBe(13);
     expect(pointsFor(0)).toBe(10);
-    expect(MAX_SCORE).toBe(200);
+    expect(MAX_SCORE).toBe(2000);
+  });
+
+  it('reprend une partie gardée dans le téléphone', () => {
+    const rounds = drawRounds();
+    const back = restoreRounds({ player: 'x', rounds: rounds.map((r) => ({ id: r.id, order: r.order })), answers: [] });
+    expect(back?.map((r) => [r.id, r.correct])).toEqual(rounds.map((r) => [r.id, r.correct]));
+    expect(restoreRounds({ player: 'x', rounds: rounds.slice(0, 10).map((r) => ({ id: r.id, order: r.order })), answers: [] })).toBeNull();
+    expect(restoreRounds({ player: 'x', rounds: rounds.map((r) => ({ id: 999, order: r.order })), answers: [] })).toBeNull();
   });
 
   it('retrouve la paroisse officielle à partir de ce que les joueurs écrivent', () => {

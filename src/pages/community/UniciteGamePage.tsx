@@ -240,7 +240,11 @@ export default function UniciteGamePage() {
                   {tx('« Écoute, Israël : l’Éternel est notre Dieu, l’Éternel est un ! »', '“Hear, O Israel: the Eternal is our God, the Eternal is one!”', '«Ouve, Israel: o Eterno é o nosso Deus, o Eterno é um!»')}
                   <span className="mt-1 block text-xs not-italic text-ink/55">{tx('Deutéronome 6 : 4', 'Deuteronomy 6:4', 'Deuteronómio 6:4')}</span>
                 </blockquote>
-                <GroupScoreShare text={shareText} path={PATH} />
+                <GroupScoreShare text={tx(
+                  `J’ai obtenu ${score} points (${correct}/${CARDS_PER_GAME} bonnes réponses) au jeu « Un seul Dieu : l’Éternel » ! L’Éternel est Un : un homme ne peut être Dieu.`,
+                  `I scored ${score} points (${correct}/${CARDS_PER_GAME} right answers) in the game “One God: the Eternal”! The Eternal is One: a man cannot be God.`,
+                  `Fiz ${score} pontos (${correct}/${CARDS_PER_GAME} respostas certas) no jogo «Um só Deus: o Eterno»! O Eterno é Um: um homem não pode ser Deus.`,
+                )} />
                 <Button variant="outline" className="relative mt-2 w-full" icon={<RotateCcw className="h-4 w-4" aria-hidden />} onClick={newGame}>
                   {tx('Rejouer avec d’autres cartes', 'Play again with other cards', 'Jogar de novo com outras cartas')}
                 </Button>

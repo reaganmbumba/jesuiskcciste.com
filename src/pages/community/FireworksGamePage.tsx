@@ -435,7 +435,7 @@ export default function FireworksGamePage() {
               {tx('« Quels que soient les miracles qu’il opère, un homme ne peut être Dieu. »', '“Whatever miracles he performs, a man cannot be God.”', '«Sejam quais forem os milagres que realize, um homem não pode ser Deus.»')}
               <span className="mt-1 block text-xs not-italic text-ink/55">{tx('Oracle du 15 avril 2003', 'Oracle of 15 April 2003', 'Oráculo de 15 de abril de 2003')}</span>
             </p>
-            <GroupScoreShare text={shareText} path={PATH} />
+            <GroupScoreShare text={shareText} />
             <Button variant="outline" className="mt-2 w-full" icon={<RotateCcw className="h-4 w-4" aria-hidden />} onClick={start}>
               {tx('Rejouer', 'Play again', 'Jogar de novo')}
             </Button>

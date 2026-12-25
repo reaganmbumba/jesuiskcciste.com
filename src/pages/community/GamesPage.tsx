@@ -8,6 +8,12 @@ export default function GamesPage() {
   const { tx } = useI18n();
   const games = [
     {
+      to: '/jeux/un-seul-dieu',
+      image: '/images/jeux/un-seul-dieu-partage.jpg',
+      title: tx('Un seul Dieu : l’Éternel', 'One God: the Eternal', 'Um só Deus: o Eterno'),
+      text: tx('Retournez les 12 cartes et répondez aux questions sur l’unicité de Dieu. Score, séries et partage WhatsApp.', 'Flip the 12 cards and answer questions on the oneness of God. Score, streaks and WhatsApp sharing.', 'Vire as 12 cartas e responda às perguntas sobre a unicidade de Deus. Pontuação, séries e partilha no WhatsApp.'),
+    },
+    {
       to: '/jeux/trois-balles',
       image: '/images/jeux/trois-balles-partage.jpg',
       title: tx('Le jeu des trois balles', 'The three balls game', 'O jogo das três bolas'),
@@ -26,14 +32,14 @@ export default function GamesPage() {
         eyebrow={tx('Jeunesse', 'Youth', 'Juventude')}
         title={tx('Jeux pour apprendre', 'Games to learn', 'Jogos para aprender')}
         description={tx(
-          'Des jeux autour des trois signes prophétiques KCC : Nkanda (message), Wambote (bon) et Wampa (nouveau).',
-          'Games built around the three prophetic signs KCC: Nkanda (message), Wambote (good) and Wampa (new).',
-          'Jogos à volta dos três sinais proféticos KCC: Nkanda (mensagem), Wambote (bom) e Wampa (novo).',
+          'Des jeux pour apprendre la foi : l’unicité de l’Éternel et les trois signes prophétiques KCC, Nkanda (message), Wambote (bon) et Wampa (nouveau).',
+          'Games to learn the faith: the oneness of the Eternal and the three prophetic signs KCC, Nkanda (message), Wambote (good) and Wampa (new).',
+          'Jogos para aprender a fé: a unicidade do Eterno e os três sinais proféticos KCC, Nkanda (mensagem), Wambote (bom) e Wampa (novo).',
         )}
         image="/images/jeux/trois-balles-partage.jpg"
       />
       <section className="container-page py-10 lg:py-14">
-        <ul className="grid gap-5 sm:grid-cols-2">
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {games.map((g) => (
             <li key={g.to}>
               <Link to={g.to} className="group flex h-full flex-col overflow-hidden rounded-3xl border border-night/[0.06] bg-white shadow-soft transition hover:-translate-y-0.5 hover:shadow-lift">

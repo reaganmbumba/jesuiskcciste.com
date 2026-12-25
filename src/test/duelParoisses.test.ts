@@ -39,6 +39,8 @@ describe('Le duel des paroisses', () => {
     expect(guessParish('Paroisse de pika')?.name).toBe('Paroisse de Pika Pende');
     expect(guessParish('P/ KCC')).toBeNull();
     expect(searchParishes('pika').map((p) => p.name)).toContain('Paroisse de Pika Pende');
+    expect(searchParishes('gabon')).toHaveLength(0);
+    expect(DUEL_PARISHES.every((p) => p.parish.kind === 'paroisse' || p.parish.kind === 'section')).toBe(true);
     expect(searchParishes('hoje').map((p) => p.name)).toContain('Paroisse de Hoje-Ye-Henda');
     expect(new Set(DUEL_PARISHES.map((p) => p.value)).size).toBe(DUEL_PARISHES.length);
     expect(isOfficialParishValue('Paroisse de Matete (Kinshasa)')).toBe(true);

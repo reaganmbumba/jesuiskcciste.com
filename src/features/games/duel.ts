@@ -18,7 +18,8 @@ export const DUEL_GAME = 'duel-paroisses' as const;
 export interface DuelParish { n: number; value: string; name: string; place: string; parish: OfficialParish }
 
 /** Les paroisses de la liste officielle, avec la valeur enregistrée : « Paroisse de Matete (Kinshasa) ». */
-export const DUEL_PARISHES: DuelParish[] = OFFICIAL_PARISHES.map((p) => ({
+/** Seulement les paroisses et les sections autonomes (pas les extensions ni les autres entrées). */
+export const DUEL_PARISHES: DuelParish[] = OFFICIAL_PARISHES.filter((p) => p.kind === 'paroisse' || p.kind === 'section').map((p) => ({
   n: p.n,
   value: officialParishValue(p),
   name: p.name,

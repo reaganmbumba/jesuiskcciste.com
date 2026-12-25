@@ -1,7 +1,8 @@
 -- =====================================================================
 -- « Le duel des paroisses » (/jeux/duel-paroisses).
 -- 10 questions sur la Bible et la foi KCC. Le joueur choisit sa paroisse
--- dans la liste officielle (179 paroisses, src/content/paroisses.ts).
+-- dans la liste officielle des paroisses et sections autonomes
+-- (175 entrées de src/content/paroisses.ts, sans les extensions).
 -- Total d'une paroisse = somme du MEILLEUR score de chacun de ses joueurs
 -- (rejouer sans fin n'ajoute rien).
 -- Nécessite game_scores (20261115000001_game_scores.sql) et les colonnes
@@ -17,7 +18,7 @@ alter table public.game_scores drop constraint if exists game_scores_game_check;
 alter table public.game_scores add constraint game_scores_game_check
   check (game in ('trois-balles', 'trois-signes', 'feux-unicite', 'duel-paroisses'));
 
--- Liste officielle des paroisses, écrite comme sur le site :
+-- Liste officielle des paroisses et sections autonomes, écrite comme sur le site :
 -- « Paroisse de Matete (Kinshasa) ».
 create or replace function public.is_official_parish(p text) returns boolean
 language sql immutable as $$
@@ -55,7 +56,6 @@ language sql immutable as $$
     'Paroisse de Calgary (Canada)',
     'Paroisse de l’UPN (Kinshasa)',
     'Paroisse de Kinkanda (Kongo Central)',
-    'Extension de Brasil (Brésil)',
     'Paroisse Inga (Kongo Central)',
     'Section autonome de Barumbu (Kinshasa)',
     'Paroisse St Étienne (France)',
@@ -167,7 +167,6 @@ language sql immutable as $$
     'Paroisse Nkandu (Kongo Central)',
     'Paroisse de Kakongo (Kongo Central)',
     'Paroisse de Santa Convocação (Angola)',
-    'Extension Gabon (Gabon)',
     'Paroisse Kimuaka (Kongo Central)',
     'Paroisse de Buku Zau (Angola)',
     'Paroisse de Ngidinga (Kongo Central)',
@@ -176,7 +175,6 @@ language sql immutable as $$
     'Paroisse Patu (Kongo Central)',
     'Paroisse de Dundu (Angola)',
     'Section autonome de Nkiende (Kongo Central)',
-    'EBNM Kikwiti (Kwilu)',
     'Section autonome Seke Banza (Kongo Central)',
     'Section autonome 1er Mars/Nlemba (Kongo Central)',
     'Paroisse de Manteke (Kongo Central)',
@@ -196,7 +194,6 @@ language sql immutable as $$
     'Paroisse de Uige (Angola)',
     'Paroisse de Kibaxi (Angola)',
     'Section autonome Tsumba Kituti (Kongo Central)',
-    'E.P Ngidinga (Kongo Central)',
     'Paroisse de Sumbe (Angola)',
     'Section autonome Dimebeko (Congo-Brazzaville)',
     'Section autonome Nkoumbi (Congo-Brazzaville)',

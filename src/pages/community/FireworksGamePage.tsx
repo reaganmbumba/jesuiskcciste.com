@@ -6,7 +6,7 @@ import { playSound, useSound } from '@/features/games/sounds';
 import { FALSE_WORDS, LIVES, ROUND_SECONDS, TRUE_WORDS, type FireWord } from '@/content/jeu-feux-unicite';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { Button } from '@/components/ui/Button';
-import { absoluteShareUrl, shareSignature } from '@/components/common/ShareButtons';
+import { GroupScoreShare } from '@/features/games/GroupScoreShare';
 import { useI18n, type Locale } from '@/i18n';
 
 const PATH = '/jeux/feux-unicite';
@@ -345,7 +345,6 @@ export default function FireworksGamePage() {
       'Tap the true words about the oneness of God and set off the fireworks: the Eternal is One!',
       'Toca nas palavras verdadeiras sobre a unicidade de Deus e faz explodir o fogo de artifício: o Eterno é Um!',
     );
-  const whatsappHref = `https://wa.me/?text=${encodeURIComponent([shareText, absoluteShareUrl(PATH), '', shareSignature(locale)].join('\n'))}`;
 
   // Pas de défilement de la page derrière le jeu en plein écran.
   useEffect(() => {
@@ -430,15 +429,7 @@ export default function FireworksGamePage() {
               {tx('« Quels que soient les miracles qu’il opère, un homme ne peut être Dieu. »', '“Whatever miracles he performs, a man cannot be God.”', '«Sejam quais forem os milagres que realize, um homem não pode ser Deus.»')}
               <span className="mt-1 block text-xs not-italic text-ink/55">{tx('Oracle du 15 avril 2003', 'Oracle of 15 April 2003', 'Oráculo de 15 de abril de 2003')}</span>
             </p>
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(37,211,102,.9)] transition hover:-translate-y-0.5 hover:bg-[#1EBE5A]"
-            >
-              <WhatsAppGlyph className="h-5 w-5" />
-              {tx('Partager sur WhatsApp', 'Share on WhatsApp', 'Partilhar no WhatsApp')}
-            </a>
+            <GroupScoreShare text={shareText} path={PATH} />
             <Button variant="outline" className="mt-2 w-full" icon={<RotateCcw className="h-4 w-4" aria-hidden />} onClick={start}>
               {tx('Rejouer', 'Play again', 'Jogar de novo')}
             </Button>
@@ -461,10 +452,3 @@ function Hud({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-function WhatsAppGlyph({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
-      <path d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.3 21.8l5.1-1.3A9.7 9.7 0 1 0 12 2.2Zm0 17.7c-1.5 0-2.9-.4-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8.9c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3c-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1l-.4-.3Z" />
-    </svg>
-  );
-}

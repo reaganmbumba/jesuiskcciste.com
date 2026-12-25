@@ -8,6 +8,12 @@ export default function GamesPage() {
   const { tx } = useI18n();
   const games = [
     {
+      to: '/jeux/duel-paroisses',
+      image: '/images/jeux/duel-paroisses-partage.jpg',
+      title: tx('Le duel des paroisses', 'The parish duel', 'O duelo das paróquias'),
+      text: tx('10 questions rapides sur la Bible et la foi KCC. Vos points s’ajoutent à ceux de votre paroisse : laquelle sera la première ?', '10 quick questions on the Bible and the KCC faith. Your points add up with your parish’s: which one will be first?', '10 perguntas rápidas sobre a Bíblia e a fé KCC. Os seus pontos somam-se aos da sua paróquia: qual será a primeira?'),
+    },
+    {
       to: '/jeux/feux-unicite',
       image: '/images/jeux/feux-unicite-partage.jpg',
       title: tx('Feux d’artifice de l’unicité', 'Fireworks of the oneness of God', 'Fogo de artifício da unicidade'),

@@ -7,7 +7,7 @@ import { camelize } from '@/utils/case';
  * `game_leaderboard`). Le nom et la paroisse sont demandés une fois et gardés
  * dans le téléphone ; chaque niveau terminé enregistre le score en ligne.
  */
-export type GameId = 'trois-balles' | 'trois-signes' | 'feux-unicite';
+export type GameId = 'trois-balles' | 'trois-signes' | 'feux-unicite' | 'duel-paroisses';
 
 export interface Player { name: string; parish: string }
 
@@ -133,6 +133,9 @@ export async function resumeProgress(game: GameId, player: Player, preferLocal: 
   const online = await getProgress(game, player).catch(() => null);
   return furthest(local, online) ?? { score: 0, level: 0 };
 }
+
+/** Scores gardés en mode démonstration (sans Supabase), pour un jeu. */
+export const demoScoresFor = (game: GameId): LeaderboardRow[] => demoScores.filter((r) => r.game === game);
 
 /** Pour les tests. */
 export function resetDemoScores() { demoScores = []; }

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { BIBLE_QUESTIONS, BIBLE_PER_GAME, KCC_QUESTIONS, MAX_SCORE, QUESTIONS_PER_GAME, drawRounds, pointsFor } from '@/content/jeu-duel-paroisses';
+import { ALL_QUESTIONS, BIBLE_QUESTIONS, DUEL_THEMES, MAX_SCORE, QUESTIONS_PER_GAME, drawRounds, pointsFor } from '@/content/jeu-duel-paroisses';
 import { DUEL_PARISHES, computeParishRanking, guessParish, isOfficialParishValue, parishRanking, searchParishes } from '@/features/games/duel';
 import { resetDemoScores, saveScore } from '@/features/games/scores';
 
@@ -8,20 +8,25 @@ describe('Le duel des paroisses', () => {
   beforeEach(() => { resetDemoScores(); localStorage.clear(); });
 
   it('a des questions traduites, à 3 réponses, et assez de questions', () => {
-    expect(BIBLE_QUESTIONS.length).toBeGreaterThanOrEqual(20);
-    expect(KCC_QUESTIONS.length).toBeGreaterThanOrEqual(40);
-    for (const q of [...BIBLE_QUESTIONS, ...KCC_QUESTIONS]) {
+    expect(ALL_QUESTIONS).toHaveLength(100);
+    expect(BIBLE_QUESTIONS).toHaveLength(20);
+    for (const th of DUEL_THEMES) expect(ALL_QUESTIONS.filter((q) => q.theme === th.id).length).toBeGreaterThanOrEqual(14);
+    expect(new Set(ALL_QUESTIONS.map((q) => q.q.fr)).size).toBe(100);
+    for (const q of ALL_QUESTIONS) {
+      expect(q.ref).toBeDefined();
+      for (const v of [q.q.fr, q.explain.fr, ...q.options.map((o) => o.fr)]) expect(v).not.toMatch(/kasese/i);
+      for (const v of [q.q.fr, q.explain.fr]) expect(v).not.toMatch(/\b(le|au) Prophète(?! DIZOLELE)/);
       expect(q.options).toHaveLength(3);
       for (const t of [q.q, q.explain, ...q.options]) for (const v of [t.fr, t.en, t.pt]) expect(v.trim().length).toBeGreaterThan(0);
     }
     expect(new Set(BIBLE_QUESTIONS.map((q) => q.q.fr)).size).toBe(BIBLE_QUESTIONS.length);
   });
 
-  it('tire 10 questions différentes, dont 4 sur la Bible, avec la bonne réponse retrouvée', () => {
+  it('tire 10 questions différentes, au moins une par thème, avec la bonne réponse retrouvée', () => {
     for (let k = 0; k < 20; k++) {
       const rounds = drawRounds();
       expect(rounds).toHaveLength(QUESTIONS_PER_GAME);
-      expect(rounds.filter((r) => r.question.theme === 'bible')).toHaveLength(BIBLE_PER_GAME);
+      for (const th of DUEL_THEMES) expect(rounds.some((r) => r.question.theme === th.id)).toBe(true);
       expect(new Set(rounds.map((r) => r.question.q.fr)).size).toBe(QUESTIONS_PER_GAME);
       for (const r of rounds) expect(r.options[r.correct]).toBe(r.question.options[0]);
     }

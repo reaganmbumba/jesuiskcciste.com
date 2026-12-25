@@ -2,33 +2,23 @@
  * Jeu « Le duel des paroisses » (/jeux/duel-paroisses) : 10 questions rapides
  * sur la Bible et la foi KCC.
  *
- * Questions de la foi KCC : reprises telles quelles du parcours néophyte
- * (parcours-neophyte.ts) et du jeu « Un seul Dieu » (jeu-unicite-dieu.ts),
- * déjà publiés sur le site. Questions bibliques ci-dessous : récits connus
- * de l’Ancien Testament (Bible du Rabbinat), avec la référence du passage.
+ * 100 questions en 6 thèmes : la Bible (20, ci-dessous : récits connus de
+ * l’Ancien Testament, avec la référence du passage), le KCCisme (20),
+ * « Mon Appel » (16), l’Oracle (14), la personnalité civile (15) et la vie du
+ * Prophète DIZOLELE-MPUNGU WAFIDUSWA Isaac (15), dans jeu-duel-questions-kcc.ts.
  * Aucune doctrine nouvelle.
  *
  * Dans chaque question, la PREMIÈRE réponse est la bonne : la page les mélange.
  */
 import type { Tri } from '@/i18n';
-import { NEOPHYTE_LESSONS } from './parcours-neophyte';
-import { UNICITE_QUESTIONS } from './jeu-unicite-dieu';
+import { APPEL_QUESTIONS, CIVIL_QUESTIONS, KCCISME_QUESTIONS, ORACLE_QUESTIONS, VIE_QUESTIONS, type DuelQuestion, type DuelTheme } from './jeu-duel-questions-kcc';
+
+export type { DuelQuestion, DuelTheme } from './jeu-duel-questions-kcc';
 
 const l = (fr: string, en: string, pt: string): Tri => ({ fr, en, pt });
 
-export type DuelTheme = 'bible' | 'kcc';
-
-export interface DuelQuestion {
-  theme: DuelTheme;
-  q: Tri;
-  options: Tri[];
-  explain: Tri;
-  ref?: Tri;
-}
-
-/** Nombre de questions par partie, dont combien sur la Bible. */
+/** Nombre de questions par partie : une par thème au moins, le reste au hasard. */
 export const QUESTIONS_PER_GAME = 10;
-export const BIBLE_PER_GAME = 4;
 /** Secondes pour répondre à chaque question. */
 export const SECONDS_PER_QUESTION = 15;
 /** Bonne réponse : 10 points, plus 1 point par seconde restante (10 au plus). */
@@ -62,13 +52,6 @@ export const BIBLE_QUESTIONS: DuelQuestion[] = [
   },
   {
     theme: 'bible',
-    q: l('Quel signe l’Éternel a-t-il donné à Noé après le déluge ?', 'What sign did the Eternal give Noah after the flood?', 'Que sinal o Eterno deu a Noé depois do dilúvio?'),
-    options: [l('L’arc-en-ciel', 'The rainbow', 'O arco-íris'), l('Une étoile', 'A star', 'Uma estrela'), l('Une colombe d’or', 'A golden dove', 'Uma pomba de ouro')],
-    explain: l('L’arc dans la nuée est le signe de l’alliance entre l’Éternel et la terre.', 'The bow in the cloud is the sign of the covenant between the Eternal and the earth.', 'O arco nas nuvens é o sinal da aliança entre o Eterno e a terra.'),
-    ref: l('Genèse 9 : 13', 'Genesis 9:13', 'Génesis 9:13'),
-  },
-  {
-    theme: 'bible',
     q: l('Quel jeune berger a vaincu le géant Goliath ?', 'Which young shepherd defeated the giant Goliath?', 'Que jovem pastor venceu o gigante Golias?'),
     options: [l('David', 'David', 'David'), l('Saül', 'Saul', 'Saul'), l('Samuel', 'Samuel', 'Samuel')],
     explain: l('David a vaincu Goliath avec une fronde et une pierre, « au nom de l’Éternel des armées ».', 'David defeated Goliath with a sling and a stone, “in the name of the Eternal of hosts”.', 'David venceu Golias com uma funda e uma pedra, «em nome do Eterno dos exércitos».'),
@@ -97,13 +80,6 @@ export const BIBLE_QUESTIONS: DuelQuestion[] = [
   },
   {
     theme: 'bible',
-    q: l('Vers quelle ville Jonas a-t-il été envoyé ?', 'To which city was Jonah sent?', 'A que cidade foi Jonas enviado?'),
-    options: [l('Ninive', 'Nineveh', 'Nínive'), l('Babylone', 'Babylon', 'Babilónia'), l('Jéricho', 'Jericho', 'Jericó')],
-    explain: l('Ninive s’est repentie et l’Éternel l’a épargnée.', 'Nineveh repented and the Eternal spared it.', 'Nínive arrependeu-se e o Eterno poupou-a.'),
-    ref: l('Jonas 3', 'Jonah 3', 'Jonas 3'),
-  },
-  {
-    theme: 'bible',
     q: l('Quel prophète a fait descendre le feu du ciel sur le mont Carmel ?', 'Which prophet called down fire from heaven on Mount Carmel?', 'Que profeta fez descer fogo do céu no monte Carmelo?'),
     options: [l('Élie', 'Elijah', 'Elias'), l('Élisée', 'Elisha', 'Eliseu'), l('Amos', 'Amos', 'Amós')],
     explain: l('Le peuple s’écria : « C’est l’Éternel qui est Dieu ! »', 'The people cried: “The Eternal, he is God!”', 'O povo exclamou: «O Eterno é Deus!»'),
@@ -125,27 +101,6 @@ export const BIBLE_QUESTIONS: DuelQuestion[] = [
   },
   {
     theme: 'bible',
-    q: l('Combien de fils avait Jacob, pères des tribus d’Israël ?', 'How many sons did Jacob have, fathers of the tribes of Israel?', 'Quantos filhos teve Jacó, pais das tribos de Israel?'),
-    options: [l('Douze', 'Twelve', 'Doze'), l('Sept', 'Seven', 'Sete'), l('Dix', 'Ten', 'Dez')],
-    explain: l('Les douze fils de Jacob (Israël) sont à l’origine des douze tribus.', 'The twelve sons of Jacob (Israel) are the origin of the twelve tribes.', 'Os doze filhos de Jacó (Israel) estão na origem das doze tribos.'),
-    ref: l('Genèse 35 : 22-26', 'Genesis 35:22-26', 'Génesis 35:22-26'),
-  },
-  {
-    theme: 'bible',
-    q: l('Quel nouveau nom l’Éternel a-t-il donné à Jacob ?', 'What new name did the Eternal give Jacob?', 'Que novo nome o Eterno deu a Jacó?'),
-    options: [l('Israël', 'Israel', 'Israel'), l('Abraham', 'Abraham', 'Abraão'), l('Juda', 'Judah', 'Judá')],
-    explain: l('« Ton nom ne sera plus Jacob, mais Israël. »', '“Your name shall no longer be Jacob, but Israel.”', '«O teu nome já não será Jacó, mas Israel.»'),
-    ref: l('Genèse 32 : 28', 'Genesis 32:28', 'Génesis 32:28'),
-  },
-  {
-    theme: 'bible',
-    q: l('Qui l’Éternel a-t-il appelé à quitter son pays pour une terre promise ?', 'Whom did the Eternal call to leave his country for a promised land?', 'Quem o Eterno chamou a deixar a sua terra por uma terra prometida?'),
-    options: [l('Abraham', 'Abraham', 'Abraão'), l('Isaac', 'Isaac', 'Isaque'), l('Lot', 'Lot', 'Ló')],
-    explain: l('« Va-t’en de ton pays… je ferai de toi une grande nation. »', '“Go from your country… I will make of you a great nation.”', '«Sai da tua terra… farei de ti uma grande nação.»'),
-    ref: l('Genèse 12 : 1-2', 'Genesis 12:1-2', 'Génesis 12:1-2'),
-  },
-  {
-    theme: 'bible',
     q: l('Quels murs sont tombés après que le peuple en a fait le tour sept jours ?', 'Which walls fell after the people marched around them for seven days?', 'Que muralhas caíram depois de o povo as rodear durante sete dias?'),
     options: [l('Les murs de Jéricho', 'The walls of Jericho', 'As muralhas de Jericó'), l('Les murs de Ninive', 'The walls of Nineveh', 'As muralhas de Nínive'), l('Les murs de Sodome', 'The walls of Sodom', 'As muralhas de Sodoma')],
     explain: l('Josué et le peuple ont obéi à l’Éternel, et les murailles se sont écroulées.', 'Joshua and the people obeyed the Eternal, and the walls fell down.', 'Josué e o povo obedeceram ao Eterno, e as muralhas caíram.'),
@@ -153,24 +108,10 @@ export const BIBLE_QUESTIONS: DuelQuestion[] = [
   },
   {
     theme: 'bible',
-    q: l('Qui a succédé à Moïse pour conduire Israël dans le pays promis ?', 'Who succeeded Moses to lead Israel into the promised land?', 'Quem sucedeu a Moisés para levar Israel à terra prometida?'),
-    options: [l('Josué', 'Joshua', 'Josué'), l('Aaron', 'Aaron', 'Arão'), l('Gédéon', 'Gideon', 'Gideão')],
-    explain: l('« Fortifie-toi et prends courage… l’Éternel ton Dieu est avec toi. »', '“Be strong and of good courage… the Eternal your God is with you.”', '«Sê forte e corajoso… o Eterno teu Deus está contigo.»'),
-    ref: l('Josué 1 : 9', 'Joshua 1:9', 'Josué 1:9'),
-  },
-  {
-    theme: 'bible',
     q: l('Quel roi d’Israël était connu pour sa grande sagesse ?', 'Which king of Israel was known for his great wisdom?', 'Que rei de Israel era conhecido pela sua grande sabedoria?'),
     options: [l('Salomon', 'Solomon', 'Salomão'), l('Saül', 'Saul', 'Saul'), l('Achab', 'Ahab', 'Acabe')],
     explain: l('Salomon a demandé à l’Éternel un cœur intelligent pour juger son peuple.', 'Solomon asked the Eternal for an understanding heart to judge his people.', 'Salomão pediu ao Eterno um coração entendido para julgar o seu povo.'),
     ref: l('1 Rois 3 : 9-12', '1 Kings 3:9-12', '1 Reis 3:9-12'),
-  },
-  {
-    theme: 'bible',
-    q: l('Qui a construit le premier Temple de Jérusalem ?', 'Who built the first Temple in Jerusalem?', 'Quem construiu o primeiro Templo de Jerusalém?'),
-    options: [l('Le roi Salomon', 'King Solomon', 'O rei Salomão'), l('Le roi David', 'King David', 'O rei David'), l('Le prophète Samuel', 'The prophet Samuel', 'O profeta Samuel')],
-    explain: l('David l’avait préparé, mais c’est son fils Salomon qui a bâti la maison de l’Éternel.', 'David prepared it, but it was his son Solomon who built the house of the Eternal.', 'David preparou-o, mas foi o seu filho Salomão quem edificou a casa do Eterno.'),
-    ref: l('1 Rois 6', '1 Kings 6', '1 Reis 6'),
   },
   {
     theme: 'bible',
@@ -199,20 +140,6 @@ export const BIBLE_QUESTIONS: DuelQuestion[] = [
     options: [l('Job', 'Job', 'Job'), l('Jonas', 'Jonah', 'Jonas'), l('Néhémie', 'Nehemiah', 'Neemias')],
     explain: l('« L’Éternel a donné, l’Éternel a ôté ; que le nom de l’Éternel soit béni ! »', '“The Eternal gave, the Eternal has taken away; blessed be the name of the Eternal!”', '«O Eterno o deu, o Eterno o tomou; bendito seja o nome do Eterno!»'),
     ref: l('Job 1 : 21 ; 42 : 10', 'Job 1:21; 42:10', 'Job 1:21; 42:10'),
-  },
-  {
-    theme: 'bible',
-    q: l('En combien de jours l’Éternel a-t-il créé le ciel et la terre, avant de se reposer ?', 'In how many days did the Eternal make heaven and earth before resting?', 'Em quantos dias o Eterno fez o céu e a terra antes de descansar?'),
-    options: [l('Six jours', 'Six days', 'Seis dias'), l('Trois jours', 'Three days', 'Três dias'), l('Quarante jours', 'Forty days', 'Quarenta dias')],
-    explain: l('Il a créé en six jours et s’est reposé le septième jour.', 'He created in six days and rested on the seventh day.', 'Criou em seis dias e descansou no sétimo dia.'),
-    ref: l('Genèse 1 – 2 : 2', 'Genesis 1 – 2:2', 'Génesis 1 – 2:2'),
-  },
-  {
-    theme: 'bible',
-    q: l('Comment s’appelaient le premier homme et la première femme ?', 'What were the first man and woman called?', 'Como se chamavam o primeiro homem e a primeira mulher?'),
-    options: [l('Adam et Ève', 'Adam and Eve', 'Adão e Eva'), l('Abraham et Sara', 'Abraham and Sarah', 'Abraão e Sara'), l('Caïn et Abel', 'Cain and Abel', 'Caim e Abel')],
-    explain: l('L’Éternel Dieu forma l’homme de la poussière de la terre.', 'The Eternal God formed man of the dust of the ground.', 'O Eterno Deus formou o homem do pó da terra.'),
-    ref: l('Genèse 2 – 3', 'Genesis 2 – 3', 'Génesis 2 – 3'),
   },
   {
     theme: 'bible',
@@ -250,29 +177,20 @@ export const BIBLE_QUESTIONS: DuelQuestion[] = [
     explain: l('C’est le Psaume 23, un chant de confiance de David.', 'It is Psalm 23, a song of trust by David.', 'É o Salmo 23, um cântico de confiança de David.'),
     ref: l('Psaume 23 : 1', 'Psalm 23:1', 'Salmo 23:1'),
   },
-  {
-    theme: 'bible',
-    q: l('Qui a rebâti les murailles de Jérusalem en 52 jours ?', 'Who rebuilt the walls of Jerusalem in 52 days?', 'Quem reconstruiu as muralhas de Jerusalém em 52 dias?'),
-    options: [l('Néhémie', 'Nehemiah', 'Neemias'), l('Daniel', 'Daniel', 'Daniel'), l('Élie', 'Elijah', 'Elias')],
-    explain: l('Néhémie a prié l’Éternel puis le peuple s’est mis au travail.', 'Nehemiah prayed to the Eternal, then the people set to work.', 'Neemias orou ao Eterno e depois o povo pôs-se a trabalhar.'),
-    ref: l('Néhémie 6 : 15', 'Nehemiah 6:15', 'Neemias 6:15'),
-  },
 ];
 
-/** Questions de la foi KCC, reprises du parcours néophyte et du jeu « Un seul Dieu » (sans doublons). */
-export const KCC_QUESTIONS: DuelQuestion[] = (() => {
-  const seen = new Set<string>();
-  const out: DuelQuestion[] = [];
-  const add = (q: DuelQuestion) => {
-    const key = q.q.fr.trim().toLowerCase();
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push(q);
-  };
-  for (const lesson of NEOPHYTE_LESSONS) for (const q of lesson.questions) add({ theme: 'kcc', q: q.q, options: q.options, explain: q.explain });
-  for (const q of UNICITE_QUESTIONS) add({ theme: 'kcc', q: q.q, options: q.options, explain: q.explain, ref: q.ref });
-  return out;
-})();
+/** Les 6 thèmes, dans l’ordre d’affichage. */
+export const DUEL_THEMES: { id: DuelTheme; label: Tri }[] = [
+  { id: 'bible', label: l('La Bible', 'The Bible', 'A Bíblia') },
+  { id: 'kccisme', label: l('Le KCCisme', 'KCCism', 'O KCCismo') },
+  { id: 'appel', label: l('Mon Appel', 'Mon Appel (My Calling)', 'Mon Appel (O meu chamamento)') },
+  { id: 'oracle', label: l('L’Oracle du 15 avril', 'The Oracle of 15 April', 'O Oráculo de 15 de abril') },
+  { id: 'civil', label: l('La personnalité civile', 'Legal recognition', 'A personalidade civil') },
+  { id: 'vie', label: l('La vie du Prophète DIZOLELE-MPUNGU WAFIDUSWA Isaac', 'The life of the Prophet DIZOLELE-MPUNGU WAFIDUSWA Isaac', 'A vida do Profeta DIZOLELE-MPUNGU WAFIDUSWA Isaac') },
+];
+
+/** Les 100 questions du duel. */
+export const ALL_QUESTIONS: DuelQuestion[] = [...BIBLE_QUESTIONS, ...KCCISME_QUESTIONS, ...APPEL_QUESTIONS, ...ORACLE_QUESTIONS, ...CIVIL_QUESTIONS, ...VIE_QUESTIONS];
 
 function shuffle<T>(arr: T[], rand: () => number = Math.random): T[] {
   const a = [...arr];
@@ -286,12 +204,18 @@ function shuffle<T>(arr: T[], rand: () => number = Math.random): T[] {
 /** Une question prête à jouer : réponses mélangées, index de la bonne réponse. */
 export interface DuelRound { question: DuelQuestion; options: Tri[]; correct: number }
 
-/** Les 10 questions d’une partie : 4 sur la Bible, 6 sur la foi KCC, dans le désordre. */
+/** Les 10 questions d’une partie : une de chaque thème, puis 4 autres au hasard, dans le désordre. */
 export function drawRounds(rand: () => number = Math.random): DuelRound[] {
-  const picked = [
-    ...shuffle(BIBLE_QUESTIONS, rand).slice(0, BIBLE_PER_GAME),
-    ...shuffle(KCC_QUESTIONS, rand).slice(0, QUESTIONS_PER_GAME - BIBLE_PER_GAME),
-  ];
+  const pool = shuffle(ALL_QUESTIONS, rand);
+  const picked: DuelQuestion[] = [];
+  for (const th of DUEL_THEMES) {
+    const q = pool.find((x) => x.theme === th.id && !picked.includes(x));
+    if (q) picked.push(q);
+  }
+  for (const q of pool) {
+    if (picked.length >= QUESTIONS_PER_GAME) break;
+    if (!picked.includes(q)) picked.push(q);
+  }
   return shuffle(picked, rand).map((question) => {
     const order = shuffle(question.options.map((_, i) => i), rand);
     return { question, options: order.map((i) => question.options[i]), correct: order.indexOf(0) };

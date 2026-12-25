@@ -10,7 +10,7 @@ import { GroupScoreShare } from '@/features/games/GroupScoreShare';
 import { Leaderboard, usePlayer } from '@/features/games/GamePlayer';
 import { cleanPlayer, saveScore, type Player } from '@/features/games/scores';
 import { DUEL_GAME, guessParish, isOfficialParishValue, parishRanking, readDuelBest, saveDuelBest, searchParishes, type DuelParish, type ParishRankRow } from '@/features/games/duel';
-import { drawRounds, MAX_SCORE, pointsFor, QUESTIONS_PER_GAME, SECONDS_PER_QUESTION, type DuelRound } from '@/content/jeu-duel-paroisses';
+import { drawRounds, DUEL_THEMES, MAX_SCORE, pointsFor, QUESTIONS_PER_GAME, SECONDS_PER_QUESTION, type DuelRound } from '@/content/jeu-duel-paroisses';
 import { useI18n } from '@/i18n';
 
 const PATH = '/jeux/duel-paroisses';
@@ -165,9 +165,9 @@ export default function ParishDuelGamePage() {
             <ViewCount path={PATH} record className="mt-1 justify-center" />
             <p className="mt-2 text-sm leading-relaxed text-ink/70">
               {tx(
-                'Répondez à 10 questions sur la Bible et la foi KCC. Plus vous répondez vite, plus vous gagnez de points. Vos points comptent pour votre paroisse !',
-                'Answer 10 questions on the Bible and the KCC faith. The faster you answer, the more points you win. Your points count for your parish!',
-                'Responda a 10 perguntas sobre a Bíblia e a fé KCC. Quanto mais depressa responder, mais pontos ganha. Os seus pontos contam para a sua paróquia!',
+                'Répondez à 10 questions tirées de 100 : la Bible, le KCCisme, Mon Appel, l’Oracle, la personnalité civile et la vie du Prophète DIZOLELE-MPUNGU WAFIDUSWA Isaac. Plus vous répondez vite, plus vous gagnez de points. Vos points comptent pour votre paroisse !',
+                'Answer 10 questions drawn from 100: the Bible, KCCism, Mon Appel, the Oracle, legal recognition and the life of the Prophet DIZOLELE-MPUNGU WAFIDUSWA Isaac. The faster you answer, the more points you win. Your points count for your parish!',
+                'Responda a 10 perguntas tiradas de 100: a Bíblia, o KCCismo, Mon Appel, o Oráculo, a personalidade civil e a vida do Profeta DIZOLELE-MPUNGU WAFIDUSWA Isaac. Quanto mais depressa responder, mais pontos ganha. Os seus pontos contam para a sua paróquia!',
               )}
             </p>
             <p className="mt-2 rounded-2xl bg-mist p-3 text-left text-xs leading-relaxed text-ink/70">
@@ -206,7 +206,7 @@ export default function ParishDuelGamePage() {
             </div>
             <div className="rounded-3xl bg-white/95 p-5 shadow-lift">
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">
-                {current.question.theme === 'bible' ? tx('La Bible', 'The Bible', 'A Bíblia') : tx('La foi KCC', 'The KCC faith', 'A fé KCC')}
+                {pick(DUEL_THEMES.find((th) => th.id === current.question.theme)?.label ?? DUEL_THEMES[0].label)}
               </p>
               <h2 className="mt-1 font-display text-xl font-semibold leading-snug text-night sm:text-2xl">{pick(current.question.q)}</h2>
               <div className="mt-4 space-y-2">

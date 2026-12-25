@@ -18,7 +18,7 @@ type Phase = 'intro' | 'play' | 'end';
 
 interface Word { x: number; y: number; vy: number; w: number; h: number; phase: number; word: FireWord; truth: boolean; label: string }
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
-interface Floater { x: number; y: number; text: string; sub: string; color: string; life: number; big: boolean }
+interface Floater { x: number; y: number; text: string; sub: string; note?: string; color: string; life: number; big: boolean }
 interface Star { x: number; y: number; r: number; t: number }
 
 function readBest(): number {
@@ -131,7 +131,7 @@ export default function FireworksGamePage() {
 
       if (g.phase === 'play') {
         const elapsed = (now - g.start) / 1000;
-        const every = Math.max(620, 1350 - elapsed * 13);
+        const every = Math.max(640, 1400 - elapsed * 4.5);
         if (now - g.lastSpawn > every) {
           g.lastSpawn = now;
           const truth = Math.random() < 0.64;
@@ -141,7 +141,7 @@ export default function FireworksGamePage() {
           ctx.font = `600 ${size}px "Plus Jakarta Sans Variable", system-ui, sans-serif`;
           const tw = Math.min(ctx.measureText(label).width + 30, w - 16);
           const x = 8 + Math.random() * Math.max(1, w - tw - 16);
-          g.words.push({ x, y: h + 10, vy: (0.9 + Math.random() * 0.5 + elapsed / 70) * (h / 520), w: tw, h: size + 22, phase: Math.random() * 6, word, truth, label });
+          g.words.push({ x, y: h + 10, vy: (0.9 + Math.random() * 0.5 + elapsed / 200) * (h / 520), w: tw, h: size + 22, phase: Math.random() * 6, word, truth, label });
         }
       }
 
@@ -227,6 +227,12 @@ export default function FireworksGamePage() {
           ctx.font = `600 ${w < 420 ? 12 : 14}px "Plus Jakarta Sans Variable", system-ui, sans-serif`;
           ctx.fillText(f.sub, fx, f.y + size * 0.95, w - 24);
         }
+        if (f.note) {
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = 'rgba(243,227,187,.9)';
+          ctx.font = `500 ${w < 420 ? 12 : 14}px "Plus Jakarta Sans Variable", system-ui, sans-serif`;
+          ctx.fillText(f.note, fx, f.y + size * 0.95 + (w < 420 ? 17 : 20), w - 16);
+        }
         ctx.restore();
       }
       g.floaters = g.floaters.filter((f) => f.life > 0);
@@ -302,7 +308,7 @@ export default function FireworksGamePage() {
       g.score += pts;
       burst(cx, cy, 90, COLORS, 5.2);
       setTimeout(() => burst(cx + (Math.random() - 0.5) * 80, cy - 30, 50, ['#E5C680', '#FCF8EE', '#7C9BD1'], 3.6), 160);
-      g.floaters.push({ x: cx, y: Math.max(40, cy - 20), text: hit.label, sub: `+${pts}${mult > 1 ? ` · ×${mult}` : ''} · ${note}`, color: '#F3E3BB', life: 110, big: true });
+      g.floaters.push({ x: cx, y: Math.max(40, cy - 20), text: hit.label, sub: `+${pts}${mult > 1 ? ` · ×${mult}` : ''}`, note, color: '#F3E3BB', life: 130, big: true });
       playSound('combo', Math.min(g.combo - 1, 6));
       setScore(g.score);
       setCombo(g.combo);
@@ -326,9 +332,9 @@ export default function FireworksGamePage() {
   usePageMeta({
     title,
     description: tx(
-      'Des paroles montent dans le ciel : touchez celles qui disent la vérité sur l’unicité de Dieu, elles éclatent en feu d’artifice. Évitez les fausses ! 60 secondes, score et partage WhatsApp.',
-      'Words rise into the sky: tap the ones that tell the truth about the oneness of God and they burst into fireworks. Avoid the false ones! 60 seconds, score and WhatsApp sharing.',
-      'Palavras sobem ao céu: toque nas que dizem a verdade sobre a unicidade de Deus e elas explodem em fogo de artifício. Evite as falsas! 60 segundos, pontuação e partilha no WhatsApp.',
+      'Des paroles montent dans le ciel : touchez celles qui disent la vérité sur l’unicité de Dieu, elles éclatent en feu d’artifice. Évitez les fausses ! 3 minutes, score et partage WhatsApp.',
+      'Words rise into the sky: tap the ones that tell the truth about the oneness of God and they burst into fireworks. Avoid the false ones! 3 minutes, score and WhatsApp sharing.',
+      'Palavras sobem ao céu: toque nas que dizem a verdade sobre a unicidade de Deus e elas explodem em fogo de artifício. Evite as falsas! 3 minutos, pontuação e partilha no WhatsApp.',
     ),
     image: SHARE_IMAGE,
   });
@@ -369,7 +375,7 @@ export default function FireworksGamePage() {
           <X className="h-5 w-5" aria-hidden />
         </Link>
         <div className="flex flex-1 flex-wrap items-center justify-center gap-1.5 text-white">
-          <Hud label={tx('Temps', 'Time', 'Tempo')} value={`${timeLeft}s`} />
+          <Hud label={tx('Temps', 'Time', 'Tempo')} value={`${Math.floor(timeLeft / 60)}:${String(timeLeft % 60).padStart(2, '0')}`} />
           <Hud label={tx('Points', 'Points', 'Pontos')} value={score} />
           <Hud label={tx('Vies', 'Lives', 'Vidas')} value={<span className="flex gap-0.5">{Array.from({ length: LIVES }, (_, i) => <Heart key={i} className={`h-3.5 w-3.5 ${i < lives ? 'fill-rose-500 text-rose-500' : 'text-white/30'}`} aria-hidden />)}</span>} />
           <Hud label={tx('Record', 'Best', 'Recorde')} value={best} />
@@ -393,7 +399,7 @@ export default function FireworksGamePage() {
       {phase === 'intro' && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-y-auto p-4">
           <div className="pointer-events-auto w-full max-w-sm rounded-3xl bg-white/95 p-5 text-center shadow-lift animate-fade-up">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">{tx(`${ROUND_SECONDS} secondes · ${LIVES} vies · sans inscription`, `${ROUND_SECONDS} seconds · ${LIVES} lives · no sign-up`, `${ROUND_SECONDS} segundos · ${LIVES} vidas · sem inscrição`)}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">{tx(`${ROUND_SECONDS / 60} minutes · ${LIVES} vies · sans inscription`, `${ROUND_SECONDS / 60} minutes · ${LIVES} lives · no sign-up`, `${ROUND_SECONDS / 60} minutos · ${LIVES} vidas · sem inscrição`)}</p>
             <h1 className="mt-2 font-display text-2xl font-semibold leading-tight text-night">{title}</h1>
             <ViewCount path={PATH} record className="mt-1 justify-center" />
             <p className="mt-2 text-sm leading-relaxed text-ink/70">

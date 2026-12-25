@@ -17,8 +17,10 @@ export type { DuelQuestion, DuelTheme } from './jeu-duel-questions-kcc';
 
 const l = (fr: string, en: string, pt: string): Tri => ({ fr, en, pt });
 
-/** Nombre de questions par partie : une par thème au moins, le reste au hasard. */
-export const QUESTIONS_PER_GAME = 10;
+/** Une partie = les 100 questions, dans le désordre. On peut s’arrêter et reprendre plus tard. */
+export const QUESTIONS_PER_GAME = 100;
+/** Le score est enregistré en ligne toutes les 10 questions, à l’arrêt et à la fin. */
+export const SAVE_EVERY = 10;
 /** Secondes pour répondre à chaque question. */
 export const SECONDS_PER_QUESTION = 15;
 /** Bonne réponse : 10 points, plus 1 point par seconde restante (10 au plus). */
@@ -202,22 +204,33 @@ function shuffle<T>(arr: T[], rand: () => number = Math.random): T[] {
 }
 
 /** Une question prête à jouer : réponses mélangées, index de la bonne réponse. */
-export interface DuelRound { question: DuelQuestion; options: Tri[]; correct: number }
+export interface DuelRound { id: number; question: DuelQuestion; options: Tri[]; correct: number; order: number[] }
 
-/** Les 10 questions d’une partie : une de chaque thème, puis 4 autres au hasard, dans le désordre. */
+function roundFor(id: number, order: number[]): DuelRound {
+  const question = ALL_QUESTIONS[id];
+  return { id, question, options: order.map((i) => question.options[i]), correct: order.indexOf(0), order };
+}
+
+/** Les questions d’une partie (toutes, dans le désordre, les thèmes mélangés). */
 export function drawRounds(rand: () => number = Math.random): DuelRound[] {
-  const pool = shuffle(ALL_QUESTIONS, rand);
-  const picked: DuelQuestion[] = [];
-  for (const th of DUEL_THEMES) {
-    const q = pool.find((x) => x.theme === th.id && !picked.includes(x));
-    if (q) picked.push(q);
-  }
-  for (const q of pool) {
-    if (picked.length >= QUESTIONS_PER_GAME) break;
-    if (!picked.includes(q)) picked.push(q);
-  }
-  return shuffle(picked, rand).map((question) => {
-    const order = shuffle(question.options.map((_, i) => i), rand);
-    return { question, options: order.map((i) => question.options[i]), correct: order.indexOf(0) };
-  });
+  const ids = shuffle(ALL_QUESTIONS.map((_, i) => i), rand).slice(0, QUESTIONS_PER_GAME);
+  return ids.map((id) => roundFor(id, shuffle(ALL_QUESTIONS[id].options.map((_, i) => i), rand)));
+}
+
+/** Partie gardée dans le téléphone pour reprendre plus tard. */
+export interface SavedDuel { player: string; rounds: { id: number; order: number[] }[]; answers: ({ chosen: number | null; correct: boolean; points: number } | null)[] }
+
+/** Recrée les questions d’une partie gardée ; null si elle ne correspond plus aux questions du site. */
+export function restoreRounds(saved: SavedDuel): DuelRound[] | null {
+  try {
+    if (!Array.isArray(saved.rounds) || saved.rounds.length !== QUESTIONS_PER_GAME) return null;
+    const seen = new Set<number>();
+    const rounds = saved.rounds.map(({ id, order }) => {
+      const q = ALL_QUESTIONS[id];
+      if (!q || seen.has(id) || !Array.isArray(order) || order.length !== q.options.length || [...order].sort().join() !== q.options.map((_, i) => i).join()) throw new Error('partie invalide');
+      seen.add(id);
+      return roundFor(id, order);
+    });
+    return rounds;
+  } catch { return null; }
 }

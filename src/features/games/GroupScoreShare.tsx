@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Check, Users } from 'lucide-react';
 import { useI18n } from '@/i18n';
-import { PUBLIC_SITE_URL, WHATSAPP_GROUP_URLS } from '@/config/site';
-import { absoluteShareUrl } from '@/components/common/ShareButtons';
+import { WHATSAPP_GROUP_URLS } from '@/config/site';
 
 const JOINED_KEY = 'kcc-groupe-whatsapp-rejoint';
 
@@ -13,21 +12,16 @@ function readJoined(): boolean {
 /**
  * Fin de partie : 1) rejoindre le groupe WhatsApp « Je suis KCCiste » de sa
  * langue, 2) envoyer son score (WhatsApp s'ouvre avec le message prêt, on
- * choisit le groupe). WhatsApp ne permet ni d'ajouter quelqu'un à un groupe
+ * choisit le groupe). Le message ne contient que le score, sans lien. WhatsApp ne permet ni d'ajouter quelqu'un à un groupe
  * automatiquement, ni d'envoyer directement dans un groupe donné.
  */
-export function GroupScoreShare({ text, path }: { text: string; path: string }) {
+export function GroupScoreShare({ text }: { text: string }) {
   const { tx, locale } = useI18n();
   const [joined, setJoined] = useState(readJoined);
   const group = WHATSAPP_GROUP_URLS[locale] ?? WHATSAPP_GROUP_URLS.fr;
-  const message = [
-    text,
-    absoluteShareUrl(path),
-    '',
-    tx(`Site Je suis KCCiste : ${PUBLIC_SITE_URL}`, `Je suis KCCiste website: ${PUBLIC_SITE_URL}`, `Site Je suis KCCiste: ${PUBLIC_SITE_URL}`),
-    tx(`Groupe WhatsApp Je suis KCCiste : ${group}`, `Je suis KCCiste WhatsApp group: ${group}`, `Grupo WhatsApp Je suis KCCiste: ${group}`),
-  ].join('\n');
-  const sendHref = `https://wa.me/?text=${encodeURIComponent(message)}`;
+  // Reagan (2026-12-25) : le message envoyé au groupe ne garde que le texte
+  // du score, sans lien, pour que le groupe ne reçoive que les scores.
+  const sendHref = `https://wa.me/?text=${encodeURIComponent(text)}`;
   const markJoined = () => {
     try { localStorage.setItem(JOINED_KEY, '1'); } catch { /* navigation privée */ }
     setJoined(true);

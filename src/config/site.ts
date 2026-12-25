@@ -32,5 +32,11 @@ export const defaultSiteSettings: SiteSettings = {
 
 /** Groupe WhatsApp « Je suis KCCiste », rappelé dans chaque message de partage. */
 export const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/K30ogMwHp0Z7qmQwBhgKvH?mode=gi_t';
+/** Groupes WhatsApp « Je suis KCCiste » par langue (français, anglais, portugais). */
+export const WHATSAPP_GROUP_URLS = {
+  fr: WHATSAPP_GROUP_URL,
+  en: 'https://chat.whatsapp.com/Bq43420KbGhHpqZYEdjNZU',
+  pt: 'https://chat.whatsapp.com/L4Mfp4g7qQNDTNbAP98Vtv',
+} as const;
 /** Adresse publique du site, citée dans les messages de partage. */
 export const PUBLIC_SITE_URL = 'https://jesuiskcciste.com';

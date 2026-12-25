@@ -8,7 +8,8 @@ import { dealCards, pointsFor, starsFor, type UniciteCard } from '@/features/gam
 import { CARDS_PER_GAME, UNICITE_THEMES, uniciteRank } from '@/content/jeu-unicite-dieu';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { Button } from '@/components/ui/Button';
-import { ShareButtons, absoluteShareUrl, shareSignature } from '@/components/common/ShareButtons';
+import { ShareButtons } from '@/components/common/ShareButtons';
+import { GroupScoreShare } from '@/features/games/GroupScoreShare';
 import { useI18n } from '@/i18n';
 
 const PATH = '/jeux/un-seul-dieu';
@@ -31,7 +32,7 @@ type Answers = (number | null)[];
 
 /** « Un seul Dieu : l’Éternel » : 12 cartes à retourner, une question sur l’unicité de Dieu derrière chacune. */
 export default function UniciteGamePage() {
-  const { tx, pick, locale } = useI18n();
+  const { tx, pick } = useI18n();
   const [seed, setSeed] = useState(() => Date.now() % 1000000);
   const cards = useMemo(() => dealCards(seed), [seed]);
   const [started, setStarted] = useState(false);
@@ -123,7 +124,6 @@ export default function UniciteGamePage() {
       'The Eternal is One: a man cannot be God. Do you know the only true God? Flip the 12 cards of the game “One God: the Eternal”:',
       'O Eterno é Um: um homem não pode ser Deus. Conheces o único Deus verdadeiro? Vira as 12 cartas do jogo «Um só Deus: o Eterno»:',
     );
-  const whatsappHref = `https://wa.me/?text=${encodeURIComponent([shareText, absoluteShareUrl(PATH), '', shareSignature(locale)].join('\n'))}`;
 
   const current: UniciteCard | null = open !== null ? cards[open] : null;
   const currentAnswer = open !== null ? answers[open] : null;
@@ -240,15 +240,7 @@ export default function UniciteGamePage() {
                   {tx('« Écoute, Israël : l’Éternel est notre Dieu, l’Éternel est un ! »', '“Hear, O Israel: the Eternal is our God, the Eternal is one!”', '«Ouve, Israel: o Eterno é o nosso Deus, o Eterno é um!»')}
                   <span className="mt-1 block text-xs not-italic text-ink/55">{tx('Deutéronome 6 : 4', 'Deuteronomy 6:4', 'Deuteronómio 6:4')}</span>
                 </blockquote>
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="relative mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(37,211,102,.9)] transition hover:-translate-y-0.5 hover:bg-[#1EBE5A]"
-                >
-                  <WhatsAppGlyph className="h-5 w-5" />
-                  {tx('Partager mon score sur WhatsApp', 'Share my score on WhatsApp', 'Partilhar a minha pontuação no WhatsApp')}
-                </a>
+                <GroupScoreShare text={shareText} path={PATH} />
                 <Button variant="outline" className="relative mt-2 w-full" icon={<RotateCcw className="h-4 w-4" aria-hidden />} onClick={newGame}>
                   {tx('Rejouer avec d’autres cartes', 'Play again with other cards', 'Jogar de novo com outras cartas')}
                 </Button>
@@ -389,10 +381,3 @@ function Confetti() {
   );
 }
 
-function WhatsAppGlyph({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
-      <path d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.3 21.8l5.1-1.3A9.7 9.7 0 1 0 12 2.2Zm0 17.7c-1.5 0-2.9-.4-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8.9c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3c-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1l-.4-.3Z" />
-    </svg>
-  );
-}

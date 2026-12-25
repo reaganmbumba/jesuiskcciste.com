@@ -30,7 +30,7 @@ export function PlayerForm({ initial, onSave, onCancel }: { initial?: Player | n
     onSave(cleanPlayer(p));
   };
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-night/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-[58] flex items-end justify-center bg-night/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true">
       <form onSubmit={submit} className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-lift animate-fade-up sm:max-w-sm sm:rounded-3xl sm:pb-5">
         <UserRound className="mx-auto h-9 w-9 text-gold-500" aria-hidden />
         <h2 className="mt-2 text-center font-display text-2xl font-semibold text-night">{tx('Qui joue ?', 'Who is playing?', 'Quem joga?')}</h2>
@@ -66,29 +66,34 @@ export function PlayerBadge({ player, onChange }: { player: Player; onChange: ()
   );
 }
 
-/** Les 5 meilleurs joueurs du jeu, rechargés quand `refreshKey` change. */
-export function Leaderboard({ game, refreshKey, player }: { game: GameId; refreshKey: number; player: Player | null }) {
+/**
+ * Les meilleurs joueurs du jeu, rechargés quand `refreshKey` change.
+ * `limit` : 5 par défaut ; `expandable` ajoute « Voir le top 50 ».
+ */
+export function Leaderboard({ game, refreshKey, player, limit = 5, expandable = false, className = '' }: { game: GameId; refreshKey: number; player: Player | null; limit?: number; expandable?: boolean; className?: string }) {
   const { tx } = useI18n();
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? 50 : limit;
   const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let alive = true;
-    topScores(game, 5)
+    topScores(game, shown)
       .then((r) => { if (alive) { setRows(r); setFailed(false); } })
       .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
-  }, [game, refreshKey]);
+  }, [game, refreshKey, shown]);
   const isMe = (r: LeaderboardRow) => !!player && r.playerName.toLowerCase() === player.name.toLowerCase() && r.parish.toLowerCase() === player.parish.toLowerCase();
   const medal = ['text-gold-500', 'text-slate-400', 'text-amber-700'];
   return (
-    <div className="rounded-3xl border border-night/[0.06] bg-white p-5 shadow-soft">
-      <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-gold-600"><Trophy className="h-4 w-4" aria-hidden />{tx('Les 5 meilleurs scores', 'Top 5 scores', 'As 5 melhores pontuações')}</p>
+    <div className={`rounded-3xl border border-night/[0.06] bg-white p-5 shadow-soft ${className}`}>
+      <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-gold-600"><Trophy className="h-4 w-4" aria-hidden />{tx(`Les ${shown} meilleurs scores`, `Top ${shown} scores`, `As ${shown} melhores pontuações`)}</p>
       {failed ? (
         <p className="mt-3 text-sm text-ink/60">{tx('Classement indisponible pour le moment.', 'Ranking unavailable for now.', 'Classificação indisponível de momento.')}</p>
       ) : rows === null ? (
         <p className="mt-3 text-sm text-ink/60">{tx('Chargement…', 'Loading…', 'A carregar…')}</p>
       ) : rows.length === 0 ? (
-        <p className="mt-3 text-sm text-ink/60">{tx('Personne encore : terminez un niveau pour être le premier !', 'Nobody yet: finish a level to be the first!', 'Ninguém ainda: termine um nível para ser o primeiro!')}</p>
+        <p className="mt-3 text-sm text-ink/60">{tx('Personne encore : jouez pour être le premier !', 'Nobody yet: play to be the first!', 'Ninguém ainda: jogue para ser o primeiro!')}</p>
       ) : (
         <ol className="mt-3 divide-y divide-night/[0.06]">
           {rows.map((r, i) => (
@@ -102,11 +107,20 @@ export function Leaderboard({ game, refreshKey, player }: { game: GameId; refres
               </span>
               <span className="text-right">
                 <span className="block font-display text-lg font-semibold tabular-nums text-night">{r.score}</span>
-                <span className="block text-[11px] text-ink/55">{tx('niv.', 'lvl', 'nív.')} {r.level}</span>
+                <span className="block text-[11px] text-ink/55">
+                  {r.hits != null
+                    ? tx(`${r.hits} feux · ×${r.bestCombo ?? 0}`, `${r.hits} fireworks · ×${r.bestCombo ?? 0}`, `${r.hits} fogos · ×${r.bestCombo ?? 0}`)
+                    : <>{tx('niv.', 'lvl', 'nív.')} {r.level}</>}
+                </span>
               </span>
             </li>
           ))}
         </ol>
+      )}
+      {expandable && !failed && rows !== null && rows.length >= limit && (
+        <button type="button" onClick={() => setExpanded((v) => !v)} className="mt-2 w-full text-xs font-semibold text-gold-700 underline-offset-4 hover:underline">
+          {expanded ? tx(`Voir seulement le top ${limit}`, `Show only the top ${limit}`, `Ver só o top ${limit}`) : tx('Voir le top 50', 'Show the top 50', 'Ver o top 50')}
+        </button>
       )}
     </div>
   );

@@ -7,7 +7,7 @@ import { camelize } from '@/utils/case';
  * `game_leaderboard`). Le nom et la paroisse sont demandés une fois et gardés
  * dans le téléphone ; chaque niveau terminé enregistre le score en ligne.
  */
-export type GameId = 'trois-balles' | 'trois-signes';
+export type GameId = 'trois-balles' | 'trois-signes' | 'feux-unicite';
 
 export interface Player { name: string; parish: string }
 
@@ -17,7 +17,13 @@ export interface LeaderboardRow {
   score: number;
   level: number;
   createdAt: string;
+  /** Feux d'artifice : nombre de bonnes paroles touchées et meilleure série. */
+  hits?: number | null;
+  bestCombo?: number | null;
 }
+
+/** Détails enregistrés avec un score des feux d'artifice (pour repérer un score impossible). */
+export interface ScoreDetails { hits: number; bestCombo: number }
 
 const PLAYER_KEY = 'kcc-joueur';
 
@@ -52,16 +58,17 @@ export function bestPerPlayer(rows: LeaderboardRow[], limit = 5): LeaderboardRow
   return [...best.values()].sort((a, b) => b.score - a.score || a.createdAt.localeCompare(b.createdAt)).slice(0, limit);
 }
 
-export async function saveScore(game: GameId, player: Player, score: number, level: number): Promise<void> {
+export async function saveScore(game: GameId, player: Player, score: number, level: number, details?: ScoreDetails): Promise<void> {
   const p = cleanPlayer(player);
   if (!validPlayer(p) || score <= 0) return;
   const s = Math.min(1000000, Math.round(score));
   const l = Math.max(1, Math.min(10000, Math.round(level)));
   if (isDemoMode || !supabase) {
-    demoScores.push({ game, playerName: p.name, parish: p.parish, score: s, level: l, createdAt: new Date().toISOString() });
+    demoScores.push({ game, playerName: p.name, parish: p.parish, score: s, level: l, createdAt: new Date().toISOString(), hits: details?.hits ?? null, bestCombo: details?.bestCombo ?? null });
     return;
   }
-  const { error } = await supabase.from('game_scores').insert({ game, player_name: p.name, parish: p.parish, score: s, level: l });
+  const extra = details ? { hits: Math.round(details.hits), best_combo: Math.round(details.bestCombo) } : {};
+  const { error } = await supabase.from('game_scores').insert({ game, player_name: p.name, parish: p.parish, score: s, level: l, ...extra });
   if (error) throw error;
 }
 

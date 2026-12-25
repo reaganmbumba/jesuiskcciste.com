@@ -7,6 +7,8 @@ import { FALSE_WORDS, LIVES, ROUND_SECONDS, TRUE_WORDS, type FireWord } from '@/
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { Button } from '@/components/ui/Button';
 import { GroupScoreShare } from '@/features/games/GroupScoreShare';
+import { Leaderboard, PlayerBadge, PlayerForm, usePlayer } from '@/features/games/GamePlayer';
+import { saveScore } from '@/features/games/scores';
 import { useI18n, type Locale } from '@/i18n';
 
 const PATH = '/jeux/feux-unicite';
@@ -48,6 +50,13 @@ export default function FireworksGamePage() {
   const [hits, setHits] = useState(0);
   const [best, setBest] = useState(readBest);
   const [shake, setShake] = useState(false);
+  // Nom et paroisse demandés avant de jouer (sans compte) ; score enregistré en ligne à la fin.
+  const [player, setPlayer] = usePlayer();
+  const [askPlayer, setAskPlayer] = useState(false);
+  const [boardKey, setBoardKey] = useState(0);
+  const [saved, setSaved] = useState<'idle' | 'saving' | 'ok' | 'error'>('idle');
+  const playerRef = useRef(player);
+  playerRef.current = player;
   const { muted, toggle: toggleSound } = useSound();
 
   // État du jeu lu par la boucle d’animation (hors React pour rester fluide).
@@ -254,6 +263,16 @@ export default function FireworksGamePage() {
       setBest(g.score);
     }
     playSound(g.hits >= 10 ? 'win' : 'lose');
+    const p = playerRef.current;
+    if (p && g.score > 0) {
+      setSaved('saving');
+      saveScore('feux-unicite', p, g.score, 1, { hits: g.hits, bestCombo: g.bestCombo })
+        .then(() => setSaved('ok'))
+        .catch(() => setSaved('error'))
+        .finally(() => setBoardKey((k) => k + 1));
+    } else {
+      setSaved('idle');
+    }
   }, []);
 
   // Chrono.
@@ -268,6 +287,7 @@ export default function FireworksGamePage() {
   }, [phase, finish]);
 
   const start = () => {
+    if (!playerRef.current) { setAskPlayer(true); return; }
     const g = game.current;
     Object.assign(g, { phase: 'play', words: [], floaters: [], start: performance.now(), lastSpawn: 0, score: 0, lives: LIVES, combo: 0, hits: 0, bestCombo: 0, mistakes: 0 });
     setPhase('play');
@@ -397,9 +417,9 @@ export default function FireworksGamePage() {
       )}
 
       {phase === 'intro' && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-y-auto p-4">
-          <div className="pointer-events-auto w-full max-w-sm rounded-3xl bg-white/95 p-5 text-center shadow-lift animate-fade-up">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">{tx(`${ROUND_SECONDS / 60} minutes · ${LIVES} vies · sans inscription`, `${ROUND_SECONDS / 60} minutes · ${LIVES} lives · no sign-up`, `${ROUND_SECONDS / 60} minutos · ${LIVES} vidas · sem inscrição`)}</p>
+        <div className="pointer-events-none absolute inset-0 flex overflow-y-auto p-4">
+          <div className="pointer-events-auto m-auto w-full max-w-sm rounded-3xl bg-white/95 p-5 text-center shadow-lift animate-fade-up">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">{tx(`${ROUND_SECONDS / 60} minutes · ${LIVES} vies · sans compte`, `${ROUND_SECONDS / 60} minutes · ${LIVES} lives · no account`, `${ROUND_SECONDS / 60} minutos · ${LIVES} vidas · sem conta`)}</p>
             <h1 className="mt-2 font-display text-2xl font-semibold leading-tight text-night">{title}</h1>
             <ViewCount path={PATH} record className="mt-1 justify-center" />
             <p className="mt-2 text-sm leading-relaxed text-ink/70">
@@ -410,9 +430,11 @@ export default function FireworksGamePage() {
               )}
             </p>
             <p className="mt-2 text-xs text-ink/55">{tx('Bonnes réponses d’affilée : ×2, ×3… jusqu’à ×5. Touchez le ciel pour un petit feu d’artifice.', 'Right answers in a row: ×2, ×3… up to ×5. Tap the sky for a small firework.', 'Respostas certas seguidas: ×2, ×3… até ×5. Toque no céu para um pequeno fogo de artifício.')}</p>
-            <Button variant="gold" className="mt-4 w-full" icon={<Sparkles className="h-4 w-4" aria-hidden />} onClick={start}>
+            <div className="mt-4">{player && <PlayerBadge player={player} onChange={() => setAskPlayer(true)} />}</div>
+            <Button variant="gold" className="w-full" icon={<Sparkles className="h-4 w-4" aria-hidden />} onClick={start}>
               {tx('Lancer les feux d’artifice', 'Launch the fireworks', 'Lançar o fogo de artifício')}
             </Button>
+            <Leaderboard game="feux-unicite" refreshKey={boardKey} player={player} expandable className="mt-4 text-left !p-4" />
             <Link to="/jeux" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-ink/60 hover:text-night">
               {tx('Les autres jeux du site Je suis KCCiste', 'The other games of Je suis KCCiste', 'Os outros jogos do Je suis KCCiste')} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
@@ -421,8 +443,8 @@ export default function FireworksGamePage() {
       )}
 
       {phase === 'end' && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-y-auto p-4">
-          <div className="pointer-events-auto w-full max-w-sm rounded-3xl bg-white/95 p-5 text-center shadow-lift animate-fade-up">
+        <div className="pointer-events-none absolute inset-0 flex overflow-y-auto p-4">
+          <div className="pointer-events-auto m-auto w-full max-w-sm rounded-3xl bg-white/95 p-5 text-center shadow-lift animate-fade-up">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">
               {lives <= 0 ? tx('Plus de vies !', 'No lives left!', 'Sem vidas!') : tx('Temps écoulé !', 'Time is up!', 'Tempo esgotado!')}
             </p>
@@ -431,10 +453,18 @@ export default function FireworksGamePage() {
               {tx(`${hits} feux d’artifice · meilleure série ×${g.bestCombo}`, `${hits} fireworks · best streak ×${g.bestCombo}`, `${hits} fogos de artifício · melhor série ×${g.bestCombo}`)}
             </p>
             {score >= best && score > 0 && <p className="mt-1 text-sm font-semibold text-emerald-700">{tx('Nouveau record !', 'New record!', 'Novo recorde!')}</p>}
+            {player && saved !== 'idle' && (
+              <p className={`mt-1 text-xs ${saved === 'error' ? 'text-red-600' : 'text-ink/60'}`}>
+                {saved === 'saving' && tx('Enregistrement du score…', 'Saving the score…', 'A guardar a pontuação…')}
+                {saved === 'ok' && tx(`Score enregistré pour ${player.name} (${player.parish}).`, `Score saved for ${player.name} (${player.parish}).`, `Pontuação guardada para ${player.name} (${player.parish}).`)}
+                {saved === 'error' && tx('Le score n’a pas pu être enregistré en ligne.', 'The score could not be saved online.', 'Não foi possível guardar a pontuação online.')}
+              </p>
+            )}
             <p className="mt-3 rounded-2xl bg-mist p-3 text-sm italic leading-relaxed text-ink/80">
               {tx('« Quels que soient les miracles qu’il opère, un homme ne peut être Dieu. »', '“Whatever miracles he performs, a man cannot be God.”', '«Sejam quais forem os milagres que realize, um homem não pode ser Deus.»')}
               <span className="mt-1 block text-xs not-italic text-ink/55">{tx('Oracle du 15 avril 2003', 'Oracle of 15 April 2003', 'Oráculo de 15 de abril de 2003')}</span>
             </p>
+            <Leaderboard game="feux-unicite" refreshKey={boardKey} player={player} expandable className="mt-3 text-left !p-4" />
             <GroupScoreShare text={shareText} />
             <Button variant="outline" className="mt-2 w-full" icon={<RotateCcw className="h-4 w-4" aria-hidden />} onClick={start}>
               {tx('Rejouer', 'Play again', 'Jogar de novo')}
@@ -443,6 +473,16 @@ export default function FireworksGamePage() {
               {tx('Jouer aussi aux cartes « Un seul Dieu »', 'Also play the “One God” cards', 'Jogue também as cartas «Um só Deus»')} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </div>
+        </div>
+      )}
+
+      {askPlayer && (
+        <div className="pointer-events-auto">
+          <PlayerForm
+            initial={player}
+            onCancel={() => setAskPlayer(false)}
+            onSave={(p) => { const first = !playerRef.current; setPlayer(p); playerRef.current = p; setAskPlayer(false); setBoardKey((k) => k + 1); if (first && phase !== 'play') start(); }}
+          />
         </div>
       )}
     </div>

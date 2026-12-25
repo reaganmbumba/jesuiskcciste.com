@@ -36,6 +36,12 @@ describe('scores en ligne des jeux', () => {
     expect(top[0]).toMatchObject({ playerName: 'Reagan', parish: 'Muanda', score: 450, level: 3 });
   });
 
+  it('feux d’artifice : garde le nombre de feux et la meilleure série', async () => {
+    await saveScore('feux-unicite', { name: 'Beni', parish: 'Muanda' }, 910, 1, { hits: 25, bestCombo: 10 });
+    const top = await topScores('feux-unicite');
+    expect(top[0]).toMatchObject({ playerName: 'Beni', score: 910, hits: 25, bestCombo: 10 });
+  });
+
   it('reprend la partie là où le joueur s’est arrêté', async () => {
     const me = { name: 'Reagan', parish: 'Muanda' };
     expect(await resumeProgress('trois-balles', me, false)).toEqual({ score: 0, level: 0 });

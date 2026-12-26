@@ -18,6 +18,7 @@ const key = (name: string, parish: string) => `${name.toLowerCase()}|${parish.to
 const GAMES: { id: GameId; label: string; file: string; ranked: boolean }[] = [
   { id: DUEL_GAME, label: 'Duel des paroisses', file: 'joueurs-duel-paroisses.csv', ranked: true },
   { id: 'aventure-messager', label: 'L’aventure du messager', file: 'joueurs-aventure-messager.csv', ranked: false },
+  { id: 'face-a-face', label: 'Face-à-face en direct', file: 'joueurs-face-a-face.csv', ranked: false },
 ];
 
 /** Joueurs des jeux avec leur numéro WhatsApp (jamais affiché en public). */

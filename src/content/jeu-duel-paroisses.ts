@@ -206,7 +206,7 @@ function shuffle<T>(arr: T[], rand: () => number = Math.random): T[] {
 /** Une question prête à jouer : réponses mélangées, index de la bonne réponse. */
 export interface DuelRound { id: number; question: DuelQuestion; options: Tri[]; correct: number; order: number[] }
 
-function roundFor(id: number, order: number[]): DuelRound {
+export function roundFor(id: number, order: number[]): DuelRound {
   const question = ALL_QUESTIONS[id];
   return { id, question, options: order.map((i) => question.options[i]), correct: order.indexOf(0), order };
 }

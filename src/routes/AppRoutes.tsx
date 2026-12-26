@@ -73,6 +73,7 @@ const ThreeBallsGamePage = lazy(() => import('@/pages/community/ThreeBallsGamePa
 const FireworksGamePage = lazy(() => import('@/pages/community/FireworksGamePage'));
 const ParishDuelGamePage = lazy(() => import('@/pages/community/ParishDuelGamePage'));
 const UniciteGamePage = lazy(() => import('@/pages/community/UniciteGamePage'));
+const MessengerGamePage = lazy(() => import('@/pages/community/MessengerGamePage'));
 const GamesPage = lazy(() => import('@/pages/community/GamesPage'));
 const ChallengePage = lazy(() => import('@/pages/community/ChallengePage'));
 const NewsPage = lazy(() => import('@/pages/events/NewsPage'));
@@ -254,6 +255,7 @@ export function AppRoutes() {
         <Route path="jeux/feux-unicite" element={<FireworksGamePage />} />
         <Route path="jeux/duel-paroisses" element={<ParishDuelGamePage />} />
         <Route path="jeux/un-seul-dieu" element={<UniciteGamePage />} />
+        <Route path="jeux/aventure-messager" element={<MessengerGamePage />} />
         <Route path="jeux" element={<GamesPage />} />
         <Route path="actualites" element={<NewsPage />} />
         <Route path="actualites/:id" element={<NewsDetailPage />} />

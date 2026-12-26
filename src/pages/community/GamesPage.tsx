@@ -8,6 +8,12 @@ export default function GamesPage() {
   const { tx } = useI18n();
   const games = [
     {
+      to: '/jeux/aventure-messager',
+      image: '/images/jeux/aventure-messager-partage.jpg',
+      title: tx('L’aventure du messager', 'The messenger’s adventure', 'A aventura do mensageiro'),
+      text: tx('Portez le message de paroisse en paroisse : marchez, sautez, ramassez les 3 parchemins et évitez les trous, les pierres et les nuages de fausses paroles.', 'Carry the message from parish to parish: walk, jump, pick up the 3 scrolls and avoid the holes, the stones and the clouds of false words.', 'Leve a mensagem de paróquia em paróquia: ande, salte, apanhe os 3 pergaminhos e evite os buracos, as pedras e as nuvens de palavras falsas.'),
+    },
+    {
       to: '/jeux/duel-paroisses',
       image: '/images/jeux/duel-paroisses-partage.jpg',
       title: tx('Le duel des paroisses', 'The parish duel', 'O duelo das paróquias'),

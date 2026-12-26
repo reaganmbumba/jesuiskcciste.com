@@ -10,7 +10,7 @@ import { EmptyState, ErrorState } from '@/components/ui/States';
 import { Skeleton } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import { Tabs } from '@/features/administration/CrudTable';
-import { deleteWaEntry, listWaCensus, summarizeWa, waErrorText, waParishCsv, waPeopleCsv, waSummaryText, type WaEntry } from '@/features/census/whatsappCensus';
+import { deleteWaEntry, formatWhatsapp, listWaCensus, summarizeWa, waErrorText, waParishCsv, waPeopleCsv, waSummaryText, type WaEntry } from '@/features/census/whatsappCensus';
 import { useAsync } from '@/hooks/useAsync';
 import { downloadCsv } from '@/utils/csv';
 import { formatDate } from '@/utils/format';
@@ -34,7 +34,7 @@ export default function AdminWhatsappCensus() {
   const rows = useMemo(() => {
     const byParish = parish ? all.filter((r) => r.parish === parish) : all;
     const s = plain(q.trim());
-    return s ? byParish.filter((r) => plain(`${r.name} ${r.parish}`).includes(s)) : byParish;
+    return s ? byParish.filter((r) => plain(`${r.name} ${r.parish} ${r.whatsapp ?? ''}`).includes(s)) : byParish;
   }, [all, parish, q]);
 
   if (list.error) return <ErrorState error={new Error(waErrorText(list.error))} onRetry={list.reload} />;
@@ -101,17 +101,18 @@ export default function AdminWhatsappCensus() {
             </Select>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40" aria-hidden />
-              <Input aria-label="Rechercher" placeholder="Rechercher un nom…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-10" />
+              <Input aria-label="Rechercher" placeholder="Rechercher un nom ou un numéro…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-10" />
             </div>
           </CardBody></Card>
           <Card><CardBody className="overflow-x-auto">
-            <table className="w-full min-w-[34rem] text-sm">
-              <thead><tr className="border-b border-night/10 text-left text-xs uppercase tracking-wide text-ink/50"><th className="py-2 pr-3">Nom</th><th className="py-2 pr-3">Sexe</th><th className="py-2 pr-3">Paroisse</th><th className="py-2 pr-3">Date</th><th className="py-2" /></tr></thead>
+            <table className="w-full min-w-[44rem] text-sm">
+              <thead><tr className="border-b border-night/10 text-left text-xs uppercase tracking-wide text-ink/50"><th className="py-2 pr-3">Nom</th><th className="py-2 pr-3">Sexe</th><th className="py-2 pr-3">WhatsApp</th><th className="py-2 pr-3">Paroisse</th><th className="py-2 pr-3">Date</th><th className="py-2" /></tr></thead>
               <tbody>
                 {rows.slice(0, 500).map((r) => (
                   <tr key={r.id} className="border-b border-night/[0.05]">
                     <td className="py-2 pr-3 font-medium text-night">{r.name}</td>
                     <td className="py-2 pr-3">{r.sex === 'M' ? 'Homme' : 'Femme'}</td>
+                    <td className="whitespace-nowrap py-2 pr-3 tabular-nums">{r.whatsapp ? <a href={`https://wa.me/${r.whatsapp.slice(1)}`} target="_blank" rel="noreferrer" className="font-medium text-emerald-700 hover:underline">{formatWhatsapp(r.whatsapp)}</a> : <span className="text-ink/40">—</span>}</td>
                     <td className="py-2 pr-3 text-ink/75">{r.parish}</td>
                     <td className="py-2 pr-3 text-xs text-ink/55">{formatDate(r.createdAt)}</td>
                     <td className="py-2 text-right"><button type="button" onClick={() => setToDelete(r)} className="inline-flex items-center gap-1 text-xs text-red-700 hover:text-red-900"><Trash2 className="h-3.5 w-3.5" aria-hidden />Supprimer</button></td>

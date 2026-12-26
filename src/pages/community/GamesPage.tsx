@@ -8,6 +8,12 @@ export default function GamesPage() {
   const { tx } = useI18n();
   const games = [
     {
+      to: '/jeux/face-a-face',
+      image: '/images/jeux/face-a-face-partage.jpg',
+      title: tx('Face-à-face en direct', 'Live head-to-head', 'Frente a frente ao vivo'),
+      text: tx('Défiez quelqu’un en direct avec un code à 4 chiffres : chacun sur son téléphone, les mêmes 10 questions au même moment. Le plus rapide gagne !', 'Challenge someone live with a 4-digit code: each on their own phone, the same 10 questions at the same time. The fastest wins!', 'Desafie alguém ao vivo com um código de 4 algarismos: cada um no seu telefone, as mesmas 10 perguntas ao mesmo tempo. O mais rápido ganha!'),
+    },
+    {
       to: '/jeux/aventure-messager',
       image: '/images/jeux/aventure-messager-partage.jpg',
       title: tx('L’aventure du messager', 'The messenger’s adventure', 'A aventura do mensageiro'),

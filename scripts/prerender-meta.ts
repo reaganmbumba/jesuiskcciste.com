@@ -154,6 +154,7 @@ render('/reglement-interieur', { title: 'Le Règlement intérieur de l’Église
 count += 1;
 render('/assistant', { title: '💬 Assistant KCC : posez votre question sur la foi', description: 'Posez une question sur la foi KCCiste : l’Assistant répond uniquement avec les textes officiels de l’Église Bon Nouveau Message (KCC), et cite toujours la source.' });
 render('/paroles-du-prophete', { title: 'Paroles du Prophète', description: '20 paroles tirées du livre « Mon Appel » du Prophète DIZOLELE-MPUNGU WAFIDUSWA Isaac, avec l’explication de chacune et l’image à partager sur WhatsApp.', image: '/images/paroles-prophete/yt-01.jpg' });
+render('/jeux/aventure-messager', { title: '🎒 L’aventure du messager', description: 'Portez le message de paroisse en paroisse : marchez, sautez, ramassez les trois parchemins du message et évitez les trous, les pierres qui roulent et les nuages de fausses paroles. Jeu gratuit, sans compte.', image: '/images/jeux/aventure-messager-partage.jpg' });
 render('/jeux/trois-signes', { title: '🎮 Le jeu des trois signes KCC', description: 'Échangez les signes Nkanda, Wambote et Wampa pour écrire K-C-C : chaque KCC s’écrase, rapporte des points et découvre un mot de la foi, un nom biblique ou un attribut de l’Éternel.', image: '/images/jeux/trois-signes-partage.jpg' });
 render('/jeux/duel-paroisses', { title: '⚔️ Le duel des paroisses', description: '100 questions, on s’arrête quand on veut et on reprend plus tard : Bible, KCCisme, Mon Appel, Oracle, personnalité civile et vie du Prophète DIZOLELE-MPUNGU WAFIDUSWA Isaac. Les points de chaque joueur s’ajoutent à sa paroisse : quelle paroisse sera la première du classement ?', image: '/images/jeux/duel-paroisses-partage.jpg' });
 render('/jeux/feux-unicite', { title: '🎆 Feux d’artifice de l’unicité', description: 'Des paroles montent dans le ciel : touchez celles qui disent la vérité sur l’unicité de Dieu, elles éclatent en feu d’artifice. Évitez les fausses ! 3 minutes, score et partage WhatsApp.', image: '/images/jeux/feux-unicite-partage.jpg' });
@@ -163,7 +164,7 @@ render('/parcours-neophyte', { title: '🌱 Parcours néophyte en ligne', descri
 for (const l of NEOPHYTE_LESSONS) {
   render(`/parcours-neophyte/lecon/${l.n}`, { title: `🌱 Leçon ${l.n} : ${l.title.fr}`, description: l.body.fr, image: '/images/livres/parcours-neophyte-partage.jpg' });
 }
-render('/jeux', { title: 'Jeux pour apprendre', description: 'Des jeux pour apprendre la foi : le Duel des paroisses, Feux d’artifice de l’unicité, Un seul Dieu (cartes sur l’unicité de l’Éternel), le jeu des trois balles et le jeu des trois signes KCC.', image: '/images/jeux/trois-balles-partage.jpg' });
+render('/jeux', { title: 'Jeux pour apprendre', description: 'Des jeux pour apprendre la foi : L’aventure du messager, le Duel des paroisses, Feux d’artifice de l’unicité, Un seul Dieu (cartes sur l’unicité de l’Éternel), le jeu des trois balles et le jeu des trois signes KCC.', image: '/images/jeux/trois-balles-partage.jpg' });
 count += 1;
 
 // Page Direct : quand un direct du code est en cours, à venir ou tout récent, le lien

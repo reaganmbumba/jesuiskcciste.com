@@ -102,6 +102,7 @@
       '<div class="meta"><b>' + esc(lb.name) + ' · chapitre ' + lc + '</b><span>' + readInBook + ' sur ' + lb.total + ' chapitres lus</span>' +
       '<div class="progress"><i style="width:' + Math.round(readInBook / lb.total * 100) + '%"></i></div></div>' + ICON.right + '</a>';
 
+    h += '<a class="card continue" href="#/precher"><div class="badge">' + ICON.note + '</div><div class="meta"><b>Aide au prédicateur</b><span>Un texte à prêcher et l\'interprétation du Prophète</span></div>' + ICON.right + '</a>';
     h += '<div class="section-title"><h2>La Torah</h2><a href="#/livres/torah">Tout voir</a></div><div class="chips">';
     B.books.filter(function (b) { return b.section === "torah"; }).forEach(function (b) {
       h += '<a class="book-chip" href="#/livre/' + b.id + '"><div class="abbr">' + esc(abbr(b.name)) + '</div><div><b>' + esc(b.name) + '</b><br><span>' + plural(b.total, "chapitre") + '</span></div></a>';
@@ -274,6 +275,156 @@
     view.querySelectorAll(".seg button").forEach(function (btn) { btn.onclick = function () { favTab = btn.dataset.t; favorites(); }; });
   }
 
+
+  /* ---------- Aide au prédicateur ----------
+     Données : predicateur.js (window.PREDIC). Les interprétations sont les mots du Prophète
+     DIZOLELE-MPUNGU WAFIDUSWA Isaac tels que les rapports les ont notés (ou un résumé, signalé). */
+  var P = window.PREDIC || { themes: {}, sermons: [] };
+  var PROPHETE = "le Prophète DIZOLELE-MPUNGU WAFIDUSWA Isaac";
+  var pById = {};
+  P.sermons.forEach(function (s) { pById[s.id] = s; });
+  var CIRC = [["deuil", "Deuil"], ["visite", "Visite d'une paroisse"], ["reception", "Accueil, réception"], ["anniversaire", "Anniversaire"], ["alliance", "Fête de l'Alliance"],
+    ["delivrance", "Fête de la délivrance"], ["revoir", "Culte d'au revoir"], ["serviteurs", "Réunion des serviteurs"]];
+  var CIRC_Q = { deuil: ["deces", "mort", "deuil"], visite: ["visite"], reception: ["reception", "accueil"], anniversaire: ["anniversaire"], alliance: ["alliance"],
+    delivrance: ["delivrance", "paque"], revoir: ["revoir"], serviteurs: ["serviteur", "chefs d'entites", "session"] };
+  function sRef(s) { return s.ref.replace(/\s*:\s*/g, ":").replace(/\s*[–-]\s*/g, "-").replace(/^Deut\.? /, "Deutéronome ").replace(/^Esaïe/, "Isaïe").replace(/\s+/g, " ").replace(/(\d)\.(\d)/, "$1:$2"); }
+  function segLabel(g) { var b = byId[g.b]; return b.name + " " + g.c + ":" + g.v1 + (g.v2 > g.v1 ? "-" + g.v2 : ""); }
+  function segsLabel(s) { return s.segs.map(segLabel).join(" ; "); }
+  function sMeta(s) { return [s.date, s.place, s.occasion].filter(Boolean).join(" · "); }
+  function allParas(s) { var a = []; s.sections.forEach(function (x) { a = a.concat(x.paras); }); return a; }
+  // la manière du Prophète : « Il s'agit de… », « En effet… », « En ce qui nous concerne… », « Ainsi… »
+  function steps(s) {
+    var a = allParas(s), r = { sujet: null, nous: null, ainsi: null };
+    r.sujet = a[0] || null;
+    for (var i = 0; i < a.length; i++) if (/^(En ce qui nous concerne|Quant à nous|Pour nous|Dans notre génération|A notre tour|À notre tour|Nous devons)/i.test(a[i])) { r.nous = a[i]; break; }
+    for (var j = a.length - 1; j > 0; j--) if (/^(Ainsi|Pour finir|En bref|Ouvrons|KCCISTE)/i.test(a[j])) { r.ainsi = a[j]; break; }
+    return r;
+  }
+  function keyLine(s) {
+    if (s.key) return s.key;
+    var st = steps(s), t = st.nous || st.ainsi || st.sujet || "";
+    var m = t.match(/^.{40,220}?[.!?](\s|$)/);
+    return m ? m[0].trim() : (t.length > 220 ? t.slice(0, 217) + "…" : t);
+  }
+  function sermonCard(s) {
+    return '<a class="pr-card" href="#/precher/p/' + s.id + '"><div class="pr-ref">' + esc(sRef(s)) + '</div>' +
+      '<div class="pr-meta">' + esc(sMeta(s) || "Enseignement du Prophète") + '</div>' +
+      '<p>« ' + esc(keyLine(s)) + ' »</p>' + (s.kind === "resume" ? '<span class="pr-tag">résumé</span>' : '') + '</a>';
+  }
+  function findSermons(q, theme, circ) {
+    var nq = q ? norm(q) : "";
+    return P.sermons.filter(function (s) {
+      if (theme && s.tags.indexOf(theme) === -1) return false;
+      if (circ) { var o = norm(s.occasion + " " + s.place); if (!CIRC_Q[circ].some(function (w) { return o.indexOf(w) !== -1; })) return false; }
+      if (!nq) return true;
+      var hay = s._n || (s._n = norm([s.ref, segsLabel(s), s.date, s.place, s.occasion, s.title || "", s.tags.map(function (t) { return P.themes[t]; }).join(" "), allParas(s).join(" ")].join(" ")));
+      return nq.split(" ").every(function (w) { return !w || hay.indexOf(w) !== -1; });
+    });
+  }
+  var prState = { q: "", theme: "", circ: "" };
+  function precher() {
+    setTop("Aide au prédicateur", "Prêcher");
+    var h = '<section class="hero pr-hero"><div class="eyebrow">À la manière du Prophète</div>' +
+      '<p>Choisissez un thème ou une circonstance, ou écrivez un mot. Vous recevez un texte à prêcher et l\'interprétation qu\'en a donnée ' + PROPHETE + ', avec sa source.</p>' +
+      '<div class="hero-actions"><button class="pill gold" id="pr-rand">' + ICON.play + 'Un texte pour aujourd\'hui</button><a class="pill" href="#/precher/methode">' + ICON.book + 'Comment prêcher</a></div></section>' +
+      '<label class="search-box">' + ICON.search + '<input id="pr-q" type="search" placeholder="Ex. deuil, alliance, idoles, Psaume 136" autocomplete="off" enterkeyhint="search"></label>' +
+      '<div class="opt">Thèmes</div><div class="choice" id="pr-th">' + Object.keys(P.themes).map(function (t) {
+        return '<button data-t="' + t + '" class="' + (prState.theme === t ? "on" : "") + '">' + esc(P.themes[t]) + '</button>'; }).join("") + '</div>' +
+      '<div class="opt">Circonstance du culte</div><div class="choice" id="pr-ci">' + CIRC.map(function (c) {
+        return '<button data-c="' + c[0] + '" class="' + (prState.circ === c[0] ? "on" : "") + '">' + esc(c[1]) + '</button>'; }).join("") + '</div>' +
+      '<div id="pr-res"></div>';
+    view.innerHTML = h;
+    var input = $("#pr-q"), res = $("#pr-res"), timer;
+    input.value = prState.q;
+    function run() {
+      prState.q = input.value.trim();
+      var list = findSermons(prState.q, prState.theme, prState.circ), any = prState.q || prState.theme || prState.circ;
+      var r = '<div class="section-title"><h2>' + (any ? plural(list.length, "prédication") + " du Prophète" : "Toutes ses prédications (" + list.length + ")") + '</h2></div>';
+      if (!list.length) r += '<div class="empty">' + ICON.search + '<div>Aucune prédication du Prophète sur ce sujet dans l\'application.<br>Essayez un autre mot ou un thème.</div></div>';
+      list.forEach(function (s) { r += sermonCard(s); });
+      res.innerHTML = r;
+    }
+    input.oninput = function () { clearTimeout(timer); timer = setTimeout(run, 180); };
+    view.querySelectorAll("#pr-th button").forEach(function (b) { b.onclick = function () { prState.theme = prState.theme === b.dataset.t ? "" : b.dataset.t; view.querySelectorAll("#pr-th button").forEach(function (x) { x.classList.toggle("on", x.dataset.t === prState.theme); }); run(); }; });
+    view.querySelectorAll("#pr-ci button").forEach(function (b) { b.onclick = function () { prState.circ = prState.circ === b.dataset.c ? "" : b.dataset.c; view.querySelectorAll("#pr-ci button").forEach(function (x) { x.classList.toggle("on", x.dataset.c === prState.circ); }); run(); }; });
+    $("#pr-rand").onclick = function () {
+      var list = P.sermons.filter(function (s) { return s.kind !== "resume"; });
+      var d = new Date(), day = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
+      location.hash = "#/precher/p/" + list[day % list.length].id;
+    };
+    run();
+  }
+  function versesHtml(s) {
+    var h = "";
+    s.segs.forEach(function (g) {
+      var b = byId[g.b];
+      h += '<div class="pr-seg"><a class="pr-open" href="#/lire/' + g.b + '/' + g.c + '/' + g.v1 + '">' + esc(segLabel(g)) + ICON.right + '</a>';
+      for (var v = g.v1; v <= g.v2; v++) { var t = verse(b, g.c, v); if (t) h += '<span><sup>' + v + '</sup>' + esc(t) + '</span> '; }
+      h += '</div>';
+    });
+    return h;
+  }
+  function sermonPage(id) {
+    var s = pById[id]; if (!s) return precher();
+    setTop("Prédication du Prophète", sRef(s), "#/precher");
+    var st = steps(s), label = segsLabel(s), differs = (label.replace(/^[1-3I]+\s/, "").match(/\d+/g) || []).join(".") !== (sRef(s).replace(/^[1-3I]+\s/, "").match(/\d+/g) || []).join(".");
+    var h = '<article class="pr-page"><div class="pr-meta big">' + esc(sMeta(s) || "Enseignement du Prophète") + '</div>' +
+      (s.title ? '<h2 class="pr-title">' + esc(s.title) + '</h2>' : '') +
+      '<div class="pr-chips">' + s.tags.map(function (t) { return '<span>' + esc(P.themes[t]) + '</span>'; }).join("") + '</div>' +
+      '<h3>Le texte (Bible du Rabbinat)</h3>' + (differs ? '<p class="hint">Le Prophète a lu ' + esc(sRef(s)) + ' ; dans la Bible du Rabbinat, ce passage se trouve en ' + esc(label) + '.</p>' : '') +
+      '<div class="pr-verses">' + versesHtml(s) + '</div>';
+    if (s.kind !== "resume" && st.sujet) {
+      h += '<h3>Sa manière, en 3 temps</h3><p class="hint">Phrases du Prophète tirées de cette prédication, rangées selon la façon dont il prêchait.</p><ol class="pr-steps">' +
+        '<li><b>Ce que dit le texte</b><q>' + esc(st.sujet) + '</q></li>' +
+        (st.nous ? '<li><b>Ce que cela veut dire pour nous</b><q>' + esc(st.nous) + '</q></li>' : '') +
+        (st.ainsi ? '<li><b>L\'appel à la fin</b><q>' + esc(st.ainsi) + '</q></li>' : '') + '</ol>';
+    }
+    s.sections.forEach(function (x) {
+      h += '<h3>' + esc(s.kind === "resume" ? x.title : (x.title === "Interprétation" ? "Son interprétation" : x.title)) + '</h3><div class="pr-text">' +
+        x.paras.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join("") + '</div>';
+    });
+    h += '<div class="pr-source"><b>Source</b>' + esc(s.source) + '.' + (s.kind === "resume" ? ' Ce texte est un résumé, pas les mots exacts du Prophète.' : ' Paroles du Prophète telles que le rapport les a notées ; passages repris tels quels.') + '</div>' +
+      '<div class="hero-actions"><button class="pill gold" id="pr-share">' + ICON.share + 'Partager</button><a class="pill dark" href="#/precher/methode">' + ICON.book + 'Comment prêcher</a></div></article>';
+    view.innerHTML = h;
+    $("#pr-share").onclick = function () {
+      share(sRef(s) + "\n" + (sMeta(s) ? sMeta(s) + "\n" : "") + "\nInterprétation du Prophète DIZOLELE-MPUNGU WAFIDUSWA Isaac :\n« " + keyLine(s) + " »\n\n(Application Tanakh · Je suis KCCiste)");
+    };
+  }
+  function methode() {
+    setTop("Aide au prédicateur", "Comment prêcher", "#/precher");
+    var Q = function (t, src) { return '<blockquote class="pr-q">' + esc(t) + '<cite>' + esc(src) + '</cite></blockquote>'; };
+    var h = '<article class="pr-page">' +
+      '<h3>Les règles de la prédication</h3>' +
+      Q("Toute prédication tire sa source dans la Bible et doit se conformer à l'enseignement de base de l'Eglise et poursuivre l'un de ses principaux objectifs.", "Le KCCisme, pratiques relatives à la prédication (1°)") +
+      Q("La prédication doit être sainte, courte et précise, inspirée et basée sur la vérité Biblique, conformément au serment que j'ai prêté. Elle doit être donnée en langue locale.", "Le KCCisme (2°)") +
+      Q("Lors du culte sabbatique et d'une fête ecclésiastique, la prédication doit être précédée du Serment du Prophète.", "Le KCCisme (3°)") +
+      Q("Du début à la fin de sa prédication, le prédicateur reste du haut de la chaire.", "Le KCCisme (4°)") +
+      Q("La tenue du prédicateur doit être simple, propre et respectueuse. Son langage doit être clair et adapté au public-cible.", "Le KCCisme (5°)") +
+      '<h3>Cinq types de prédication, selon la circonstance</h3><ul class="pr-list"><li><b>L\'instruction</b> (thungulu)</li><li><b>L\'exhortation</b> (tsiamusu)</li><li><b>La consolation</b> (mbombolo)</li><li><b>L\'avertissement</b> (nduengoso)</li><li><b>Le reproche</b> (tsembolo)</li></ul>' +
+      '<p class="hint">Le KCCisme, chapitre « Le Culte » : « La prédication constitue le point culminant de tout culte. »</p>' +
+      '<h3>Viser l\'un des cinq objectifs</h3><ol class="pr-list"><li>Révéler à l\'humanité l\'unique vrai Dieu, l\'Éternel.</li><li>Convertir les âmes perdues à l\'Éternel Dieu.</li><li>Amener les hommes à obéir à la Parole de l\'Éternel Dieu et à exécuter sa loi.</li><li>Préserver les adeptes contre les fausses doctrines.</li><li>Apprendre aux fidèles à vivre dans la crainte de l\'Éternel afin de mériter le royaume des cieux.</li></ol>' +
+      Q("Nous recommandons donc à tout serviteur placé devant le peuple de Dieu pour prêcher en n'importe quelle circonstance, de canaliser sa leçon, dans l'un de ces objectifs.", "Circulaire du Chef Spirituel, 2014 (« les 5 objectifs »)") +
+      '<h3>Prêcher avec la Torah</h3>' +
+      Q("Notre Eglise, pour éviter les confusions crées par des traducteurs, a adopté la Torah, bible Hébraïque ou la bible des hébreux qui commence par GENESE pour se terminer au 2ème LIVRE DES CHRONIQUES.", "Séminaire de formation des serviteurs, 26 avril 2014") +
+      Q("Je ne me mettrai qu'à prêcher la parole de l'Eternel, c.à.d. la vérité divine se trouvant dans la bible.", "Serment du Prophète") +
+      Q("Pour sauver, c'est la parole qui prime mais pas les miracles.", "Séminaire de la jeunesse, 14-17 août 2012") +
+      Q("C'est une grande erreur de prétendre faire le travail de l'Eternel sans présenter son nom.", "Matadi, réunion des serviteurs, 7 mai 2012") +
+      Q("KCCISTE, tu ne dois pas avoir honte de prêcher l'Eternel.", "Nlemba, sabbat du 12 mai 2012") +
+      '<h3>La manière du Prophète</h3><p class="hint">Ce plan n\'est pas une règle écrite par le Prophète. C\'est une aide : on le retrouve dans ses prédications notées entre 2005 et 2012.</p>' +
+      '<ol class="pr-steps"><li><b>Lire le texte</b>dans la Torah (Bible du Rabbinat), puis dire en une phrase de quoi il s\'agit : « Il s\'agit de… ».</li>' +
+      '<li><b>Expliquer le texte dans son temps</b>: qui parle, à qui, dans quelle situation vivait Israël, ce que l\'Éternel voulait (« En effet… », « Il importe de souligner… »).</li>' +
+      '<li><b>Dire ce que cela veut dire pour nous</b>: « En ce qui nous concerne… ». Le Prophète relie le texte à l\'unique vrai Dieu, à l\'Oracle du 15 avril 2003, à l\'Alliance, au Psaume 136, et à la vie des fidèles.</li>' +
+      '<li><b>Donner un exemple vécu</b>: il raconte souvent un fait de sa vie ou de l\'histoire de l\'Église, avec des mots simples.</li>' +
+      '<li><b>Finir par un appel clair</b>: « Ainsi… » : ce que chacun doit faire dès aujourd\'hui (servir l\'Éternel seul, garder sa loi, rester fidèle).</li></ol>' +
+      '<div class="pr-source"><b>Sources</b>Le KCCisme (pratiques relatives à la prédication ; « Le Culte ») ; circulaire « les 5 objectifs » (2014) ; Serment du Prophète ; séminaires de 2012 et 2014 ; rapport de la tournée au Bas-Congo (2012). Archives de l\'Église (DIPARVIE).</div>' +
+      '<div class="hero-actions"><a class="pill gold" href="#/precher">' + ICON.search + 'Chercher un texte à prêcher</a></div></article>';
+    view.innerHTML = h;
+  }
+  // prédications du Prophète qui couvrent un verset
+  function sermonsOn(bid, c, v) {
+    return P.sermons.filter(function (s) { return s.segs.some(function (g) { return g.b === bid && g.c === c && v >= g.v1 && v <= g.v2; }); });
+  }
+
   /* ---------- Feuilles ---------- */
   function openSheet(html, onClose) {
     var sh = $("#sheet"), bd = $("#backdrop");
@@ -297,6 +448,9 @@
       '<button class="none" data-c="" aria-label="Sans couleur">' + ICON.x + '</button></div><div class="actions">' +
       '<button id="a-fav" class="' + (S.fav[k] ? "on" : "") + '">' + ICON.star + (S.fav[k] ? "Retirer" : "Favori") + '</button>' +
       '<button id="a-copy">' + ICON.copy + 'Copier</button><button id="a-share">' + ICON.share + 'Partager</button><button id="a-note">' + ICON.note + 'Note</button></div>';
+    var on = sermonsOn(b.id, c, v);
+    if (on.length) h += '<div class="opt">Le Prophète a prêché sur ce passage</div>' + on.map(function (s) {
+      return '<a class="pr-mini" href="#/precher/p/' + s.id + '"><b>' + esc(sRef(s)) + '</b><span>' + esc(sMeta(s) || "Enseignement du Prophète") + '</span></a>'; }).join("");
     var sh = openSheet(h, function () { el.classList.remove("sel"); });
     function refresh() {
       el.className = "v" + (S.hl[k] ? " hl-" + S.hl[k] : "") + (S.fav[k] ? " fav" : "");
@@ -349,13 +503,14 @@
   /* ---------- Navigation ---------- */
   function route() {
     var p = (location.hash || "#/").slice(2).split("/");
-    var tab = { "": "home", livres: "livres", livre: "livres", lire: "lire", recherche: "recherche", favoris: "favoris" }[p[0]] || "home";
+    var tab = { "": "home", livres: "livres", livre: "livres", lire: "lire", recherche: "recherche", favoris: "favoris", precher: "precher" }[p[0]] || "home";
     document.querySelectorAll(".tabs a").forEach(function (a) { a.classList.toggle("on", a.dataset.tab === tab); });
     if (p[0] === "livres") books(p[1]);
     else if (p[0] === "livre") book(p[1]);
     else if (p[0] === "lire") reader(p[1], p[2], p[3]);
     else if (p[0] === "recherche") search(p[1] ? decodeURIComponent(p[1]) : "");
     else if (p[0] === "favoris") favorites();
+    else if (p[0] === "precher") { if (p[1] === "p") sermonPage(p[2]); else if (p[1] === "methode") methode(); else precher(); }
     else home();
   }
   window.addEventListener("hashchange", function () { closeSheet(); route(); if (!/^#\/lire\/.+\/.+\/\d+/.test(location.hash)) window.scrollTo(0, 0); });

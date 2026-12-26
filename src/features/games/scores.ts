@@ -9,7 +9,8 @@ import { camelize } from '@/utils/case';
  */
 export type GameId = 'trois-balles' | 'trois-signes' | 'feux-unicite' | 'duel-paroisses';
 
-export interface Player { name: string; parish: string }
+/** Le numéro WhatsApp (format +243812345678) n’est demandé que par le duel des paroisses ; il n’est jamais affiché dans les classements. */
+export interface Player { name: string; parish: string; whatsapp?: string }
 
 export interface LeaderboardRow {
   playerName: string;
@@ -35,10 +36,16 @@ export function readPlayer(): Player | null {
 }
 
 export function savePlayer(p: Player) {
-  try { localStorage.setItem(PLAYER_KEY, JSON.stringify(cleanPlayer(p))); } catch { /* navigation privée */ }
+  // Les autres jeux ne demandent pas le numéro : on garde celui déjà donné sur ce téléphone.
+  const whatsapp = p.whatsapp ?? readPlayer()?.whatsapp;
+  try { localStorage.setItem(PLAYER_KEY, JSON.stringify(cleanPlayer({ ...p, whatsapp }))); } catch { /* navigation privée */ }
 }
 
-export const cleanPlayer = (p: Player): Player => ({ name: p.name.trim().replace(/\s+/g, ' '), parish: p.parish.trim().replace(/\s+/g, ' ') });
+export const cleanPlayer = (p: Player): Player => {
+  const c: Player = { name: p.name.trim().replace(/\s+/g, ' '), parish: p.parish.trim().replace(/\s+/g, ' ') };
+  if (p.whatsapp && /^\+[0-9]{7,15}$/.test(p.whatsapp)) c.whatsapp = p.whatsapp;
+  return c;
+};
 
 export function validPlayer(p: Player): boolean {
   const c = cleanPlayer(p);
@@ -70,6 +77,29 @@ export async function saveScore(game: GameId, player: Player, score: number, lev
   const extra = details ? { hits: Math.round(details.hits), best_combo: Math.round(details.bestCombo) } : {};
   const { error } = await supabase.from('game_scores').insert({ game, player_name: p.name, parish: p.parish, score: s, level: l, ...extra });
   if (error) throw error;
+}
+
+/**
+ * Numéro WhatsApp d’un joueur, gardé à part (table `game_contacts`, lisible par l’administration seulement).
+ * Les erreurs sont ignorées : le jeu continue même si la table n’existe pas encore.
+ */
+export async function saveGameContact(game: GameId, player: Player): Promise<boolean> {
+  const p = cleanPlayer(player);
+  if (!p.whatsapp || !validPlayer(p) || isDemoMode || !supabase) return false;
+  try {
+    const { error } = await supabase.rpc('save_game_contact', { p_game: game, p_name: p.name, p_parish: p.parish, p_whatsapp: p.whatsapp });
+    return !error;
+  } catch { return false; }
+}
+
+export interface GameContact { game: GameId; playerName: string; parish: string; whatsapp: string; updatedAt: string }
+
+/** Administration : numéros WhatsApp des joueurs. */
+export async function listGameContacts(game: GameId): Promise<GameContact[]> {
+  if (isDemoMode || !supabase) return [];
+  const { data, error } = await supabase.from('game_contacts').select('game, player_name, parish, whatsapp, updated_at').eq('game', game).order('updated_at', { ascending: false }).limit(5000);
+  if (error) throw error;
+  return camelize<GameContact[]>(data ?? []);
 }
 
 export async function topScores(game: GameId, limit = 5): Promise<LeaderboardRow[]> {

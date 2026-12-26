@@ -5,7 +5,7 @@ import {
   Bell, Award, BarChart3, BookOpenCheck, CalendarDays, Building2, FileClock, GraduationCap, HandCoins, HandHeart,
   LayoutDashboard, Megaphone, Medal, MessageCircle, Mic, Video, Music2, Settings, ShieldCheck, ShoppingBag, User, Users,
   LayoutGrid, FileText, Radio, Headphones, Briefcase, UserRoundPlus, CalendarCheck, Flame,
-  ClipboardList,
+  ClipboardList, Swords,
 } from 'lucide-react';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { DashboardLayout, type SideItem } from '@/layouts/DashboardLayout';
@@ -130,6 +130,7 @@ const AdminNotifications = lazy(() => import('@/pages/admin/AdminNotifications')
 const AdminMemorial = lazy(() => import('@/pages/admin/AdminMemorial'));
 const AdminCensus = lazy(() => import('@/pages/admin/AdminCensus'));
 const AdminWhatsappCensus = lazy(() => import('@/pages/admin/AdminWhatsappCensus'));
+const AdminGamePlayers = lazy(() => import('@/pages/admin/AdminGamePlayers'));
 const AdminSettings = lazy(() => import('@/pages/admin/AdminSettings'));
 const AdminAudit = lazy(() => import('@/pages/admin/AdminAudit'));
 const AdminSiteContent = lazy(() => import('@/pages/admin/AdminSiteContent'));
@@ -159,6 +160,7 @@ const ADMIN_MENU: (SideItem & { permission: Permission })[] = [
   { to: '/admin/membres', label: 'Membres', icon: Users, permission: 'members.read_private' },
   { to: '/admin/recensement', label: 'Recensement des fidèles', icon: ClipboardList, permission: 'members.read_private' },
   { to: '/admin/recensement-whatsapp', label: 'Recensement WhatsApp', icon: ClipboardList, permission: 'members.read_private' },
+  { to: '/admin/joueurs-duel', label: 'Joueurs du duel des paroisses', icon: Swords, permission: 'members.read_private' },
   { to: '/admin/paroisses', label: 'Paroisses et sections', icon: Building2, permission: 'sections.manage' },
   { to: '/admin/annonces', label: 'Annonces', icon: Megaphone, permission: 'announcements.create' },
   { to: '/admin/evenements', label: 'Événements', icon: CalendarDays, permission: 'events.manage' },
@@ -315,7 +317,7 @@ export function AppRoutes() {
       <Route element={<RequirePermission permission="admin.access" />}>
         <Route path="admin" element={<AdminShell />}>
           <Route index element={<AdminOverview />} />
-          <Route element={<RequirePermission permission="members.read_private" />}><Route path="membres" element={<AdminMembers />} /><Route path="inscriptions" element={<AdminRegistrations />} /><Route path="recensement" element={<AdminCensus />} /><Route path="recensement-whatsapp" element={<AdminWhatsappCensus />} /></Route>
+          <Route element={<RequirePermission permission="members.read_private" />}><Route path="membres" element={<AdminMembers />} /><Route path="inscriptions" element={<AdminRegistrations />} /><Route path="recensement" element={<AdminCensus />} /><Route path="recensement-whatsapp" element={<AdminWhatsappCensus />} /><Route path="joueurs-duel" element={<AdminGamePlayers />} /></Route>
           <Route element={<RequirePermission permission="contributions.manage" />}><Route path="cotisations" element={<AdminCotisations />} /></Route>
           <Route element={<RequirePermission permission="sections.manage" />}><Route path="paroisses" element={<AdminParishes />} /></Route>
           <Route path="annonces" element={<AdminAnnouncements />} />

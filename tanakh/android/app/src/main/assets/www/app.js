@@ -394,14 +394,6 @@
     setTop("Aide au prédicateur", "Comment prêcher", "#/precher");
     var Q = function (t, src) { return '<blockquote class="pr-q">' + esc(t) + '<cite>' + esc(src) + '</cite></blockquote>'; };
     var h = '<article class="pr-page">' +
-      '<h3>Les règles de la prédication</h3>' +
-      Q("Toute prédication tire sa source dans la Bible et doit se conformer à l'enseignement de base de l'Eglise et poursuivre l'un de ses principaux objectifs.", "Le KCCisme, pratiques relatives à la prédication (1°)") +
-      Q("La prédication doit être sainte, courte et précise, inspirée et basée sur la vérité Biblique, conformément au serment que j'ai prêté. Elle doit être donnée en langue locale.", "Le KCCisme (2°)") +
-      Q("Lors du culte sabbatique et d'une fête ecclésiastique, la prédication doit être précédée du Serment du Prophète.", "Le KCCisme (3°)") +
-      Q("Du début à la fin de sa prédication, le prédicateur reste du haut de la chaire.", "Le KCCisme (4°)") +
-      Q("La tenue du prédicateur doit être simple, propre et respectueuse. Son langage doit être clair et adapté au public-cible.", "Le KCCisme (5°)") +
-      '<h3>Cinq types de prédication, selon la circonstance</h3><ul class="pr-list"><li><b>L\'instruction</b> (thungulu)</li><li><b>L\'exhortation</b> (tsiamusu)</li><li><b>La consolation</b> (mbombolo)</li><li><b>L\'avertissement</b> (nduengoso)</li><li><b>Le reproche</b> (tsembolo)</li></ul>' +
-      '<p class="hint">Le KCCisme, chapitre « Le Culte » : « La prédication constitue le point culminant de tout culte. »</p>' +
       '<h3>Viser l\'un des cinq objectifs</h3><ol class="pr-list"><li>Révéler à l\'humanité l\'unique vrai Dieu, l\'Éternel.</li><li>Convertir les âmes perdues à l\'Éternel Dieu.</li><li>Amener les hommes à obéir à la Parole de l\'Éternel Dieu et à exécuter sa loi.</li><li>Préserver les adeptes contre les fausses doctrines.</li><li>Apprendre aux fidèles à vivre dans la crainte de l\'Éternel afin de mériter le royaume des cieux.</li></ol>' +
       Q("Nous recommandons donc à tout serviteur placé devant le peuple de Dieu pour prêcher en n'importe quelle circonstance, de canaliser sa leçon, dans l'un de ces objectifs.", "Circulaire du Chef Spirituel, 2014 (« les 5 objectifs »)") +
       '<h3>Prêcher avec la Torah</h3>' +
@@ -416,7 +408,7 @@
       '<li><b>Dire ce que cela veut dire pour nous</b>: « En ce qui nous concerne… ». Le Prophète relie le texte à l\'unique vrai Dieu, à l\'Oracle du 15 avril 2003, à l\'Alliance, au Psaume 136, et à la vie des fidèles.</li>' +
       '<li><b>Donner un exemple vécu</b>: il raconte souvent un fait de sa vie ou de l\'histoire de l\'Église, avec des mots simples.</li>' +
       '<li><b>Finir par un appel clair</b>: « Ainsi… » : ce que chacun doit faire dès aujourd\'hui (servir l\'Éternel seul, garder sa loi, rester fidèle).</li></ol>' +
-      '<div class="pr-source"><b>Sources</b>Le KCCisme (pratiques relatives à la prédication ; « Le Culte ») ; circulaire « les 5 objectifs » (2014) ; Serment du Prophète ; séminaires de 2012 et 2014 ; rapport de la tournée au Bas-Congo (2012). Archives de l\'Église (DIPARVIE).</div>' +
+      '<div class="pr-source"><b>Sources</b>Circulaire « les 5 objectifs » (2014) ; Serment du Prophète ; séminaires de 2012 et 2014 ; rapport de la tournée au Bas-Congo (2012). Archives de l\'Église (DIPARVIE).</div>' +
       '<div class="hero-actions"><a class="pill gold" href="#/precher">' + ICON.search + 'Chercher un texte à prêcher</a></div></article>';
     view.innerHTML = h;
   }

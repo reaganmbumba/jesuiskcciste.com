@@ -16,5 +16,5 @@ Copie de l'application « La Bible » (`bible/`), avec le Tanakh complet : la To
   (`src/content/tournee-bas-congo-2012.ts`) et résumés de `/predications` (marqués « résumé »).
 - Les passages polémiques envers d'autres confessions sont écartés. Les références lues par le Prophète (Segond)
   sont converties vers la numérotation de la Bible du Rabbinat quand elle diffère (Joël 3, Malachie 3, Michée 5, Deutéronome 29).
-- Page « Comment prêcher » : règles du KCCisme, 5 types, 5 objectifs, citations sourcées, et un plan « à la manière du Prophète »
+- Page « Comment prêcher » : 5 objectifs, citations sourcées (hors livre Le KCCisme, protégé par code), et un plan « à la manière du Prophète »
   présenté comme une aide.

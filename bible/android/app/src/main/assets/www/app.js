@@ -180,6 +180,7 @@
     else {
       h += '<div class="text">';
       ch.forEach(function (t, i) {
+        if (!t) return;
         var k = b.id + "." + c + "." + (i + 1), cls = "v";
         if (S.hl[k]) cls += " hl-" + S.hl[k];
         if (S.fav[k]) cls += " fav";
@@ -332,7 +333,7 @@
       '<div class="opt">Taille du texte</div><div class="size-row"><span class="a1">A</span><input type="range" id="size" min="15" max="30" value="' + S.size + '"><span class="a2">A</span></div>' +
       '<div class="preview">Au commencement, Dieu créa le ciel et la terre.</div>' +
       '<p class="about">Texte : <b>Bible du Rabbinat</b>, traduction française sous la direction du Grand-Rabbin Zadoc Kahn (texte original de 1899, domaine public). ' +
-      'Cette version contient les livres de la Genèse au début de Jérémie ; les autres livres arriveront dans les prochaines versions.<br>Application Je suis KCCiste.</p>';
+      'Texte complet : 39 livres, de la Genèse au 2e livre des Chroniques.<br>Application Je suis KCCiste.</p>';
     var sh = openSheet(h);
     sh.querySelectorAll(".choice").forEach(function (grp) {
       grp.querySelectorAll("button").forEach(function (bt) { bt.onclick = function () {

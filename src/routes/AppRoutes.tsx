@@ -206,6 +206,8 @@ export function AppRoutes() {
       <Route path="radio/plateau" element={<Suspense fallback={<PageLoader />}><PlateauPage /></Suspense>} />
       {/* Invité à distance de la régie Studio (lien envoyé par la régie Windows) */}
       <Route path="invite-direct" element={<Suspense fallback={<PageLoader />}><InviteDirectPage /></Suspense>} />
+      {/* Recensement du groupe WhatsApp, plein écran (lien partagé dans le groupe) */}
+      <Route path="recensement-whatsapp" element={<Suspense fallback={<PageLoader />}><WhatsappCensusPage /></Suspense>} />
       <Route element={<PublicLayout />}>
         <Route index element={<HomePage />} />
         <Route path="a-propos" element={<AboutPage />} />
@@ -284,7 +286,6 @@ export function AppRoutes() {
         <Route path="memorial" element={<MemorialPage />} />
         <Route path="memorial/:slug" element={<MemorialPage />} />
         <Route path="recensement" element={<CensusPage />} />
-        <Route path="recensement-whatsapp" element={<WhatsappCensusPage />} />
         <Route path="acces-refuse" element={<ForbiddenPage />} />
         <Route element={<RedirectIfAuthenticated />}>
           <Route path="connexion" element={<LoginPage />} />

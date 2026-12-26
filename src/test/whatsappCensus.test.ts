@@ -22,3 +22,18 @@ describe('recensement WhatsApp', () => {
     expect(searchWaParishes('montreal').length).toBeGreaterThan(0);
   });
 });
+
+describe('numéro WhatsApp', () => {
+  it('ajoute l’indicatif et retire le 0 du début', async () => {
+    const { buildWhatsapp, formatWhatsapp, dialCodeForParish } = await import('@/features/census/whatsappCensus');
+    expect(buildWhatsapp('+243', '0812 345 678')).toBe('+243812345678');
+    expect(buildWhatsapp('+243', '812345678')).toBe('+243812345678');
+    expect(buildWhatsapp('+243', '+243 812 345 678')).toBe('+243812345678');
+    expect(buildWhatsapp('+243', '243812345678')).toBe('+243812345678');
+    expect(buildWhatsapp('+33', '06 12 34 56 78')).toBe('+33612345678');
+    expect(buildWhatsapp('+243', '123')).toBeNull();
+    expect(formatWhatsapp('+243812345678')).toBe('+243 812 345 678');
+    expect(dialCodeForParish('Paroisse de Paris (France)')).toBe('+33');
+    expect(dialCodeForParish('Paroisse de Montréal (Canada)')).toBe('+1');
+  });
+});

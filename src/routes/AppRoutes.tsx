@@ -161,7 +161,7 @@ const ADMIN_MENU: (SideItem & { permission: Permission })[] = [
   { to: '/admin/membres', label: 'Membres', icon: Users, permission: 'members.read_private' },
   { to: '/admin/recensement', label: 'Recensement des fidèles', icon: ClipboardList, permission: 'members.read_private' },
   { to: '/admin/recensement-whatsapp', label: 'Recensement WhatsApp', icon: ClipboardList, permission: 'members.read_private' },
-  { to: '/admin/joueurs-duel', label: 'Joueurs du duel des paroisses', icon: Swords, permission: 'members.read_private' },
+  { to: '/admin/joueurs-duel', label: 'Joueurs des jeux (WhatsApp)', icon: Swords, permission: 'members.read_private' },
   { to: '/admin/paroisses', label: 'Paroisses et sections', icon: Building2, permission: 'sections.manage' },
   { to: '/admin/annonces', label: 'Annonces', icon: Megaphone, permission: 'announcements.create' },
   { to: '/admin/evenements', label: 'Événements', icon: CalendarDays, permission: 'events.manage' },

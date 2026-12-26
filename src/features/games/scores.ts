@@ -7,9 +7,9 @@ import { camelize } from '@/utils/case';
  * `game_leaderboard`). Le nom et la paroisse sont demandés une fois et gardés
  * dans le téléphone ; chaque niveau terminé enregistre le score en ligne.
  */
-export type GameId = 'trois-balles' | 'trois-signes' | 'feux-unicite' | 'duel-paroisses';
+export type GameId = 'trois-balles' | 'trois-signes' | 'feux-unicite' | 'duel-paroisses' | 'aventure-messager';
 
-/** Le numéro WhatsApp (format +243812345678) n’est demandé que par le duel des paroisses ; il n’est jamais affiché dans les classements. */
+/** Le numéro WhatsApp (format +243812345678) est demandé par le duel des paroisses et l’aventure du messager ; il n’est jamais affiché dans les classements. */
 export interface Player { name: string; parish: string; whatsapp?: string }
 
 export interface LeaderboardRow {

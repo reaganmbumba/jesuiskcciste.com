@@ -1,4 +1,4 @@
--- Duel des paroisses : numéro WhatsApp du joueur, visible seulement par l'administration.
+-- Numéro WhatsApp des joueurs (duel des paroisses, aventure du messager), visible seulement par l'administration.
 create table if not exists public.game_contacts (game text not null, player_key text not null, player_name text not null, parish text not null, whatsapp text not null check (whatsapp ~ '^\+[0-9]{7,15}$'), updated_at timestamptz not null default now(), primary key (game, player_key));
 alter table public.game_contacts enable row level security;
 drop policy if exists "admin" on public.game_contacts;

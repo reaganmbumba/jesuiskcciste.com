@@ -1,0 +1,73 @@
+name: Tanakh (Android)
+
+# Fabrique l'application Android « Tanakh » (APK + AAB Google Play) et la publie dans une version GitHub « tanakh-apk-N ».
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tanakh/android/**'
+      - '.github/workflows/tanakh-android.yml'
+  pull_request:
+    paths:
+      - 'tanakh/android/**'
+      - '.github/workflows/tanakh-android.yml'
+
+permissions:
+  contents: write
+
+env:
+  KCC_VERSION_CODE: ${{ github.run_number }}
+  KCC_VERSION_NAME: 1.0.${{ github.run_number }}
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # même clé de signature d'une construction à l'autre : les mises à jour s'installent par-dessus
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: kcc-tanakh-apk-key-v1
+      - name: Construire l'APK
+        working-directory: tanakh/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          mkdir -p ../out
+          cp app/build/outputs/apk/debug/*.apk ../out/Tanakh.apk
+      # Google Play : .aab signé avec la clé d'importation de l'application principale
+      # (android/kcc-upload.jks.enc + secret KCC_KEYSTORE_PASSWORD).
+      - name: Construire l'AAB Google Play
+        working-directory: tanakh/android
+        env:
+          KCC_KEYSTORE_PASSWORD: ${{ secrets.KCC_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KCC_KEYSTORE_PASSWORD" ]; then echo "::warning::Secret KCC_KEYSTORE_PASSWORD absent : pas d'AAB."; exit 0; fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in ../../android/kcc-upload.jks.enc \
+            -out "$RUNNER_TEMP/kcc.jks" -pass env:KCC_KEYSTORE_PASSWORD
+          KCC_PLAY_KEYSTORE_PATH="$RUNNER_TEMP/kcc.jks" ./gradlew --no-daemon bundleRelease
+          cp app/build/outputs/bundle/release/app-release.aab ../out/Tanakh-google-play.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tanakh.apk
+          path: tanakh/out/
+      # Depuis une PR : version « pré-publication », pour récupérer les fichiers avant la fusion.
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tanakh-apk-${{ github.run_number }}
+          target_commitish: ${{ github.event.pull_request.head.sha || github.sha }}
+          prerelease: ${{ github.event_name == 'pull_request' }}
+          name: Tanakh Android ${{ env.KCC_VERSION_NAME }}
+          make_latest: false
+          body: |
+            Application Android « Tanakh » complet (Torah, Prophètes, Écrits ; Bible du Rabbinat, traduction Zadoc Kahn) : lecture hors connexion,
+            recherche, favoris, surlignage, notes, thèmes clair / sépia / nuit.
+          files: |
+            tanakh/out/Tanakh.apk
+            tanakh/out/Tanakh-google-play.aab

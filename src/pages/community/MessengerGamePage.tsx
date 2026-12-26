@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUp, Heart, Maximize2, Play, RotateCcw, ScrollText, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUp, Heart, UserRound, Maximize2, Play, RotateCcw, ScrollText, Volume2, VolumeX, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ViewCount } from '@/features/views/ViewCount';
 import { playSound, useSound } from '@/features/games/sounds';
@@ -12,6 +12,11 @@ import {
   buildLevel, groundTop, newPlayer, overlap, readProgress, saveProgress, stepPlayer, stepWorld,
   type Hazard, type Input, type Level, type Player, type Progress,
 } from '@/features/games/messenger';
+import { usePlayer } from '@/features/games/GamePlayer';
+import { DuelPlayerForm } from '@/features/games/DuelPlayerForm';
+import { saveGameContact } from '@/features/games/scores';
+import { isOfficialParishValue } from '@/features/games/duel';
+import { isWhatsapp } from '@/lib/whatsappNumber';
 import { useI18n, type Locale } from '@/i18n';
 
 const PATH = '/jeux/aventure-messager';
@@ -49,6 +54,11 @@ export default function MessengerGamePage() {
   const [toast, setToast] = useState<Toast | null>(null);
   const [shake, setShake] = useState(false);
   const { muted, toggle: toggleSound } = useSound();
+  // Reagan (2026-12-26) : avant de jouer, nom, paroisse et numéro WhatsApp.
+  const [player, setPlayer] = usePlayer();
+  const [askPlayer, setAskPlayer] = useState(false);
+  const contactSent = useRef(false);
+  const ready = !!player && isOfficialParishValue(player.parish) && isWhatsapp(player.whatsapp);
 
   const level0 = useRef<Level>(buildLevel(progress.level, TRUE_WORDS.length, FALSE_WORDS.length));
   const game = useRef({
@@ -227,6 +237,8 @@ export default function MessengerGamePage() {
   useEffect(() => {
     const g = game.current;
     const set = (e: KeyboardEvent, down: boolean) => {
+      // Ne pas gêner la saisie du nom ou du numéro.
+      if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return;
       const k = e.key.toLowerCase();
       if (k === 'arrowleft' || k === 'a' || k === 'q') g.input.left = down;
       else if (k === 'arrowright' || k === 'd') g.input.right = down;
@@ -251,6 +263,8 @@ export default function MessengerGamePage() {
   }, []);
 
   const start = (n: number) => {
+    if (!ready) { setAskPlayer(true); return; }
+    if (!contactSent.current && player) { contactSent.current = true; void saveGameContact('aventure-messager', player); }
     loadLevel(n);
     game.current.phase = 'play';
     setPhase('play');
@@ -348,7 +362,7 @@ export default function MessengerGamePage() {
 
       {phase === 'intro' && (
         <Card>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">{tx('Jeu d’aventure · sans compte', 'Adventure game · no account', 'Jogo de aventura · sem conta')}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">{tx('Jeu d’aventure · nom, paroisse et WhatsApp', 'Adventure game · name, parish and WhatsApp', 'Jogo de aventura · nome, paróquia e WhatsApp')}</p>
           <h1 className="mt-2 font-display text-2xl font-semibold leading-tight text-night">{title}</h1>
           <ViewCount path={PATH} record className="mt-1 justify-center" />
           <p className="mt-2 text-sm leading-relaxed text-ink/70">
@@ -368,6 +382,13 @@ export default function MessengerGamePage() {
             <p className="mt-0.5 font-semibold">{fromName} → {shortName(toName)}</p>
             {progress.delivered > 0 && <p className="mt-0.5 text-xs text-ink/60">{tx(`${progress.delivered} paroisse(s) visitée(s) · ${progress.score} points`, `${progress.delivered} parish(es) visited · ${progress.score} points`, `${progress.delivered} paróquia(s) visitada(s) · ${progress.score} pontos`)}</p>}
           </div>
+          {player && (
+            <p className="mt-3 flex flex-wrap items-center justify-center gap-x-2 text-sm text-ink/70">
+              <UserRound className="h-4 w-4 text-gold-600" aria-hidden />
+              <span><b className="text-night">{player.name}</b> · {ready ? player.parish : <span className="text-rose-600">{tx('paroisse et numéro WhatsApp à compléter', 'parish and WhatsApp number to complete', 'paróquia e número WhatsApp a completar')}</span>}</span>
+              <button type="button" onClick={() => setAskPlayer(true)} className="font-semibold text-gold-700 underline-offset-4 hover:underline">{tx('changer', 'change', 'mudar')}</button>
+            </p>
+          )}
           <Button variant="gold" className="mt-4 w-full" icon={<Play className="h-4 w-4" aria-hidden />} onClick={() => start(levelNo)}>
             {progress.delivered > 0 ? tx('Continuer le voyage', 'Continue the journey', 'Continuar a viagem') : tx('Partir avec le message', 'Set off with the message', 'Partir com a mensagem')}
           </Button>
@@ -399,6 +420,19 @@ export default function MessengerGamePage() {
           </Button>
           <GroupScoreShare text={shareText} />
         </Card>
+      )}
+
+      {askPlayer && (
+        <DuelPlayerForm
+          initial={player}
+          onCancel={() => setAskPlayer(false)}
+          onSave={(p) => {
+            setPlayer(p);
+            void saveGameContact('aventure-messager', p);
+            setAskPlayer(false);
+            if (phase === 'intro') { loadLevel(levelNo); game.current.phase = 'play'; setPhase('play'); }
+          }}
+        />
       )}
 
       {phase === 'over' && (

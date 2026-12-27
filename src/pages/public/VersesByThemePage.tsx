@@ -9,21 +9,8 @@ import {
   AUTHORS, NOTES, OBJECTIVES, PREACHING_TYPES, THEMES, UNKNOWN_AUTHORS, authorIsTraditional, authorOf, parseRef,
   type PreachingType, type Tri, type VerseTheme,
 } from '@/content/versets-themes';
-import TEXTS from '@/content/versets-textes.json';
-
-type BookInfo = { qui: string; quand: string; aQui: string; pourquoi: string };
-const BOOKS = TEXTS.books as Record<string, { name: string; section: string }>;
-const LIVRES = (TEXTS.livres ?? {}) as Record<string, BookInfo>;
-const VERSES = TEXTS.verses as unknown as Record<string, [number, string][]>;
-const SITE = 'https://jesuiskcciste.com';
-
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ');
-
-function refLabel(ref: string): string {
-  const p = parseRef(ref);
-  return `${BOOKS[p.book]?.name ?? p.book} ${p.chapter}:${p.v1}${p.v2 !== p.v1 ? `-${p.v2}` : ''}`;
-}
-const verseText = (ref: string) => (VERSES[ref] ?? []).map(([, t]) => t).join(' ');
+import { BOOKS, LIVRES, SITE, VERSES, norm, refLabel, verseText } from '@/features/versets/data';
+import { VersesGame } from '@/features/versets/VersesGame';
 
 type Hit = { ref: string; theme: VerseTheme };
 
@@ -181,6 +168,14 @@ function ThemeList({ group, title, filter, current, onPick }: { group: VerseThem
  * vite une prédication : texte de la Bible du Rabbinat, bref historique, auteur.
  */
 export default function VersesByThemePage() {
+  const [params, setParams] = useSearchParams();
+  // Par défaut : le jeu plein écran. La liste s'ouvre avec ?vue=liste (et pour les anciens liens ?t= / ?q=).
+  const listMode = params.get('vue') === 'liste' || params.has('t') || params.has('q');
+  if (!listMode) return <VersesGame onList={() => setParams({ vue: 'liste' })} />;
+  return <VersesList />;
+}
+
+function VersesList() {
   const { tx, pick, locale } = useI18n();
   const [params, setParams] = useSearchParams();
   const themeId = params.get('t');
@@ -199,7 +194,7 @@ export default function VersesByThemePage() {
   useEffect(() => { mainRef.current?.scrollTo({ top: 0 }); }, [themeId, q]);
 
   const go = (next: { t?: string | null; q?: string | null }) => {
-    const p = new URLSearchParams();
+    const p = new URLSearchParams({ vue: 'liste' });
     if (next.t) p.set('t', next.t);
     if (next.q) p.set('q', next.q);
     setParams(p);
@@ -218,8 +213,8 @@ export default function VersesByThemePage() {
     <div className="flex h-[100dvh] flex-col bg-mist text-ink">
       {/* Barre du haut */}
       <header className="z-10 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 bg-night px-3 py-2.5 text-white shadow-lift sm:px-5">
-        <Link to="/" className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm text-white/70 transition hover:text-white" title={tx('Retour au site', 'Back to the site', 'Voltar ao site')}>
-          <ArrowLeft className="h-4 w-4" aria-hidden /><span className="hidden sm:inline">{tx('Site', 'Site', 'Site')}</span>
+        <Link to="/versets" className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm text-white/70 transition hover:text-white" title={tx('Retour au jeu des cartes', 'Back to the card game', 'Voltar ao jogo das cartas')}>
+          <ArrowLeft className="h-4 w-4" aria-hidden /><span className="hidden sm:inline">{tx('Cartes', 'Cards', 'Cartas')}</span>
         </Link>
         <div className="flex min-w-0 items-center gap-2">
           <BookOpen className="h-5 w-5 shrink-0 text-gold-300" aria-hidden />

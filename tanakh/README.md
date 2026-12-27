@@ -18,3 +18,12 @@ Copie de l'application « La Bible » (`bible/`), avec le Tanakh complet : la To
   sont converties vers la numérotation de la Bible du Rabbinat quand elle diffère (Joël 3, Malachie 3, Michée 5, Deutéronome 29).
 - Page « Comment prêcher » : 5 objectifs, citations sourcées (hors livre Le KCCisme, protégé par code), et un plan « à la manière du Prophète »
   présenté comme une aide.
+
+## Outils du prédicateur (onglet « Prêcher »)
+
+- **Mon carnet** : préparer sa prédication selon le plan (salutation « Na kombo na Nkolo Yawe... kimia ! », lecture, prière, histoire du verset, lien avec notre époque, interpellation, prière finale). Gardé sur le téléphone.
+- **Plans prêts** (`plans.js`) : deuil, mariage, jeunes, néophytes, action de grâces, avec les prédications du Prophète sur le même sujet.
+- **L'histoire du livre** (`histoire.js`) : qui, quand, à qui, pourquoi, pour les 39 livres (incertitudes signalées).
+- **Versets liés** (`liens.js`) : renvois entre passages du Tanakh (liens publics de l'export Sefaria).
+- **Mode chaire** : grand texte réglable, écran toujours allumé, chronomètre.
+- **Avant de monter** : liste à vérifier (dans `plans.js`, `window.CHECK`).

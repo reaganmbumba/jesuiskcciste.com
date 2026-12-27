@@ -83,7 +83,7 @@ public class MainActivity extends Activity {
         else web.loadUrl(HOME);
     }
 
-    /** Fonctions offertes à la page : partager, copier, couleur des barres système. */
+    /** Fonctions offertes à la page : partager, copier, écran allumé, couleur des barres système. */
     class Bridge {
         @JavascriptInterface
         public void share(String text) {
@@ -97,6 +97,15 @@ public class MainActivity extends Activity {
         public void copy(String text) {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Verset", text));
+        }
+
+        /** Mode chaire : garder l'écran allumé pendant la prédication. */
+        @JavascriptInterface
+        public void keepScreenOn(boolean on) {
+            runOnUiThread(() -> {
+                if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
         }
 
         @JavascriptInterface

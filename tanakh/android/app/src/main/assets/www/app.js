@@ -147,7 +147,7 @@
     var b = byId[id]; if (!b) return books();
     curSection = b.section;
     setTop(B.sections.filter(function (s) { return s.id === b.section; })[0].name, b.name, "#/livres/" + b.section);
-    var h = '<p class="hint">Choisissez un chapitre.</p><div class="chap-grid">';
+    var h = histCard(b.id) + '<p class="hint">Choisissez un chapitre.</p><div class="chap-grid">';
     for (var c = 1; c <= b.total; c++) {
       var ok = hasChap(b, c);
       h += '<button data-c="' + c + '" class="' + (S.read[b.id + "." + c] ? "read" : "") + '"' + (ok ? "" : " disabled") + '>' + c + '</button>';
@@ -327,6 +327,12 @@
     var h = '<section class="hero pr-hero"><div class="eyebrow">À la manière du Prophète</div>' +
       '<p>Choisissez un thème ou une circonstance, ou écrivez un mot. Vous recevez un texte à prêcher et l\'interprétation qu\'en a donnée ' + PROPHETE + ', avec sa source.</p>' +
       '<div class="hero-actions"><button class="pill gold" id="pr-rand">' + ICON.play + 'Un texte pour aujourd\'hui</button><a class="pill" href="#/precher/methode">' + ICON.book + 'Comment prêcher</a></div></section>' +
+      '<div class="tools">' +
+        '<a href="#/precher/carnet"><b>Mon carnet</b><span>' + plural(Object.keys(S.carnet).length, "prédication") + '</span></a>' +
+        '<a href="#/precher/plans"><b>Plans prêts</b><span>Deuil, mariage, jeunes…</span></a>' +
+        '<a href="#/precher/check"><b>Avant de monter</b><span>La liste à vérifier</span></a>' +
+        '<a href="#/precher/methode"><b>Comment prêcher</b><span>Objectifs et méthode</span></a></div>' +
+      '<div class="section-title"><h2>Ce que le Prophète a prêché</h2></div>' +
       '<label class="search-box">' + ICON.search + '<input id="pr-q" type="search" placeholder="Ex. deuil, alliance, idoles, Psaume 136" autocomplete="off" enterkeyhint="search"></label>' +
       '<div class="opt">Thèmes</div><div class="choice" id="pr-th">' + Object.keys(P.themes).map(function (t) {
         return '<button data-t="' + t + '" class="' + (prState.theme === t ? "on" : "") + '">' + esc(P.themes[t]) + '</button>'; }).join("") + '</div>' +
@@ -417,6 +423,228 @@
     return P.sermons.filter(function (s) { return s.segs.some(function (g) { return g.b === bid && g.c === c && v >= g.v1 && v <= g.v2; }); });
   }
 
+
+  /* ---------- Outils du prédicateur : carnet, plans, histoire des livres, versets liés, mode chaire, liste ---------- */
+  var HIST = window.HISTOIRE || {}, PLANS = window.PLANS || [], CHECK = window.CHECK || [], LIENS = window.LIENS || {};
+  var planById = {}; PLANS.forEach(function (p) { planById[p.id] = p; });
+  if (!S.carnet) S.carnet = {};
+  var SALUT = "Na kombo na Nkolo Yawe... kimia !";
+  var STEPS = [["priere", "Prière avant la prédication", "Demandez à l'Éternel que sa Parole passe bien."],
+    ["histoire", "L'histoire du verset", "Racontez simplement : qui parle, à qui, ce qui se passe."],
+    ["lien", "Le lien avec notre époque", "Ce que ce texte veut dire pour nous aujourd'hui."],
+    ["interpellation", "L'interpellation", "Descendez lentement vers l'auditeur : une question, un appel."],
+    ["priereFin", "Prière finale", "Terminez par « Qu'il en soit ainsi par ton Saint Nom. Alléluia ! »"]];
+  // repérer un passage écrit à la main : « Psaume 136:1-9 », « 2 Samuel 12 16-23 », « deut 6:4 »
+  var bookKeys = B.books.map(function (b) { return [norm(b.name).replace(/[^a-z0-9 ]/g, ""), b]; });
+  function parseRef(txt) {
+    var m = norm(txt || "").replace(/[–—]/g, "-").match(/^\s*([1-3]?\s*[a-z][a-z ]*?)\.?\s*(\d+)\s*(?:[:., ]\s*(\d+)(?:\s*-\s*(\d+))?)?\s*$/);
+    if (!m) return null;
+    var name = m[1].replace(/\s+/g, " ").trim(), b = null;
+    if (name === "psaume") name = "psaumes";
+    for (var i = 0; i < bookKeys.length; i++) if (bookKeys[i][0] === name) { b = bookKeys[i][1]; break; }
+    if (!b) for (var j = 0; j < bookKeys.length; j++) if (bookKeys[j][0].indexOf(name) === 0) { b = bookKeys[j][1]; break; }
+    if (!b) return null;
+    var c = +m[2], ch = b.chapters[c - 1]; if (!ch) return null;
+    var v1 = m[3] ? +m[3] : 1, v2 = m[4] ? +m[4] : (m[3] ? v1 : ch.length);
+    v2 = Math.min(v2, ch.length); if (v1 < 1 || v1 > v2) return null;
+    return { b: b.id, c: c, v1: v1, v2: v2 };
+  }
+  function refLabel(r) { return byId[r.b].name + " " + r.c + ":" + r.v1 + (r.v2 > r.v1 ? "-" + r.v2 : ""); }
+  function refVerses(r, big) {
+    var b = byId[r.b], h = "";
+    for (var v = r.v1; v <= r.v2; v++) { var t = verse(b, r.c, v); if (t) h += '<span><sup>' + v + '</sup>' + esc(t) + '</span> '; }
+    return h;
+  }
+  function histCard(bid, open) {
+    var h = HIST[bid]; if (!h) return "";
+    return '<details class="hist"' + (open ? " open" : "") + '><summary>' + ICON.book + '<span>L\'histoire du livre : ' + esc(byId[bid].name) + '</span>' + ICON.right + '</summary>' +
+      '<dl><dt>Qui l\'a écrit ?</dt><dd>' + esc(h.qui) + '</dd><dt>Quand ?</dt><dd>' + esc(h.quand) + '</dd><dt>À qui ?</dt><dd>' + esc(h.aQui) + '</dd>' +
+      '<dt>Pourquoi ?</dt><dd>' + esc(h.pourquoi) + '</dd><dt>À retenir</dt><dd>' + esc(h.retenir) + '</dd></dl>' +
+      '<p class="hint">Quand l\'auteur ou la date ne sont pas sûrs, c\'est dit. « Tradition juive » renvoie surtout au Talmud.</p></details>';
+  }
+  function liensOf(bid, c, v) {
+    return (LIENS[bid + "." + c + "." + v] || []).map(function (k) {
+      var m = k.match(/^(.+)\.(\d+)\.(\d+)(?:-(\d+))?$/), b = m && byId[m[1]]; if (!b) return null;
+      var r = { b: m[1], c: +m[2], v1: +m[3], v2: +(m[4] || m[3]) };
+      return verse(b, r.c, r.v1) ? r : null;
+    }).filter(Boolean);
+  }
+  function liensHtml(bid, c, v, max) {
+    var l = liensOf(bid, c, v); if (!l.length) return "";
+    return '<div class="opt">Versets liés</div>' + l.slice(0, max || 6).map(function (r) {
+      var t = verse(byId[r.b], r.c, r.v1);
+      return '<a class="pr-mini" href="#/lire/' + r.b + '/' + r.c + '/' + r.v1 + '"><b>' + esc(refLabel(r)) + '</b><span>' + esc(t.length > 120 ? t.slice(0, 117) + "…" : t) + '</span></a>';
+    }).join("") + (l.length > (max || 6) ? '<p class="hint">' + (l.length - (max || 6)) + ' autre(s) passage(s) lié(s).</p>' : "");
+  }
+
+  /* --- Mon carnet --- */
+  function newId() { return "n" + Date.now().toString(36); }
+  function carnetList() {
+    return Object.keys(S.carnet).map(function (k) { return S.carnet[k]; }).sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
+  }
+  function carnet() {
+    setTop("Aide au prédicateur", "Mon carnet", "#/precher");
+    var l = carnetList();
+    var h = '<p class="hint">Vos prédications restent dans ce téléphone, même sans Internet. Le plan suit l\'ordre : salutation « ' + esc(SALUT) + ' », lecture, prière, histoire du verset, lien avec notre époque, interpellation, prière finale.</p>' +
+      '<div class="hero-actions" style="margin:4px 0 16px"><button class="pill gold" id="c-new">' + ICON.note + 'Nouvelle prédication</button><a class="pill dark" href="#/precher/plans">' + ICON.book + 'Partir d\'un plan prêt</a></div>';
+    if (!l.length) h += '<div class="empty">' + ICON.note + '<div>Votre carnet est vide.<br>Commencez une prédication ou partez d\'un plan prêt.</div></div>';
+    l.forEach(function (n) {
+      var r = n.ref && parseRef(n.ref);
+      h += '<a class="pr-card" href="#/precher/carnet/' + n.id + '"><div class="pr-ref">' + esc(n.titre || "Sans titre") + '</div><div class="pr-meta">' + esc([r ? refLabel(r) : n.ref, n.circ, n.date].filter(Boolean).join(" · ")) + '</div>' +
+        (n.message ? '<p>« ' + esc(n.message) + ' »</p>' : '') + '</a>';
+    });
+    view.innerHTML = h;
+    $("#c-new").onclick = function () { var id = newId(); S.carnet[id] = { id: id, titre: "", updated: Date.now(), date: new Date().toLocaleDateString("fr-FR") }; save(); location.hash = "#/precher/carnet/" + id; };
+  }
+  function fromPlan(p) {
+    var id = newId(), t = p.texte;
+    S.carnet[id] = { id: id, titre: p.titre, circ: p.circ.split(",")[0], ref: refLabel(t), message: p.message, priere: p.priere, histoire: p.histoire, lien: p.lien,
+      interpellation: p.interpellation, priereFin: p.priereFin, duree: 20, date: new Date().toLocaleDateString("fr-FR"), updated: Date.now(), plan: p.id };
+    save(); return id;
+  }
+  function carnetEdit(id) {
+    var n = S.carnet[id]; if (!n) return carnet();
+    setTop("Mon carnet", n.titre || "Nouvelle prédication", "#/precher/carnet");
+    function field(k, label, hint, rows) {
+      return '<label class="c-field"><b>' + esc(label) + '</b>' + (hint ? '<span>' + esc(hint) + '</span>' : '') +
+        (rows ? '<textarea data-k="' + k + '" rows="' + rows + '">' + esc(n[k] || "") + '</textarea>' : '<input data-k="' + k + '" value="' + esc(n[k] || "") + '">') + '</label>';
+    }
+    var h = '<div class="c-form">' + field("titre", "Titre", "", 0) +
+      '<div class="c-row">' + field("circ", "Circonstance", "Ex. culte du sabbat, deuil", 0) + field("duree", "Durée (minutes)", "", 0) + '</div>' +
+      '<div class="c-step"><i>1</i><div><b>Salutation</b><p class="c-fixed">« ' + esc(SALUT) + ' »</p></div></div>' +
+      '<div class="c-step"><i>2</i><div style="flex:1">' + field("ref", "La lecture", "Écrivez le passage, ex. Psaume 136:1-9", 0) + '<div id="c-verses"></div></div></div>' +
+      field("message", "Le message en une phrase", "La phrase que l'assemblée doit retenir", 2);
+    STEPS.forEach(function (s, i) { h += '<div class="c-step"><i>' + (i + 3) + '</i><div style="flex:1">' + field(s[0], s[1], s[2], s[0] === "priere" || s[0] === "priereFin" ? 3 : 5) + '</div></div>'; });
+    h += '</div><div class="hero-actions c-actions"><a class="pill gold" href="#/precher/chaire/' + id + '">' + ICON.play + 'Mode chaire</a><a class="pill dark" href="#/precher/check/' + id + '">✓ Avant de monter</a>' +
+      '<button class="pill dark" id="c-share">' + ICON.share + 'Partager</button><button class="pill dark" id="c-del">' + ICON.x + 'Supprimer</button></div>';
+    view.innerHTML = h;
+    function showVerses() {
+      var r = parseRef(n.ref), el = $("#c-verses");
+      if (!n.ref) { el.innerHTML = ""; return; }
+      if (!r) { el.innerHTML = '<p class="hint">Passage non reconnu. Écrivez par exemple « Josué 24:14-15 ».</p>'; return; }
+      el.innerHTML = '<div class="pr-verses small"><a class="pr-open" href="#/lire/' + r.b + '/' + r.c + '/' + r.v1 + '">' + esc(refLabel(r)) + ICON.right + '</a>' + refVerses(r) + '</div>' + histCard(r.b) + liensHtml(r.b, r.c, r.v1, 4);
+    }
+    var t;
+    view.querySelectorAll("[data-k]").forEach(function (el) {
+      el.oninput = function () {
+        n[el.dataset.k] = el.dataset.k === "duree" ? (parseInt(el.value, 10) || "") : el.value; n.updated = Date.now();
+        clearTimeout(t); t = setTimeout(function () { save(); if (el.dataset.k === "ref") showVerses(); if (el.dataset.k === "titre") $("#top-title").textContent = n.titre || "Nouvelle prédication"; }, 300);
+      };
+    });
+    showVerses();
+    $("#c-share").onclick = function () { save(); share(carnetText(n)); };
+    $("#c-del").onclick = function () {
+      var b = $("#c-del");
+      if (b.dataset.sure) { delete S.carnet[id]; save(); toast("Prédication supprimée"); location.hash = "#/precher/carnet"; }
+      else { b.dataset.sure = "1"; b.innerHTML = ICON.x + "Toucher encore pour supprimer"; }
+    };
+  }
+  function carnetText(n) {
+    var r = parseRef(n.ref), out = [n.titre || "Prédication", [n.circ, n.date].filter(Boolean).join(" · "), "", SALUT, ""];
+    if (n.ref) { out.push("Lecture : " + (r ? refLabel(r) : n.ref)); if (r) { var b = byId[r.b]; for (var v = r.v1; v <= r.v2; v++) out.push(v + ". " + verse(b, r.c, v)); } out.push(""); }
+    if (n.message) out.push("Message : « " + n.message + " »", "");
+    STEPS.forEach(function (s) { if (n[s[0]]) out.push(s[1].toUpperCase(), n[s[0]], ""); });
+    out.push("(Préparé avec l'application Tanakh · Je suis KCCiste)");
+    return out.join("\n");
+  }
+
+  /* --- Plans prêts --- */
+  function plans() {
+    setTop("Aide au prédicateur", "Plans prêts", "#/precher");
+    var h = '<p class="hint">Des plans complets à adapter, sur le modèle : salutation, lecture, prière, histoire du verset, lien avec notre époque, interpellation. Ils sont rédigés pour vous aider ; ce ne sont pas des paroles du Prophète.</p>';
+    PLANS.forEach(function (p) {
+      h += '<a class="pr-card" href="#/precher/plan/' + p.id + '"><div class="pr-ref">' + esc(p.titre) + '</div><div class="pr-meta">' + esc(p.circ) + ' · ' + esc(refLabel(p.texte)) + '</div><p>« ' + esc(p.message) + ' »</p></a>';
+    });
+    view.innerHTML = h;
+  }
+  function planPage(id) {
+    var p = planById[id]; if (!p) return plans();
+    setTop("Plan prêt", p.titre.split(":")[0], "#/precher/plans");
+    var t = p.texte, h = '<article class="pr-page"><h2 class="pr-title">' + esc(p.titre) + '</h2><div class="pr-meta big">' + esc(p.circ) + '</div>' +
+      '<div class="pr-source" style="margin-top:6px"><b>Objectif visé</b>' + esc(p.objectif) + '</div>' +
+      '<h3>1. Salutation</h3><p class="c-fixed">« ' + esc(SALUT) + ' »</p>' +
+      '<h3>2. Lecture : ' + esc(refLabel(t)) + '</h3>' + (t.note ? '<p class="hint">' + esc(t.note) + '.</p>' : '') +
+      '<div class="pr-verses"><a class="pr-open" href="#/lire/' + t.b + '/' + t.c + '/' + t.v1 + '">Ouvrir dans la Bible' + ICON.right + '</a>' + refVerses(t) + '</div>' +
+      '<div class="pr-q" style="margin-top:12px"><b>Le message en une phrase</b><br>« ' + esc(p.message) + ' »</div>' +
+      '<h3>3. Prière avant la prédication</h3><p class="pr-p">' + esc(p.priere) + '</p>' +
+      '<h3>4. L\'histoire du verset</h3><p class="pr-p">' + esc(p.histoire) + '</p>' + histCard(t.b) +
+      '<h3>5. Le lien avec notre époque</h3><p class="pr-p">' + esc(p.lien) + '</p>' +
+      '<h3>6. L\'interpellation</h3><p class="pr-p">' + esc(p.interpellation) + '</p>' +
+      '<h3>7. Prière finale</h3><p class="pr-p">' + esc(p.priereFin) + '</p>' +
+      '<h3>Autres textes possibles</h3>' + p.autres.map(function (r) { return '<a class="pr-mini" href="#/lire/' + r.b + '/' + r.c + '/' + r.v1 + '"><b>' + esc(refLabel(r)) + '</b><span>' + esc(verse(byId[r.b], r.c, r.v1).slice(0, 110)) + '…</span></a>'; }).join("");
+    var ps = (p.prophete || []).map(function (i) { return pById[i]; }).filter(Boolean);
+    if (ps.length) h += '<h3>Le Prophète a prêché sur ce sujet</h3>' + ps.map(function (s) { return '<a class="pr-mini" href="#/precher/p/' + s.id + '"><b>' + esc(sRef(s)) + '</b><span>' + esc(sMeta(s)) + '</span></a>'; }).join("");
+    h += '<div class="hero-actions" style="margin-top:18px"><button class="pill gold" id="p-use">' + ICON.note + 'Copier dans mon carnet</button><button class="pill dark" id="p-chaire">' + ICON.play + 'Mode chaire</button></div></article>';
+    view.innerHTML = h;
+    $("#p-use").onclick = function () { var nid = fromPlan(p); toast("Ajouté à votre carnet"); location.hash = "#/precher/carnet/" + nid; };
+    $("#p-chaire").onclick = function () { var nid = fromPlan(p); location.hash = "#/precher/chaire/" + nid; };
+  }
+
+  /* --- Avant de monter en chaire --- */
+  function checkPage(id) {
+    var n = id && S.carnet[id], st = n ? (n.checks = n.checks || {}) : (S.checks = S.checks || {});
+    setTop("Aide au prédicateur", "Avant de monter", n ? "#/precher/carnet/" + id : "#/precher");
+    var h = '<p class="hint">' + (n ? "Pour : " + esc(n.titre || "votre prédication") + ". " : "") + 'Cochez chaque point avant de prêcher.</p><div class="checks">';
+    CHECK.forEach(function (c, i) {
+      h += '<label class="check' + (st[i] ? " on" : "") + '"><input type="checkbox" data-i="' + i + '"' + (st[i] ? " checked" : "") + '><span class="box">✓</span><div><b>' + esc(c.t) + '</b>' + (c.s ? '<small>' + esc(c.s) + '</small>' : '') + '</div></label>';
+    });
+    h += '</div><p class="hint" id="ck-n"></p><div class="hero-actions"><button class="pill dark" id="ck-reset">Tout décocher</button>' + (n ? '<a class="pill gold" href="#/precher/chaire/' + id + '">' + ICON.play + 'Mode chaire</a>' : '') + '</div>';
+    view.innerHTML = h;
+    function count() { var k = CHECK.filter(function (_, i) { return st[i]; }).length; $("#ck-n").textContent = k + " sur " + CHECK.length + " points vérifiés" + (k === CHECK.length ? " : vous êtes prêt." : "."); }
+    view.querySelectorAll(".check input").forEach(function (cb) { cb.onchange = function () { if (cb.checked) st[cb.dataset.i] = 1; else delete st[cb.dataset.i]; cb.parentNode.classList.toggle("on", cb.checked); save(); count(); }; });
+    $("#ck-reset").onclick = function () { Object.keys(st).forEach(function (k) { delete st[k]; }); save(); checkPage(id); };
+    count();
+  }
+
+  /* --- Mode chaire --- */
+  var chaire = { el: null, timer: null, start: 0, acc: 0, run: false, lock: null };
+  function keepOn(on) {
+    if (bridge && bridge.keepScreenOn) { try { bridge.keepScreenOn(on); } catch (e) {} }
+    else if (navigator.wakeLock) {
+      if (on) navigator.wakeLock.request("screen").then(function (l) { chaire.lock = l; }).catch(function () {});
+      else if (chaire.lock) { chaire.lock.release(); chaire.lock = null; }
+    }
+  }
+  function fmt(ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
+  function closeChaire() {
+    if (!chaire.el) return false;
+    clearInterval(chaire.timer); chaire.el.remove(); chaire.el = null; keepOn(false); document.body.classList.remove("in-chaire");
+    return true;
+  }
+  function chairePage(id) {
+    var n = S.carnet[id]; if (!n) return carnet();
+    closeChaire();
+    var r = parseRef(n.ref), size = S.chaireSize || 26, target = (parseInt(n.duree, 10) || 20) * 60000;
+    var h = '<div class="ch-bar"><button id="ch-x" aria-label="Fermer">' + ICON.x + '</button><button id="ch-t" class="ch-time">' + ICON.play + '<span id="ch-clock">0:00</span><small>/ ' + fmt(target) + '</small></button>' +
+      '<button id="ch-r" aria-label="Remettre à zéro">↺</button><button id="ch-m" aria-label="Plus petit">A−</button><button id="ch-p" aria-label="Plus grand">A+</button></div><div class="ch-body" id="ch-body">' +
+      '<h1>' + esc(n.titre || "Prédication") + '</h1><p class="ch-salut">« ' + esc(SALUT) + ' »</p>';
+    if (n.ref) h += '<h2>Lecture : ' + esc(r ? refLabel(r) : n.ref) + '</h2>' + (r ? '<div class="ch-verses">' + refVerses(r) + '</div>' : '');
+    if (n.message) h += '<div class="ch-msg">' + esc(n.message) + '</div>';
+    STEPS.forEach(function (s) { if (n[s[0]]) h += '<h2>' + esc(s[1]) + '</h2><p>' + esc(n[s[0]]).replace(/\n/g, "<br>") + '</p>'; });
+    h += '<p class="ch-end">Fin</p></div>';
+    var el = document.createElement("div"); el.className = "chaire"; el.innerHTML = h; document.body.appendChild(el); chaire.el = el;
+    document.body.classList.add("in-chaire");
+    var body = el.querySelector("#ch-body"); body.style.fontSize = size + "px";
+    chaire.acc = 0; chaire.run = false;
+    keepOn(true);
+    function tick() {
+      var ms = chaire.acc + (chaire.run ? Date.now() - chaire.start : 0);
+      el.querySelector("#ch-clock").textContent = fmt(ms);
+      el.querySelector("#ch-t").className = "ch-time" + (chaire.run ? " on" : "") + (ms > target ? " over" : ms > target - 120000 ? " near" : "");
+    }
+    chaire.timer = setInterval(tick, 500);
+    el.querySelector("#ch-t").onclick = function () {
+      if (chaire.run) { chaire.acc += Date.now() - chaire.start; chaire.run = false; } else { chaire.start = Date.now(); chaire.run = true; }
+      tick();
+    };
+    el.querySelector("#ch-r").onclick = function () { chaire.acc = 0; chaire.run = false; tick(); };
+    el.querySelector("#ch-x").onclick = function () { closeChaire(); history.back(); };
+    function setSize(d) { size = Math.max(18, Math.min(48, size + d)); S.chaireSize = size; save(); body.style.fontSize = size + "px"; }
+    el.querySelector("#ch-m").onclick = function () { setSize(-2); };
+    el.querySelector("#ch-p").onclick = function () { setSize(2); };
+    tick();
+  }
+
   /* ---------- Feuilles ---------- */
   function openSheet(html, onClose) {
     var sh = $("#sheet"), bd = $("#backdrop");
@@ -429,7 +657,11 @@
     $("#sheet").hidden = true; $("#backdrop").hidden = true;
     var cb = closeSheet.cb; closeSheet.cb = null; if (cb) cb();
   }
-  window.__bibleBack = function () { if (!$("#sheet").hidden) { closeSheet(); return true; } return false; };
+  window.__bibleBack = function () {
+    if (!$("#sheet").hidden) { closeSheet(); return true; }
+    if (closeChaire()) { history.back(); return true; }
+    return false;
+  };
 
   function verseSheet(b, c, v, el) {
     var k = b.id + "." + c + "." + v, t = verse(b, c, v), text = "« " + t + " »\n— " + ref(b, c, v) + " (Bible du Rabbinat)";
@@ -441,6 +673,7 @@
       '<button id="a-fav" class="' + (S.fav[k] ? "on" : "") + '">' + ICON.star + (S.fav[k] ? "Retirer" : "Favori") + '</button>' +
       '<button id="a-copy">' + ICON.copy + 'Copier</button><button id="a-share">' + ICON.share + 'Partager</button><button id="a-note">' + ICON.note + 'Note</button></div>';
     var on = sermonsOn(b.id, c, v);
+    h += liensHtml(b.id, c, v, 5);
     if (on.length) h += '<div class="opt">Le Prophète a prêché sur ce passage</div>' + on.map(function (s) {
       return '<a class="pr-mini" href="#/precher/p/' + s.id + '"><b>' + esc(sRef(s)) + '</b><span>' + esc(sMeta(s) || "Enseignement du Prophète") + '</span></a>'; }).join("");
     var sh = openSheet(h, function () { el.classList.remove("sel"); });
@@ -495,6 +728,7 @@
   /* ---------- Navigation ---------- */
   function route() {
     var p = (location.hash || "#/").slice(2).split("/");
+    if (!(p[0] === "precher" && p[1] === "chaire")) closeChaire();
     var tab = { "": "home", livres: "livres", livre: "livres", lire: "lire", recherche: "recherche", favoris: "favoris", precher: "precher" }[p[0]] || "home";
     document.querySelectorAll(".tabs a").forEach(function (a) { a.classList.toggle("on", a.dataset.tab === tab); });
     if (p[0] === "livres") books(p[1]);
@@ -502,7 +736,14 @@
     else if (p[0] === "lire") reader(p[1], p[2], p[3]);
     else if (p[0] === "recherche") search(p[1] ? decodeURIComponent(p[1]) : "");
     else if (p[0] === "favoris") favorites();
-    else if (p[0] === "precher") { if (p[1] === "p") sermonPage(p[2]); else if (p[1] === "methode") methode(); else precher(); }
+    else if (p[0] === "precher") {
+      if (p[1] === "p") sermonPage(p[2]); else if (p[1] === "methode") methode();
+      else if (p[1] === "carnet") { if (p[2]) carnetEdit(p[2]); else carnet(); }
+      else if (p[1] === "plans") plans(); else if (p[1] === "plan") planPage(p[2]);
+      else if (p[1] === "check") checkPage(p[2]);
+      else if (p[1] === "chaire") { carnetEdit(p[2]); chairePage(p[2]); }
+      else precher();
+    }
     else home();
   }
   window.addEventListener("hashchange", function () { closeSheet(); route(); if (!/^#\/lire\/.+\/.+\/\d+/.test(location.hash)) window.scrollTo(0, 0); });

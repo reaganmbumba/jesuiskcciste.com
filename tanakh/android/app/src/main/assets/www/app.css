@@ -210,3 +210,51 @@ textarea.note-input { width: 100%; min-height: 90px; border-radius: 14px; border
 .pr-mini b { display: block; font-size: 14px; }
 .pr-mini span { font-size: 12px; color: var(--muted); }
 .tabs a span { font-size: 10.5px; }
+
+/* ---------- Outils du prédicateur ---------- */
+.tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 14px; }
+.tools a { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.tools a b { font: 600 16px "Fraunces", serif; color: var(--accent); }
+[data-theme="sombre"] .tools a b { color: var(--gold); }
+.tools a span { font-size: 12.5px; color: var(--muted); }
+.hist { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; margin: 0 0 14px; }
+.hist summary { font-weight: 700; color: var(--gold); cursor: pointer; }
+.hist p { margin: 8px 0 0; font-size: 14.5px; line-height: 1.5; }
+.hist p b { color: var(--accent); }
+[data-theme="sombre"] .hist p b { color: var(--gold); }
+.c-form { display: flex; flex-direction: column; gap: 12px; }
+.c-field { display: flex; flex-direction: column; gap: 5px; }
+.c-field > b { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); }
+.c-field > span { font-size: 12.5px; color: var(--muted); }
+.c-field input, .c-field select, .c-field textarea {
+  width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.c-field textarea { min-height: 84px; resize: vertical; line-height: 1.45; }
+.c-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.c-step { display: flex; gap: 10px; align-items: flex-start; }
+.c-step > i { font-style: normal; width: 26px; height: 26px; border-radius: 99px; background: var(--gold); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: none; margin-top: 2px; }
+.c-step > div { flex: 1; min-width: 0; }
+.c-fixed { background: var(--gold-soft); border-radius: 14px; padding: 10px 12px; font-style: italic; }
+.c-actions { flex-wrap: wrap; margin-top: 6px; }
+.pr-verses.small { font-size: 14px; max-height: 220px; overflow: auto; }
+.pr-p { margin: 6px 0; line-height: 1.55; }
+.checks { display: flex; flex-direction: column; gap: 8px; }
+.check { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; text-align: left; width: 100%; font: inherit; color: var(--ink); }
+.check .box { width: 24px; height: 24px; border-radius: 8px; border: 2px solid var(--gold); flex: none; display: grid; place-items: center; font-weight: 800; color: #fff; }
+.check.on .box { background: var(--gold); }
+.check.on .box::after { content: "✓"; }
+.check.on { opacity: .75; }
+.check small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+body.in-chaire .tabs, body.in-chaire .top { display: none; }
+.chaire { position: fixed; inset: 0; z-index: 60; background: #0b1222; color: #f4eedf; display: flex; flex-direction: column; }
+.ch-bar { display: flex; align-items: center; gap: 6px; padding: 10px 10px calc(10px); background: #131c31; border-bottom: 1px solid rgba(255,255,255,.08); }
+.ch-bar button { background: rgba(255,255,255,.08); color: #f4eedf; border: 0; border-radius: 12px; padding: 9px 12px; font: 700 15px system-ui, sans-serif; }
+.ch-time { flex: 1; text-align: center; font: 700 26px ui-monospace, monospace; letter-spacing: .04em; }
+.ch-time.on { color: #9fe0a8; } .ch-time.near { color: #ffd166; } .ch-time.over { color: #ff7b72; }
+.ch-body { flex: 1; overflow: auto; padding: 20px 18px 60px; line-height: 1.5; font-size: var(--ch-size, 24px); }
+.ch-body h1 { font: 600 1.25em "Fraunces", serif; color: #e3b45a; margin: 0 0 .5em; }
+.ch-body h2 { font-size: .8em; text-transform: uppercase; letter-spacing: .08em; color: #e3b45a; margin: 1.3em 0 .3em; }
+.ch-salut, .ch-end { color: #e3b45a; font-style: italic; }
+.ch-verses { background: rgba(255,255,255,.05); border-radius: 16px; padding: .6em .8em; }
+.ch-verses sup { color: #e3b45a; font-size: .6em; margin-right: .2em; }
+.ch-msg { font-weight: 800; font-size: 1.1em; border-left: 5px solid #e3b45a; padding-left: .6em; margin: 1em 0; }

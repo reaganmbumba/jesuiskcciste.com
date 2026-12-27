@@ -20,6 +20,12 @@ export default function GamesPage() {
       text: tx('Portez le message de paroisse en paroisse : marchez, sautez, ramassez les 3 parchemins et évitez les trous, les pierres et les nuages de fausses paroles.', 'Carry the message from parish to parish: walk, jump, pick up the 3 scrolls and avoid the holes, the stones and the clouds of false words.', 'Leve a mensagem de paróquia em paróquia: ande, salte, apanhe os 3 pergaminhos e evite os buracos, as pedras e as nuvens de palavras falsas.'),
     },
     {
+      to: '/jeux/concours-paroisses',
+      image: '/images/jeux/duel-paroisses-partage.jpg',
+      title: tx('Le concours des paroisses', 'The parish contest', 'O concurso das paróquias'),
+      text: tx('Inscription 20 $ par paroisse. Les 3 premières paroisses du duel se partagent la cagnotte : calculez les prix.', 'Registration $20 per parish. The top 3 parishes of the duel share the pot: work out the prizes.', 'Inscrição de 20 $ por paróquia. As 3 primeiras paróquias do duelo partilham o prémio: calcule os prémios.'),
+    },
+    {
       to: '/jeux/duel-paroisses',
       image: '/images/jeux/duel-paroisses-partage.jpg',
       title: tx('Le duel des paroisses', 'The parish duel', 'O duelo das paróquias'),

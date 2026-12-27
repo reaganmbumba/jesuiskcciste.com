@@ -72,6 +72,7 @@ const ThreeSignsGamePage = lazy(() => import('@/pages/community/ThreeSignsGamePa
 const ThreeBallsGamePage = lazy(() => import('@/pages/community/ThreeBallsGamePage'));
 const FireworksGamePage = lazy(() => import('@/pages/community/FireworksGamePage'));
 const ParishDuelGamePage = lazy(() => import('@/pages/community/ParishDuelGamePage'));
+const ParishContestPage = lazy(() => import('@/pages/community/ParishContestPage'));
 const UniciteGamePage = lazy(() => import('@/pages/community/UniciteGamePage'));
 const MessengerGamePage = lazy(() => import('@/pages/community/MessengerGamePage'));
 const FaceAFaceGamePage = lazy(() => import('@/pages/community/FaceAFaceGamePage'));
@@ -257,6 +258,7 @@ export function AppRoutes() {
         <Route path="jeux/trois-balles" element={<ThreeBallsGamePage />} />
         <Route path="jeux/feux-unicite" element={<FireworksGamePage />} />
         <Route path="jeux/duel-paroisses" element={<ParishDuelGamePage />} />
+        <Route path="jeux/concours-paroisses" element={<ParishContestPage />} />
         <Route path="jeux/un-seul-dieu" element={<UniciteGamePage />} />
         <Route path="jeux/aventure-messager" element={<MessengerGamePage />} />
         <Route path="jeux/face-a-face" element={<FaceAFaceGamePage />} />

@@ -17,6 +17,7 @@ import { useI18n } from '@/i18n';
 
 // Découpage du code par page (chargement différé).
 const RadioAppPage = lazy(() => import('@/pages/public/RadioAppPage'));
+const VersesByThemePage = lazy(() => import('@/pages/public/VersesByThemePage'));
 const StudioAppPage = lazy(() => import('@/pages/public/StudioAppPage'));
 const PlateauPage = lazy(() => import('@/pages/public/PlateauPage'));
 const InviteDirectPage = lazy(() => import('@/pages/public/InviteDirectPage'));
@@ -211,6 +212,8 @@ export function AppRoutes() {
       <Route path="radio/plateau" element={<Suspense fallback={<PageLoader />}><PlateauPage /></Suspense>} />
       {/* Invité à distance de la régie Studio (lien envoyé par la régie Windows) */}
       <Route path="invite-direct" element={<Suspense fallback={<PageLoader />}><InviteDirectPage /></Suspense>} />
+      {/* Versets bibliques par thème et par circonstance, plein écran (aide aux prédicateurs) */}
+      <Route path="versets" element={<Suspense fallback={<PageLoader />}><VersesByThemePage /></Suspense>} />
       <Route element={<PublicLayout />}>
         <Route index element={<HomePage />} />
         <Route path="a-propos" element={<AboutPage />} />

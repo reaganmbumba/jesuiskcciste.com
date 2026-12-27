@@ -704,8 +704,8 @@ export function authorIsTraditional(ref: string): boolean {
   return TRADITIONAL.has(parseRef(ref).book);
 }
 
-/** Auteurs dont on ne connaît pas le nom avec certitude. */
-export const UNKNOWN_AUTHORS = new Set<AuthorId>(['job', 'mardochee', 'anonyme']);
+/** Auteurs pour qui la question « Qui était … ? » se lit mal (nom inconnu ou long) : on écrit « À propos de l'auteur ». */
+export const UNKNOWN_AUTHORS = new Set<AuthorId>(['job', 'mardochee', 'anonyme', 'lemouel']);
 
 /** Toutes les références utilisées (pour le script qui copie le texte des versets). */
 export function allRefs(): string[] {

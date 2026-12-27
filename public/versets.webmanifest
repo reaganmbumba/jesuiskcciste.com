@@ -1,0 +1,44 @@
+{
+  "id": "/versets",
+  "name": "Versets par thème — JE SUIS KCCiste",
+  "short_name": "Versets KCC",
+  "description": "Trouver vite un verset de la Torah par thème ou par circonstance, avec son bref historique et son auteur.",
+  "start_url": "/versets?source=raccourci",
+  "scope": "/versets",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101B33",
+  "theme_color": "#101B33",
+  "lang": "fr",
+  "dir": "ltr",
+  "categories": [
+    "education",
+    "books"
+  ],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

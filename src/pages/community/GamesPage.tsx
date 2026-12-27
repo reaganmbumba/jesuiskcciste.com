@@ -8,6 +8,12 @@ export default function GamesPage() {
   const { tx } = useI18n();
   const games = [
     {
+      to: '/jeux/photo-cachee',
+      image: '/images/jeux/photo-cachee-partage.jpg',
+      title: tx('La photo cachée', 'The hidden photo', 'A fotografia escondida'),
+      text: tx('La photo du Prophète DIZOLELE-MPUNGU WAFIDUSWA Isaac est couverte de 20 cases dorées : chaque bonne réponse sur sa vie et le KCCisme ouvre une case, jusqu’à la photo entière.', 'The photo of the Prophet DIZOLELE-MPUNGU WAFIDUSWA Isaac is covered with 20 golden tiles: each right answer about his life and KCCism opens a tile, until the whole photo appears.', 'A fotografia do Profeta DIZOLELE-MPUNGU WAFIDUSWA Isaac está coberta por 20 casas douradas: cada resposta certa sobre a sua vida e o KCCismo abre uma casa, até à fotografia inteira.'),
+    },
+    {
       to: '/jeux/face-a-face',
       image: '/images/jeux/face-a-face-partage.jpg',
       title: tx('Face-à-face en direct', 'Live head-to-head', 'Frente a frente ao vivo'),

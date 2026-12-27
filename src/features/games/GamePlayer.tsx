@@ -110,6 +110,8 @@ export function Leaderboard({ game, refreshKey, player, limit = 5, expandable = 
                 <span className="block text-[11px] text-ink/55">
                   {r.hits != null && game === 'duel-paroisses'
                     ? tx(`${r.hits} justes`, `${r.hits} right`, `${r.hits} certas`)
+                    : game === 'photo-cachee'
+                    ? tx(`série ×${r.bestCombo ?? 0}`, `streak ×${r.bestCombo ?? 0}`, `série ×${r.bestCombo ?? 0}`)
                     : r.hits != null
                     ? tx(`${r.hits} feux · ×${r.bestCombo ?? 0}`, `${r.hits} fireworks · ×${r.bestCombo ?? 0}`, `${r.hits} fogos · ×${r.bestCombo ?? 0}`)
                     : <>{tx('niv.', 'lvl', 'nív.')} {r.level}</>}

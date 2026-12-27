@@ -20,6 +20,12 @@ export function setupInstall() {
   }
 }
 
+/**
+ * Oublie la proposition d'installation déjà reçue : à appeler quand une page change de manifeste
+ * (ex. /versets), pour que le bouton installe bien la bonne application.
+ */
+export function resetInstallPrompt() { deferred = null; notify(); }
+
 export type Platform = 'ios' | 'android' | 'desktop';
 
 export function detectPlatform(ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''): Platform {

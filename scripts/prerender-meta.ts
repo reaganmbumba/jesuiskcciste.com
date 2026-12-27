@@ -88,9 +88,9 @@ const base = readFileSync(join(DIST, 'index.html'), 'utf8');
 /** Pages publiques écrites ci-dessous : elles forment le plan du site (sitemap.xml) lu par Google. */
 const sitemapPaths: string[] = ['/'];
 
-interface Meta { title: string; description: string; image?: string | null; audio?: string | null; video?: string | null }
+interface Meta { title: string; description: string; image?: string | null; audio?: string | null; video?: string | null; manifest?: string }
 
-function render(path: string, { title, description, image, audio, video }: Meta) {
+function render(path: string, { title, description, image, audio, video, manifest }: Meta) {
   const url = SITE + path;
   const desc = description.replace(/\s+/g, ' ').trim().slice(0, 300);
   let html = base
@@ -122,6 +122,8 @@ function render(path: string, { title, description, image, audio, video }: Meta)
     const src = new URL(video, SITE).toString();
     html = html.replace('</head>', `    <meta property="og:video" content="${esc(src)}" />\n    <meta property="og:video:secure_url" content="${esc(src)}" />\n    <meta property="og:video:type" content="video/mp4" />\n    <meta property="og:video:width" content="1280" />\n    <meta property="og:video:height" content="854" />\n  </head>`);
   }
+  // Page qui s'installe comme sa propre petite application (raccourci sur l'écran d'accueil).
+  if (manifest) html = html.replace(/(<link rel="manifest" href=")[^"]*(")/, `$1${manifest}$2`);
   sitemapPaths.push(path);
   const file = join(DIST, `${path.slice(1)}.html`);
   mkdirSync(dirname(file), { recursive: true });
@@ -152,7 +154,7 @@ render('/livre-kccisme', { title: 'Le KCCisme : le livre de la doctrine', descri
 render('/statuts-eglise', { title: 'Les Statuts de l’Église Bon Nouveau Message (KCC)', description: 'Les Statuts de l’E.B.N.M. modifiés le 9 mars 2024 (22 pages), à lire en ligne avec le même code d’accès que le livre « Le KCCisme ».', image: '/images/livres/statuts-annonce.jpg' });
 render('/reglement-interieur', { title: 'Le Règlement intérieur de l’Église Bon Nouveau Message (KCC)', description: 'Le Règlement intérieur de l’E.B.N.M. adopté le 9 mars 2024 (41 pages), à lire en ligne avec le même code d’accès que le livre « Le KCCisme ».', image: '/images/actualites/reglement-interieur-ebnm-2024.jpg' });
 count += 1;
-render('/versets', { title: '📖 Versets bibliques par thème et par circonstance', description: 'Pour les Apôtres, Prédicateurs, Disciples et Diaconesses : des versets de la Torah classés par thème et selon les circonstances de nos événements (sabbat, Alliance, mariage, deuil…), avec un bref historique et l’auteur de chaque passage.' });
+render('/versets', { title: '📖 Versets bibliques par thème et par circonstance', description: 'Pour les Apôtres, Prédicateurs, Disciples et Diaconesses : des versets de la Torah classés par thème et selon les circonstances de nos événements (sabbat, Alliance, mariage, deuil…), avec un bref historique et l’auteur de chaque passage.', manifest: '/versets.webmanifest' });
 render('/assistant', { title: '💬 Assistant KCC : posez votre question sur la foi', description: 'Posez une question sur la foi KCCiste : l’Assistant répond uniquement avec les textes officiels de l’Église Bon Nouveau Message (KCC), et cite toujours la source.' });
 render('/paroles-du-prophete', { title: 'Paroles du Prophète', description: '20 paroles tirées du livre « Mon Appel » du Prophète DIZOLELE-MPUNGU WAFIDUSWA Isaac, avec l’explication de chacune et l’image à partager sur WhatsApp.', image: '/images/paroles-prophete/yt-01.jpg' });
 render('/jeux/face-a-face', { title: '⚡ Face-à-face en direct', description: 'Défiez un frère ou une sœur en direct : chacun sur son téléphone, les mêmes 10 questions au même moment sur la Bible et la foi KCC. Un code à 4 chiffres suffit. Le plus rapide gagne !', image: '/images/jeux/face-a-face-partage.jpg' });

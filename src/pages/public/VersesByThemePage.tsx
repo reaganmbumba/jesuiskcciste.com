@@ -10,6 +10,7 @@ import {
   type PreachingType, type Tri, type VerseTheme,
 } from '@/content/versets-themes';
 import { BOOKS, LIVRES, SITE, VERSES, norm, refLabel, verseText } from '@/features/versets/data';
+import { AddShortcutButton } from '@/features/versets/AddShortcut';
 import { VersesGame } from '@/features/versets/VersesGame';
 
 type Hit = { ref: string; theme: VerseTheme };
@@ -335,6 +336,7 @@ function Welcome({ total, onPick }: { total: number; onPick: (id: string) => voi
           `Para Apóstolos, Pregadores, Discípulos e Diaconisas: ${total} passagens classificadas por tema e por circunstância. Para cada uma: o texto, um breve contexto (quem fala, a quem, em que situação), o autor e quem ele era.`,
         )}
       </p>
+      <AddShortcutButton className="mt-4 border-night/15 bg-night text-white hover:bg-night/90" />
 
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         <div className="rounded-3xl bg-white p-5 shadow-soft">

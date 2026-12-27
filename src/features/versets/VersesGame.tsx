@@ -12,6 +12,7 @@ import {
   AUTHORS, NOTES, OBJECTIVES, PREACHING_TYPES, THEMES, UNKNOWN_AUTHORS, authorIsTraditional, authorOf, parseRef, type VerseTheme,
 } from '@/content/versets-themes';
 import { BOOKS, LIVRES, SITE, VERSES, refLabel, verseText } from './data';
+import { AddShortcutButton } from './AddShortcut';
 
 /** Une icône simple par thème (aucun symbole religieux, règle du site). */
 const ICONS: Record<string, LucideIcon> = {
@@ -218,6 +219,7 @@ export function VersesGame({ onList }: { onList: () => void }) {
             <button type="button" onClick={onList} className="vg-rise mt-6 inline-flex items-center gap-1.5 text-sm text-white/60 underline-offset-4 hover:text-white hover:underline" style={{ animationDelay: '.7s' }}>
               <List className="h-4 w-4" aria-hidden />{tx('Voir la liste complète et chercher', 'See the full list and search', 'Ver a lista completa e procurar')}
             </button>
+            <div className="vg-rise mt-5" style={{ animationDelay: '.8s' }}><AddShortcutButton /></div>
             {locale !== 'fr' && <p className="mt-6 max-w-md text-xs text-white/45">{tx('', 'The verses and their background are in French (Rabbinate Bible).', 'Os versículos e o seu contexto estão em francês (Bíblia do Rabinato).')}</p>}
           </div>
         </div>

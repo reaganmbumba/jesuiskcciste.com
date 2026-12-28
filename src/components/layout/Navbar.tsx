@@ -57,7 +57,7 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
         <OfflineNotice />
         <InstallBanner />
         <a href="#contenu" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-gold focus:px-3 focus:py-2 focus:text-night">{tx('Aller au contenu', 'Skip to content', 'Ir para o conteúdo')}</a>
-        <div className="container-page flex h-[72px] items-center justify-between gap-4">
+        <div className="container-page flex h-[72px] items-center justify-between gap-2 sm:gap-4">
           <Logo light={!solid} />
 
           <nav className={cn('hidden items-center gap-0.5 rounded-full p-1 transition xl:flex', solid ? 'border border-night/[0.06] bg-white/60' : 'border border-white/10 bg-white/[0.04] backdrop-blur-md')} aria-label={tx('Navigation principale', 'Main navigation', 'Navegação principal')}>
@@ -86,7 +86,7 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
             )}
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <LanguageSwitch light={!solid} className="hidden md:inline-flex" />
             <button onClick={() => setSearchOpen(true)} className={cn('grid h-10 w-10 place-items-center rounded-full transition', solid ? 'text-night hover:bg-night/5' : 'text-white hover:bg-white/10')} aria-label={t('nav.search')} title={`${t('nav.search')} (Ctrl+K)`}>
               <Search className="h-5 w-5" />

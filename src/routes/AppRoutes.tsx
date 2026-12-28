@@ -76,6 +76,7 @@ const FireworksGamePage = lazy(() => import('@/pages/community/FireworksGamePage
 const HiddenPhotoGamePage = lazy(() => import('@/pages/community/HiddenPhotoGamePage'));
 const ParishDuelGamePage = lazy(() => import('@/pages/community/ParishDuelGamePage'));
 const UniciteGamePage = lazy(() => import('@/pages/community/UniciteGamePage'));
+const KccCardsGamePage = lazy(() => import('@/pages/community/KccCardsGamePage'));
 const MessengerGamePage = lazy(() => import('@/pages/community/MessengerGamePage'));
 const FaceAFaceGamePage = lazy(() => import('@/pages/community/FaceAFaceGamePage'));
 const GamesPage = lazy(() => import('@/pages/community/GamesPage'));
@@ -264,6 +265,7 @@ export function AppRoutes() {
         <Route path="jeux/photo-cachee" element={<HiddenPhotoGamePage />} />
         <Route path="jeux/duel-paroisses" element={<ParishDuelGamePage />} />
         <Route path="jeux/un-seul-dieu" element={<UniciteGamePage />} />
+        <Route path="jeux/cartes-kcc" element={<KccCardsGamePage />} />
         <Route path="jeux/aventure-messager" element={<MessengerGamePage />} />
         <Route path="jeux/face-a-face" element={<FaceAFaceGamePage />} />
         <Route path="jeux" element={<GamesPage />} />

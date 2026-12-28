@@ -8,8 +8,22 @@ TEXTS = {
     'pt': ('pt-PT-RaquelNeural', "Mamã, feliz aniversário! Sou eu, a Esther. Que o Eterno te abençoe e te guarde, cada dia do teu novo ano. Obrigada pelas tuas orações e por tudo o que fazes por nós. Amo-te muito, Mamã. Paz para ti!"),
 }
 
+FALLBACK = {'fr': 'fr-FR-DeniseNeural', 'en': 'en-US-JennyNeural', 'pt': 'pt-BR-FranciscaNeural'}
+
+
 async def main():
     for lang, (voice, text) in TEXTS.items():
-        await edge_tts.Communicate(text, voice, rate='-6%').save(f'../../public/audio/coffret-exemple-{lang}.mp3')
+        out = f'../../public/audio/coffret-exemple-{lang}.mp3'
+        for attempt in range(6):
+            v = voice if attempt < 3 else FALLBACK[lang]
+            try:
+                await edge_tts.Communicate(text, v, rate='-6%').save(out)
+                print(lang, v, 'ok')
+                break
+            except Exception as e:  # coupure du service : on réessaie
+                print(lang, v, 'échec', e)
+                await asyncio.sleep(5 * (attempt + 1))
+        else:
+            raise SystemExit(f'vocal {lang} impossible')
 
 asyncio.run(main())

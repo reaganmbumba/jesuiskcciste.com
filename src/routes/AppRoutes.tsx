@@ -22,6 +22,7 @@ const StudioAppPage = lazy(() => import('@/pages/public/StudioAppPage'));
 const PlateauPage = lazy(() => import('@/pages/public/PlateauPage'));
 const InviteDirectPage = lazy(() => import('@/pages/public/InviteDirectPage'));
 const HomePage = lazy(() => import('@/pages/public/HomePage'));
+const NewYearPage = lazy(() => import('@/pages/public/NewYearPage'));
 const AboutPage = lazy(() => import('@/pages/public/AboutPage'));
 const TeachingsPage = lazy(() => import('@/pages/public/TeachingsPage'));
 const AssistantPage = lazy(() => import('@/pages/public/AssistantPage'));
@@ -266,6 +267,7 @@ export function AppRoutes() {
         <Route path="jeux/aventure-messager" element={<MessengerGamePage />} />
         <Route path="jeux/face-a-face" element={<FaceAFaceGamePage />} />
         <Route path="jeux" element={<GamesPage />} />
+        <Route path="bonne-annee" element={<NewYearPage />} />
         <Route path="actualites" element={<NewsPage />} />
         <Route path="actualites/:id" element={<NewsDetailPage />} />
         <Route path="agenda" element={<AgendaPage />} />

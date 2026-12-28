@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Check, Copy, Maximize2, PenLine, Share2, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { Check, Copy, Gift, Maximize2, PenLine, RotateCcw, Share2, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { ViewCount } from '@/features/views/ViewCount';
+import { playSound } from '@/features/games/sounds';
 import { PUBLIC_SITE_URL, WHATSAPP_GROUP_URL } from '@/config/site';
 import { useI18n, type Locale } from '@/i18n';
 
 /**
- * Carte de vœux animée « Bonne année 2027 » : compte à rebours jusqu’à minuit
- * (heure de Kinshasa), feux d’artifice, et carte personnalisée à partager
- * sur WhatsApp (?de=Nom&pour=Nom).
+ * Carte de vœux « Bonne année 2027 » en surprise :
+ * 1. un cadeau en 3D tourne (on le fait pivoter du doigt ou en penchant le téléphone) ;
+ * 2. il fait le têtu deux fois (petites blagues) puis s’ouvre en feu d’artifice ;
+ * 3. « 2027 » en relief suit le doigt ou le téléphone, avec le compte à rebours
+ *    jusqu’à minuit (heure de Kinshasa) et la carte à envoyer sur WhatsApp (?de=Nom&pour=Nom).
  */
 
 const PATH = '/bonne-annee';
@@ -17,14 +20,42 @@ const YEAR = 2027;
 // Minuit le 1er janvier 2027 à Kinshasa (UTC+1).
 const MIDNIGHT = Date.parse('2027-01-01T00:00:00+01:00');
 const SHARE_IMAGE = '/images/bonne-annee-2027-partage.jpg';
-const COLORS = ['#F3E3BB', '#E5C680', '#C49643', '#7C9BD1', '#FFFFFF', '#A9C1EA', '#F2B8A0'];
+const COLORS = ['#F3E3BB', '#E5C680', '#C49643', '#7C9BD1', '#FFFFFF', '#A9C1EA', '#F2B8A0', '#9FE0C0'];
 const MAX_NAME = 40;
+const TAPS_TO_OPEN = 3;
+const DEPTH_LAYERS = 14;
 
-interface Rocket { x: number; y: number; vy: number; tx: number; ty: number; color: string }
-interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
+type Phase = 'gift' | 'opening' | 'open';
+type Tri = readonly [string, string, string];
+
+interface Rocket { x: number; y: number; vy: number; ty: number; color: string }
+interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number; rect: boolean; spin: number }
 interface Star { x: number; y: number; r: number; t: number }
 
+/** Petites notices humoristiques collées sur le cadeau (une au hasard). */
+const GIFT_NOTES: Tri[] = [
+  ['Contenu : 365 jours tout neufs, jamais utilisés. Mode d’emploi : avec l’Éternel.', 'Contents: 365 brand-new days, never used. Instructions: with the Eternal.', 'Conteúdo: 365 dias novinhos, nunca usados. Modo de usar: com o Eterno.'],
+  ['Attention : ce cadeau ne contient pas de billets. Désolé pour ceux qui attendaient la « bonane » en argent.', 'Warning: this gift contains no banknotes. Sorry to those expecting their New Year money.', 'Atenção: este presente não traz notas. Desculpa a quem esperava o dinheirinho do Ano Novo.'],
+  ['Les embouteillages de Kinshasa ne sont pas inclus dans ce cadeau.', 'Kinshasa traffic jams are not included in this gift.', 'Os engarrafamentos de Kinshasa não estão incluídos neste presente.'],
+  ['Garantie : 12 mois. Les résolutions abandonnées en février ne sont pas remboursées.', 'Warranty: 12 months. Resolutions dropped in February are not refunded.', 'Garantia: 12 meses. Resoluções abandonadas em fevereiro não são reembolsadas.'],
+  ['Fragile ! Contient de la joie, de la paix et un peu de patience pour la famille.', 'Fragile! Contains joy, peace and a little patience for the family.', 'Frágil! Contém alegria, paz e um pouco de paciência para a família.'],
+];
+
+/** Ce que dit le cadeau quand il refuse de s’ouvrir. */
+const STUBBORN: Tri[] = [
+  ['Hé ! Doucement, c’est fragile…', 'Hey! Gently, it’s fragile…', 'Ei! Devagar, é frágil…'],
+  ['Encore une fois… avec la foi !', 'One more time… with faith!', 'Mais uma vez… com fé!'],
+];
+
+/** Petite blague révélée avec la carte. */
+const AFTER_JOKES: Tri[] = [
+  ['Le cadeau contient 365 jours. Les bonnes résolutions, c’est vous qui les fournissez.', 'The gift holds 365 days. The good resolutions are up to you.', 'O presente traz 365 dias. As boas resoluções ficam por sua conta.'],
+  ['Le régime commence lundi. Quel lundi ? Ça, le cadeau ne le dit pas.', 'The diet starts on Monday. Which Monday? The gift won’t say.', 'A dieta começa na segunda. Qual segunda? O presente não diz.'],
+  ['Si vous lisez ceci en 2027, vous êtes à l’heure. Sinon, la carte vous attend quand même.', 'If you read this in 2027, you’re on time. If not, the card still waits for you.', 'Se lê isto em 2027, chegou a tempo. Se não, o cartão espera por si na mesma.'],
+];
+
 const clean = (v: string | null) => (v ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
+const pickOne = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
 export function buildGreetingUrl(from: string, to: string, locale: Locale): string {
   const q = new URLSearchParams();
@@ -37,14 +68,14 @@ export function buildGreetingUrl(from: string, to: string, locale: Locale): stri
 export function buildShareMessage(from: string, to: string, locale: Locale): string {
   const url = buildGreetingUrl(from, to, locale);
   const t = { fr: 0, en: 1, pt: 2 }[locale];
-  const hello = to ? [`${to}, `, `${to}, `, `${to}, `][t] : '';
+  const hello = to ? `${to}, ` : '';
   const lines = [
-    [`${hello}${to ? 'j’ai' : 'J’ai'} une carte de vœux pour toi : Bonne et heureuse année ${YEAR} !`, `${hello}I have a greeting card for you: Happy New Year ${YEAR}!`, `${hello}${to ? 't' : 'T'}enho um cartão de votos para ti: Feliz Ano Novo ${YEAR}!`][t],
-    ['Ouvre-la ici :', 'Open it here:', 'Abre-o aqui:'][t],
+    [`${hello}${to ? 'j’ai' : 'J’ai'} un cadeau surprise pour toi pour la nouvelle année ${YEAR} !`, `${hello}I have a surprise gift for you for the New Year ${YEAR}!`, `${hello}${to ? 't' : 'T'}enho um presente surpresa para ti para o Ano Novo ${YEAR}!`][t],
+    ['Ouvre-le ici (attention, il est un peu têtu) :', 'Open it here (careful, it’s a bit stubborn):', 'Abre-o aqui (cuidado, é um pouco teimoso):'][t],
     url,
     '',
     from ? [`De la part de ${from}`, `From ${from}`, `Da parte de ${from}`][t] : '',
-    ['Je suis KCCiste · https://jesuiskcciste.com', 'Je suis KCCiste · https://jesuiskcciste.com', 'Je suis KCCiste · https://jesuiskcciste.com'][t],
+    'Je suis KCCiste · https://jesuiskcciste.com',
     [`Rejoignez le groupe WhatsApp : ${WHATSAPP_GROUP_URL}`, `Join the WhatsApp group: ${WHATSAPP_GROUP_URL}`, `Junte-se ao grupo WhatsApp: ${WHATSAPP_GROUP_URL}`][t],
   ];
   return lines.filter((l, i) => l || i === 3).join('\n');
@@ -59,8 +90,32 @@ function useNow(): number {
   return now;
 }
 
+const CSS = `
+.ny-scene{perspective:900px;perspective-origin:50% 40%}
+.ny-3d{transform-style:preserve-3d}
+.ny-face{position:absolute;left:0;top:0;width:var(--s);height:var(--s);backface-visibility:visible;border-radius:6px;
+  background:linear-gradient(90deg,transparent 42%,#F3E3BB 42%,#D6AE5C 50%,#F3E3BB 58%,transparent 58%),linear-gradient(135deg,#1C3157,#0E1830 70%);
+  box-shadow:inset 0 0 0 2px rgba(229,198,128,.55),inset 0 0 30px rgba(0,0,0,.35);transition:transform 1s cubic-bezier(.3,1.4,.5,1),opacity 1s}
+.ny-face.ny-top{background:linear-gradient(90deg,transparent 42%,#F3E3BB 42%,#D6AE5C 50%,#F3E3BB 58%,transparent 58%),linear-gradient(0deg,transparent 42%,#F3E3BB 42%,#D6AE5C 50%,#F3E3BB 58%,transparent 58%),linear-gradient(135deg,#2A4573,#13223F)}
+.ny-dots{background-image:radial-gradient(rgba(229,198,128,.35) 1.5px,transparent 1.6px);background-size:18px 18px}
+.ny-lid{transition:transform 1.1s cubic-bezier(.2,.9,.3,1),opacity 1.1s}
+.ny-loop{position:absolute;width:calc(var(--s)*.34);height:calc(var(--s)*.26);border:calc(var(--s)*.06) solid #E5C680;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;box-shadow:0 0 12px rgba(229,198,128,.6)}
+@keyframes ny-shake{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-10px) rotate(-6deg)}40%{transform:translateX(9px) rotate(5deg)}60%{transform:translateX(-7px) rotate(-4deg)}80%{transform:translateX(5px) rotate(2deg)}}
+.ny-shake{animation:ny-shake .55s ease-in-out}
+@keyframes ny-hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.ny-hop{animation:ny-hop 1.6s ease-in-out infinite}
+@keyframes ny-pop{0%{transform:scale(.2) translateY(60px);opacity:0}60%{transform:scale(1.12) translateY(-8px);opacity:1}100%{transform:none;opacity:1}}
+.ny-pop{animation:ny-pop .9s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes ny-bubble{0%{transform:translate(-50%,10px) scale(.6);opacity:0}15%{transform:translate(-50%,0) scale(1);opacity:1}85%{opacity:1}100%{opacity:0}}
+.ny-bubble{animation:ny-bubble 1.8s ease-out both}
+@keyframes ny-rise{0%{transform:translateY(40px) rotateX(30deg);opacity:0}100%{transform:none;opacity:1}}
+.ny-rise{animation:ny-rise .8s .35s cubic-bezier(.2,1,.4,1) both}
+@media (prefers-reduced-motion: reduce){.ny-hop,.ny-shake{animation:none}}
+`;
+
 export default function NewYearPage() {
   const { tx, locale } = useI18n();
+  const T = useCallback((t: Tri) => tx(t[0], t[1], t[2]), [tx]);
   const [params] = useSearchParams();
   const from = clean(params.get('de'));
   const to = clean(params.get('pour'));
@@ -68,10 +123,25 @@ export default function NewYearPage() {
   const left = MIDNIGHT - now;
   const arrived = left <= 0;
 
+  const [phase, setPhase] = useState<Phase>('gift');
+  const [taps, setTaps] = useState(0);
+  const [shakeKey, setShakeKey] = useState(0);
+  const [bubble, setBubble] = useState<{ id: number; text: Tri } | null>(null);
+  const [note] = useState(() => pickOne(GIFT_NOTES));
+  const [afterJoke, setAfterJoke] = useState(() => pickOne(AFTER_JOKES));
+
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const sky = useRef({ rockets: [] as Rocket[], particles: [] as Particle[], stars: [] as Star[], w: 360, h: 640, lastAuto: 0, intense: false });
+  const boxRef = useRef<HTMLDivElement>(null);
+  const yearRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const sky = useRef({ rockets: [] as Rocket[], particles: [] as Particle[], stars: [] as Star[], w: 360, h: 640, lastAuto: 0, intense: false, quiet: true });
   sky.current.intense = arrived || left < 60_000;
+  sky.current.quiet = phase === 'gift';
+  const burstRef = useRef<(x: number, y: number, big?: boolean) => void>(() => undefined);
+
+  // Orientation : glisser du doigt (cadeau) + inclinaison du téléphone (cadeau, 2027, carte).
+  const view = useRef({ rx: -20, ry: 30, vy: 0.35, dragging: false, lastX: 0, lastY: 0, tiltX: 0, tiltY: 0, gyro: false });
 
   const [editing, setEditing] = useState(false);
   const [formFrom, setFormFrom] = useState(from);
@@ -81,16 +151,16 @@ export default function NewYearPage() {
 
   const title = tx(`Bonne année ${YEAR}`, `Happy New Year ${YEAR}`, `Feliz Ano Novo ${YEAR}`);
   usePageMeta({
-    title: from ? tx(`${from} vous souhaite une bonne année ${YEAR}`, `${from} wishes you a happy new year ${YEAR}`, `${from} deseja-lhe um feliz ano novo ${YEAR}`) : `🎆 ${title}`,
+    title: from ? tx(`${from} vous a envoyé un cadeau surprise`, `${from} sent you a surprise gift`, `${from} enviou-lhe um presente surpresa`) : `🎁 ${title}`,
     description: tx(
-      `Ouvrez cette carte de vœux animée : feux d’artifice, compte à rebours jusqu’à minuit et bénédiction pour l’année ${YEAR}. Écrivez votre nom et envoyez-la à vos proches sur WhatsApp.`,
-      `Open this animated greeting card: fireworks, a countdown to midnight and a blessing for ${YEAR}. Write your name and send it to your loved ones on WhatsApp.`,
-      `Abra este cartão de votos animado: fogo de artifício, contagem decrescente até à meia-noite e uma bênção para ${YEAR}. Escreva o seu nome e envie-o aos seus no WhatsApp.`,
+      `Un cadeau surprise en 3D vous attend : ouvrez-le (s’il veut bien…), feux d’artifice, compte à rebours jusqu’à minuit et bénédiction pour ${YEAR}. Puis envoyez le vôtre sur WhatsApp.`,
+      `A 3D surprise gift is waiting: open it (if it agrees…), fireworks, a countdown to midnight and a blessing for ${YEAR}. Then send yours on WhatsApp.`,
+      `Um presente surpresa em 3D espera por si: abra-o (se ele deixar…), fogo de artifício, contagem até à meia-noite e uma bênção para ${YEAR}. Depois envie o seu no WhatsApp.`,
     ),
     image: SHARE_IMAGE,
   });
 
-  // Ciel, fusées et étincelles.
+  // Ciel, fusées, étincelles et confettis.
   useEffect(() => {
     const canvas = canvasRef.current;
     const wrap = wrapRef.current;
@@ -98,6 +168,7 @@ export default function NewYearPage() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const s = sky.current;
+    const v = view.current;
     const resize = () => {
       const w = wrap.clientWidth;
       const h = wrap.clientHeight;
@@ -113,6 +184,19 @@ export default function NewYearPage() {
     const ro = new ResizeObserver(resize);
     ro.observe(wrap);
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    function burst(x: number, y: number, color: string, big = false) {
+      const n = big ? 120 : 56 + Math.floor(Math.random() * 30);
+      const speed = (big ? 6 : 3) + Math.random() * 2.2;
+      for (let i = 0; i < n; i++) {
+        const a = (Math.PI * 2 * i) / n + Math.random() * 0.2;
+        const sp = speed * (0.4 + Math.random() * 0.7);
+        const max = 55 + Math.random() * (big ? 70 : 40);
+        const rect = big && i % 3 === 0;
+        s.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (big ? 2 : 0), life: max, max, color: rect ? COLORS[i % COLORS.length] : i % 4 === 0 ? '#FFFFFF' : color, size: rect ? 3 + Math.random() * 3 : 1.4 + Math.random() * 1.8, rect, spin: Math.random() * 6 });
+      }
+    }
+    burstRef.current = (x, y, big) => burst(x, y, COLORS[Math.floor(Math.random() * COLORS.length)], big);
 
     let raf = 0;
     let last = performance.now();
@@ -131,15 +215,16 @@ export default function NewYearPage() {
         ctx.globalAlpha = 0.3 + 0.35 * Math.sin(t / 700 + st.t);
         ctx.fillStyle = '#fff';
         ctx.beginPath();
-        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        // Les étoiles bougent un peu avec l’inclinaison (effet de profondeur).
+        ctx.arc(st.x + v.tiltY * st.r * 3, st.y - v.tiltX * st.r * 3, st.r, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
 
-      const every = reduce ? 2600 : s.intense ? 380 : 1100;
+      const every = reduce ? 2600 : s.quiet ? 2600 : s.intense ? 380 : 1000;
       if (t - s.lastAuto > every) {
         s.lastAuto = t;
-        launch(w * (0.12 + Math.random() * 0.76), h * (0.12 + Math.random() * 0.35));
+        s.rockets.push({ x: w * (0.12 + Math.random() * 0.76), y: h + 6, vy: -(6 + Math.random() * 3) * (h / 700), ty: h * (0.1 + Math.random() * 0.32), color: COLORS[Math.floor(Math.random() * COLORS.length)] });
       }
 
       ctx.globalCompositeOperation = 'lighter';
@@ -157,46 +242,131 @@ export default function NewYearPage() {
       for (const r of done) burst(r.x, r.y, r.color);
 
       for (const p of s.particles) {
-        p.vy += 0.045 * dt;
-        p.vx *= 0.985;
-        p.vy *= 0.985;
+        p.vy += (p.rect ? 0.03 : 0.045) * dt;
+        p.vx *= p.rect ? 0.975 : 0.985;
+        p.vy *= p.rect ? 0.975 : 0.985;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.life -= dt;
         ctx.globalAlpha = Math.max(0, p.life / p.max);
         ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
+        if (p.rect) {
+          // Confetti qui tourne sur lui-même.
+          const sx = Math.abs(Math.cos(t / 160 + p.spin));
+          ctx.fillRect(p.x - (p.size * sx) / 2, p.y - p.size / 2, p.size * sx + 0.5, p.size * 1.6);
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.globalAlpha = 1;
-      s.particles = s.particles.filter((p) => p.life > 0);
+      s.particles = s.particles.filter((p) => p.life > 0 && p.y < h + 20);
+
+      // Cadeau, « 2027 » et carte suivent le doigt ou le téléphone.
+      if (!v.dragging) {
+        v.ry += v.vy * dt;
+        v.vy += (0.35 - v.vy) * 0.02 * dt;
+        v.rx += (-20 + v.tiltX * 25 - v.rx) * 0.05 * dt;
+      }
+      if (boxRef.current) boxRef.current.style.transform = `rotateX(${v.rx}deg) rotateY(${v.ry + v.tiltY * 30}deg)`;
+      if (yearRef.current) yearRef.current.style.transform = `rotateX(${-v.tiltX * 18 + Math.sin(t / 1800) * 4}deg) rotateY(${v.tiltY * 24 + Math.sin(t / 2300) * 8}deg)`;
+      if (cardRef.current) cardRef.current.style.transform = `rotateX(${-v.tiltX * 5}deg) rotateY(${v.tiltY * 6}deg)`;
       raf = requestAnimationFrame(loop);
     };
-
-    function launch(x: number, ty: number) {
-      s.rockets.push({ x, y: s.h + 6, vy: -(6 + Math.random() * 3) * (s.h / 700), tx: x, ty, color: COLORS[Math.floor(Math.random() * COLORS.length)] });
-    }
-    function burst(x: number, y: number, color: string) {
-      const n = 56 + Math.floor(Math.random() * 30);
-      const speed = 3 + Math.random() * 2.2;
-      for (let i = 0; i < n; i++) {
-        const a = (Math.PI * 2 * i) / n + Math.random() * 0.2;
-        const sp = speed * (0.5 + Math.random() * 0.6);
-        const max = 55 + Math.random() * 40;
-        s.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: max, max, color: i % 4 === 0 ? '#FFFFFF' : color, size: 1.4 + Math.random() * 1.8 });
-      }
-    }
-    (canvas as HTMLCanvasElement & { kccLaunch?: (x: number, y: number) => void }).kccLaunch = (x, y) => burst(x, y, COLORS[Math.floor(Math.random() * COLORS.length)]);
-
     raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+
+    const onMove = (e: PointerEvent) => {
+      if (v.gyro || e.pointerType !== 'mouse') return;
+      v.tiltY = (e.clientX / window.innerWidth - 0.5) * 2;
+      v.tiltX = (e.clientY / window.innerHeight - 0.5) * 2;
+    };
+    const onOrient = (e: DeviceOrientationEvent) => {
+      if (e.beta == null || e.gamma == null) return;
+      v.gyro = true;
+      v.tiltY = Math.max(-1, Math.min(1, e.gamma / 35));
+      v.tiltX = Math.max(-1, Math.min(1, (e.beta - 45) / 35));
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('deviceorientation', onOrient);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('deviceorientation', onOrient);
+    };
   }, []);
 
-  const onSkyTap = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const c = e.currentTarget as HTMLCanvasElement & { kccLaunch?: (x: number, y: number) => void };
-    const rect = c.getBoundingClientRect();
-    c.kccLaunch?.(e.clientX - rect.left, e.clientY - rect.top);
+  const askGyro = () => {
+    // iPhone : l’inclinaison demande une autorisation, au premier toucher.
+    const D = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
+    if (D?.requestPermission) void D.requestPermission().catch(() => undefined);
+  };
+
+  const onSkyTap = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    burstRef.current(e.clientX - rect.left, e.clientY - rect.top);
+    playSound('tap');
+  };
+
+  const tryOpen = () => {
+    if (phase !== 'gift') return;
+    const n = taps + 1;
+    setTaps(n);
+    if (n < TAPS_TO_OPEN) {
+      setShakeKey((k) => k + 1);
+      setBubble({ id: n, text: STUBBORN[Math.min(n - 1, STUBBORN.length - 1)] });
+      view.current.vy = 9;
+      playSound(n === 1 ? 'drop' : 'error');
+      return;
+    }
+    setBubble(null);
+    setPhase('opening');
+    playSound('crush');
+    const s = sky.current;
+    const cx = s.w / 2;
+    const cy = s.h * 0.45;
+    burstRef.current(cx, cy, true);
+    window.setTimeout(() => { burstRef.current(cx - s.w * 0.25, cy - 60, true); playSound('combo'); }, 260);
+    window.setTimeout(() => { burstRef.current(cx + s.w * 0.25, cy - 40, true); }, 480);
+    window.setTimeout(() => { setPhase('open'); playSound('win'); }, 1100);
+  };
+
+  // Faire tourner le cadeau du doigt ; un toucher court = essayer de l’ouvrir.
+  const press = useRef({ x: 0, y: 0, t: 0 });
+  const onBoxDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    askGyro();
+    const v = view.current;
+    v.dragging = true;
+    v.lastX = e.clientX;
+    v.lastY = e.clientY;
+    press.current = { x: e.clientX, y: e.clientY, t: performance.now() };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const onBoxMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const v = view.current;
+    if (!v.dragging) return;
+    const dx = e.clientX - v.lastX;
+    const dy = e.clientY - v.lastY;
+    v.ry += dx * 0.6;
+    v.rx = Math.max(-70, Math.min(40, v.rx - dy * 0.4));
+    v.vy = dx * 0.25;
+    v.lastX = e.clientX;
+    v.lastY = e.clientY;
+  };
+  const onBoxUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    view.current.dragging = false;
+    const moved = Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y);
+    if (moved < 12 && performance.now() - press.current.t < 600) tryOpen();
+  };
+
+  const replay = () => {
+    setPhase('gift');
+    setTaps(0);
+    setBubble(null);
+    setShakeKey(0);
+    setAfterJoke(pickOne(AFTER_JOKES));
+    view.current.vy = 0.35;
   };
 
   const countdown = useMemo(() => {
@@ -241,11 +411,24 @@ export default function NewYearPage() {
     </div>
   );
 
+  const opened = phase !== 'gift';
+  const half = 'calc(var(--s) / 2)';
+  const fall = 'translateY(55%) rotateX(-80deg) translateZ(40px)';
+  const faces: { key: string; transform: string; open: string }[] = [
+    { key: 'front', transform: `translateZ(${half})`, open: `translateZ(${half}) ${fall}` },
+    { key: 'back', transform: `rotateY(180deg) translateZ(${half})`, open: `rotateY(180deg) translateZ(${half}) ${fall}` },
+    { key: 'right', transform: `rotateY(90deg) translateZ(${half})`, open: `rotateY(90deg) translateZ(${half}) ${fall}` },
+    { key: 'left', transform: `rotateY(-90deg) translateZ(${half})`, open: `rotateY(-90deg) translateZ(${half}) ${fall}` },
+    { key: 'bottom', transform: `rotateX(-90deg) translateZ(${half})`, open: `rotateX(-90deg) translateZ(${half})` },
+  ];
+  const yearText = !arrived && countdown.total > 0 && countdown.total <= 10 ? String(countdown.s) : String(YEAR);
+
   return (
     <div ref={wrapRef} className="fixed inset-0 z-[55] h-[100dvh] w-screen overflow-hidden bg-night-950">
+      <style>{CSS}</style>
       <canvas ref={canvasRef} onPointerDown={onSkyTap} className="absolute inset-0 block h-full w-full touch-none select-none" aria-hidden />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <Link to="/" aria-label={tx('Retour au site', 'Back to the site', 'Voltar ao site')} className="pointer-events-auto grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white backdrop-blur hover:bg-white/20">
           <X className="h-5 w-5" aria-hidden />
         </Link>
@@ -254,104 +437,192 @@ export default function NewYearPage() {
         </button>
       </div>
 
-      <div className="pointer-events-none absolute inset-0 flex overflow-y-auto px-4 pb-6 pt-16">
-        <div className="m-auto w-full max-w-md text-center text-white">
-          {from && (
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-gold-200/90 animate-fade-up">
-              {tx(`${from} vous souhaite`, `${from} wishes you`, `${from} deseja-lhe`)}
-            </p>
-          )}
-          {arrived ? (
-            <>
-              <h1 className="mt-2 font-display text-4xl font-semibold leading-tight drop-shadow-[0_0_18px_rgba(229,198,128,.45)] sm:text-5xl animate-fade-up">
-                {tx('Bonne et heureuse année', 'Happy New Year', 'Feliz Ano Novo')}
-              </h1>
-              <p className="kcc-letter mt-1 font-display text-7xl font-semibold text-gold-300 drop-shadow-[0_0_28px_rgba(229,198,128,.6)] sm:text-8xl">{YEAR}</p>
-            </>
-          ) : countdown.total <= 10 ? (
-            <>
-              <p className="text-base font-semibold text-white/80">{tx(`Bientôt ${YEAR}…`, `${YEAR} is coming…`, `Quase ${YEAR}…`)}</p>
-              <p key={countdown.s} className="kcc-letter font-display text-[9rem] font-semibold leading-none text-gold-300 drop-shadow-[0_0_30px_rgba(229,198,128,.7)]">{countdown.s}</p>
-            </>
-          ) : (
-            <>
-              <h1 className="mt-2 font-display text-4xl font-semibold leading-tight drop-shadow-[0_0_18px_rgba(229,198,128,.45)] sm:text-5xl animate-fade-up">
-                {tx('Bonne année', 'Happy New Year', 'Feliz Ano Novo')}
-              </h1>
-              <p className="font-display text-7xl font-semibold text-gold-300 drop-shadow-[0_0_28px_rgba(229,198,128,.6)] sm:text-8xl">{YEAR}</p>
-              <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-white/70">{tx('Avant minuit (heure de Kinshasa)', 'Until midnight (Kinshasa time)', 'Até à meia-noite (hora de Kinshasa)')}</p>
-              <div className="mt-2 flex justify-center gap-2">
-                {countdown.d > 0 && unit(countdown.d, tx('jours', 'days', 'dias'))}
-                {unit(countdown.h, tx('heures', 'hours', 'horas'))}
-                {unit(countdown.m, tx('min', 'min', 'min'))}
-                {unit(countdown.s, tx('sec', 'sec', 'seg'))}
-              </div>
-            </>
-          )}
+      {/* 1. Le cadeau surprise. */}
+      {phase !== 'open' && (
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5 text-center text-white">
+          <p className={`text-sm font-semibold uppercase tracking-[0.2em] text-gold-200/90 transition-opacity duration-500 ${opened ? 'opacity-0' : ''}`}>
+            {from ? tx(`${from} vous a envoyé`, `${from} sent you`, `${from} enviou-lhe`) : tx('Quelqu’un vous a envoyé', 'Someone sent you', 'Alguém lhe enviou')}
+          </p>
+          <h1 className={`mt-1 font-display text-3xl font-semibold leading-tight drop-shadow-[0_0_18px_rgba(229,198,128,.45)] transition-opacity duration-500 ${opened ? 'opacity-0' : ''}`}>
+            {to ? tx(`un cadeau, ${to} !`, `a gift, ${to}!`, `um presente, ${to}!`) : tx('un cadeau surprise !', 'a surprise gift!', 'um presente surpresa!')}
+          </h1>
 
-          <div className="pointer-events-auto mt-6 rounded-3xl bg-white/95 p-5 text-left text-ink shadow-lift animate-fade-up">
-            <p className="font-display text-lg font-semibold text-night">
-              {to && !mine ? `${to},` : tx('Chers frères et sœurs,', 'Dear brothers and sisters,', 'Queridos irmãos e irmãs,')}
-            </p>
-            <p className="mt-2 text-sm leading-relaxed text-ink/80">
-              {tx(
-                `Que l’Éternel te bénisse et te garde tout au long de l’année ${YEAR}. Qu’elle soit remplie de paix, de santé, de joie dans ta famille et de fidélité à l’Éternel notre Dieu.`,
-                `May the Eternal bless you and keep you throughout ${YEAR}. May it be filled with peace, health, joy in your family and faithfulness to the Eternal our God.`,
-                `Que o Eterno te abençoe e te guarde ao longo de ${YEAR}. Que seja cheio de paz, saúde, alegria na tua família e fidelidade ao Eterno nosso Deus.`,
-              )}
-            </p>
-            <p className="mt-3 rounded-2xl bg-mist p-3 text-sm italic leading-relaxed text-ink/80">
-              {tx('« Tu couronnes l’année de tes biens. »', '“You crown the year with your bounty.”', '«Tu coroas o ano com a tua bondade.»')}
-              <span className="mt-1 block text-xs not-italic text-ink/55">{tx('Psaume 65:12', 'Psalm 65:11', 'Salmo 65:11')}</span>
-            </p>
-            {from && <p className="mt-3 text-right text-sm font-semibold text-night">{tx(`De la part de ${from}`, `From ${from}`, `Da parte de ${from}`)}</p>}
-            {mine && (
-              <p className="mt-3 rounded-2xl bg-gold-50 p-3 text-xs text-ink/75">
-                {tx('Votre carte est prête', 'Your card is ready', 'O seu cartão está pronto')}
-                {mine.from ? tx(` : « de la part de ${mine.from} »`, `: “from ${mine.from}”`, `: «da parte de ${mine.from}»`) : ''}
-                {mine.to ? tx(`, pour ${mine.to}`, `, for ${mine.to}`, `, para ${mine.to}`) : ''}.
-                {' '}{tx('Envoyez-la maintenant :', 'Send it now:', 'Envie-o agora:')}
+          <div className="relative mt-24 [--s:min(44vw,180px)]">
+            {bubble && (
+              <p key={bubble.id} className="ny-bubble absolute -top-20 left-1/2 z-10 whitespace-nowrap rounded-2xl bg-white px-4 py-2 text-sm font-semibold text-night shadow-lift">
+                {T(bubble.text)}
+                <span className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 bg-white" />
               </p>
             )}
+            <div key={shakeKey} className={shakeKey ? 'ny-shake' : ''}>
+              <div className={opened ? '' : 'ny-hop'}>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label={tx('Ouvrir le cadeau', 'Open the gift', 'Abrir o presente')}
+                  onPointerDown={onBoxDown}
+                  onPointerMove={onBoxMove}
+                  onPointerUp={onBoxUp}
+                  onPointerCancel={() => { view.current.dragging = false; }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tryOpen(); } }}
+                  className="ny-scene pointer-events-auto relative h-[var(--s)] w-[var(--s)] cursor-grab touch-none select-none active:cursor-grabbing"
+                >
+                  <div ref={boxRef} className="ny-3d absolute inset-0">
+                    {faces.map((f) => (
+                      <div key={f.key} className="ny-face" style={{ transform: opened ? f.open : f.transform, opacity: opened ? 0 : 1 }}>
+                        <div className="ny-dots absolute inset-0 rounded-[6px]" />
+                      </div>
+                    ))}
+                    {/* Couvercle avec son nœud : il s’envole à l’ouverture. */}
+                    <div className="ny-3d ny-lid absolute inset-0" style={{ transform: opened ? 'translateY(-170%) rotateX(-50deg) rotateZ(25deg)' : 'none', opacity: opened ? 0 : 1 }}>
+                      <div className="ny-face ny-top" style={{ transform: `rotateX(90deg) translateZ(${half}) scale(1.08)` }} />
+                      <div className="ny-3d absolute left-1/2 top-0">
+                        <div className="ny-loop" style={{ transform: 'translate(-100%, -95%) rotateZ(-25deg)' }} />
+                        <div className="ny-loop" style={{ transform: 'translate(0, -95%) rotateZ(25deg)' }} />
+                        <div className="ny-loop" style={{ transform: 'translate(-50%, -95%) rotateY(90deg) translateX(-50%) rotateZ(-25deg)' }} />
+                        <div className="ny-loop" style={{ transform: 'translate(-50%, -95%) rotateY(90deg) translateX(50%) rotateZ(25deg)' }} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {/* Ombre au sol. */}
+            <div className="mx-auto mt-10 h-4 w-[80%] rounded-[50%] bg-black/50 blur-md" />
+          </div>
 
-            {editing ? (
-              <form onSubmit={submit} className="mt-4 space-y-2">
-                <label className="block text-xs font-semibold text-ink/70">
-                  {tx('Votre nom', 'Your name', 'O seu nome')}
-                  <input value={formFrom} onChange={(e) => setFormFrom(e.target.value)} maxLength={MAX_NAME} required autoFocus className="mt-1 w-full rounded-xl border border-ink/15 px-3 py-2 text-sm text-ink focus:border-gold-500 focus:outline-none" placeholder={tx('Ex. : Famille Mbumba', 'E.g. Mbumba family', 'Ex.: Família Mbumba')} />
-                </label>
-                <label className="block text-xs font-semibold text-ink/70">
-                  {tx('Pour qui ? (facultatif)', 'For whom? (optional)', 'Para quem? (opcional)')}
-                  <input value={formTo} onChange={(e) => setFormTo(e.target.value)} maxLength={MAX_NAME} className="mt-1 w-full rounded-xl border border-ink/15 px-3 py-2 text-sm text-ink focus:border-gold-500 focus:outline-none" placeholder={tx('Ex. : Maman Marie', 'E.g. Mama Marie', 'Ex.: Mamã Maria')} />
-                </label>
-                <button type="submit" className="w-full rounded-full bg-night px-4 py-2.5 text-sm font-semibold text-white hover:bg-night/90">
-                  {tx('Préparer ma carte', 'Prepare my card', 'Preparar o meu cartão')}
-                </button>
-              </form>
-            ) : (
-              <div className="mt-4 space-y-2">
-                <a href={waUrl} target="_blank" rel="noopener noreferrer" className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-95">
-                  <Share2 className="h-4 w-4" aria-hidden /> {tx('Envoyer sur WhatsApp', 'Send on WhatsApp', 'Enviar no WhatsApp')}
-                </a>
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => { setFormFrom(mine?.from ?? ''); setFormTo(mine?.to ?? ''); setEditing(true); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-night/20 px-3 py-2 text-xs font-semibold text-night hover:bg-mist">
-                    <PenLine className="h-4 w-4" aria-hidden /> {mine ? tx('Changer les noms', 'Change the names', 'Mudar os nomes') : tx('Ma carte avec mon nom', 'My card with my name', 'O meu cartão com o meu nome')}
-                  </button>
-                  <button type="button" onClick={() => void (typeof navigator.share === 'function' ? nativeShare() : copy())} className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-night/20 px-3 py-2 text-xs font-semibold text-night hover:bg-mist">
-                    {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
-                    {copied ? tx('Copié', 'Copied', 'Copiado') : tx('Copier / partager', 'Copy / share', 'Copiar / partilhar')}
-                  </button>
+          <div className={`mt-6 max-w-xs transition-opacity duration-500 ${opened ? 'opacity-0' : ''}`}>
+            <p className="inline-flex items-center gap-2 rounded-full bg-gold-400 px-4 py-2 text-sm font-bold text-night shadow-glow">
+              <Gift className="h-4 w-4" aria-hidden />
+              {taps === 0 ? tx('Touchez le cadeau pour l’ouvrir', 'Tap the gift to open it', 'Toque no presente para abrir') : tx('Touchez encore…', 'Tap again…', 'Toque outra vez…')}
+            </p>
+            <p className="mt-2 text-[11px] text-white/55">{tx('Faites-le tourner du doigt ou penchez le téléphone', 'Spin it with your finger or tilt your phone', 'Rode-o com o dedo ou incline o telemóvel')}</p>
+            <p className="mt-4 rounded-xl border border-dashed border-gold-300/50 bg-white/5 px-3 py-2 text-xs italic text-gold-100/90">
+              <span className="font-semibold not-italic uppercase tracking-[0.14em] text-gold-300">{tx('Notice', 'Label', 'Etiqueta')} · </span>{T(note)}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* 2. La surprise : 2027 en relief, compte à rebours et carte. */}
+      {phase === 'open' && (
+        <div className="pointer-events-none absolute inset-0 flex overflow-y-auto px-4 pb-6 pt-16">
+          <div className="m-auto w-full max-w-md text-center text-white">
+            {from && (
+              <p className="animate-fade-up text-sm font-semibold uppercase tracking-[0.2em] text-gold-200/90">
+                {tx(`${from} vous souhaite`, `${from} wishes you`, `${from} deseja-lhe`)}
+              </p>
+            )}
+            <h1 className="ny-pop mt-1 font-display text-4xl font-semibold leading-tight drop-shadow-[0_0_18px_rgba(229,198,128,.45)] sm:text-5xl">
+              {arrived ? tx('Bonne et heureuse année', 'Happy New Year', 'Feliz Ano Novo') : tx('Bonne année', 'Happy New Year', 'Feliz Ano Novo')}
+            </h1>
+
+            <div className="ny-scene ny-pop mx-auto mt-2" style={{ animationDelay: '.15s' }}>
+              <div ref={yearRef} className="ny-3d relative mx-auto w-fit">
+                {Array.from({ length: DEPTH_LAYERS }, (_, k) => DEPTH_LAYERS - 1 - k).map((i) => (
+                  <span
+                    key={i}
+                    aria-hidden
+                    className="absolute inset-0 select-none font-display text-[6.5rem] font-bold leading-none sm:text-[8rem]"
+                    style={i === 0 ? {
+                      backgroundImage: 'linear-gradient(180deg,#FFF6DA 0%,#E5C680 45%,#C49643 100%)',
+                      WebkitBackgroundClip: 'text',
+                      backgroundClip: 'text',
+                      WebkitTextFillColor: 'transparent',
+                      filter: 'drop-shadow(0 0 16px rgba(229,198,128,.55))',
+                    } : { transform: `translateZ(${-i * 2.4}px)`, color: `hsl(38 ${50 - i * 2}% ${44 - i * 2.2}%)` }}
+                  >
+                    {yearText}
+                  </span>
+                ))}
+                <span className="invisible block font-display text-[6.5rem] font-bold leading-none sm:text-[8rem]">{yearText}</span>
+              </div>
+            </div>
+
+            {!arrived && countdown.total > 10 && (
+              <div className="ny-rise">
+                <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-white/70">{tx('Avant minuit (heure de Kinshasa)', 'Until midnight (Kinshasa time)', 'Até à meia-noite (hora de Kinshasa)')}</p>
+                <div className="mt-2 flex justify-center gap-2">
+                  {countdown.d > 0 && unit(countdown.d, tx('jours', 'days', 'dias'))}
+                  {unit(countdown.h, tx('heures', 'hours', 'horas'))}
+                  {unit(countdown.m, tx('min', 'min', 'min'))}
+                  {unit(countdown.s, tx('sec', 'sec', 'seg'))}
                 </div>
               </div>
             )}
-            <div className="mt-3 flex items-center justify-between text-[11px] text-ink/50">
-              <span>{tx('Touchez le ciel pour un feu d’artifice', 'Tap the sky for a firework', 'Toque no céu para um fogo de artifício')}</span>
-              <ViewCount path={PATH} record />
+
+            <div className="ny-scene ny-rise mt-6">
+              <div ref={cardRef} className="pointer-events-auto rounded-3xl bg-white/95 p-5 text-left text-ink shadow-lift">
+                <p className="font-display text-lg font-semibold text-night">
+                  {to && !mine ? `${to},` : tx('Chers frères et sœurs,', 'Dear brothers and sisters,', 'Queridos irmãos e irmãs,')}
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-ink/80">
+                  {tx(
+                    `Que l’Éternel te bénisse et te garde tout au long de l’année ${YEAR}. Qu’elle soit remplie de paix, de santé, de joie dans ta famille et de fidélité à l’Éternel notre Dieu.`,
+                    `May the Eternal bless you and keep you throughout ${YEAR}. May it be filled with peace, health, joy in your family and faithfulness to the Eternal our God.`,
+                    `Que o Eterno te abençoe e te guarde ao longo de ${YEAR}. Que seja cheio de paz, saúde, alegria na tua família e fidelidade ao Eterno nosso Deus.`,
+                  )}
+                </p>
+                <p className="mt-3 rounded-2xl bg-mist p-3 text-sm italic leading-relaxed text-ink/80">
+                  {tx('« Tu couronnes l’année de tes biens. »', '“You crown the year with your bounty.”', '«Tu coroas o ano com a tua bondade.»')}
+                  <span className="mt-1 block text-xs not-italic text-ink/55">{tx('Psaume 65:12', 'Psalm 65:11', 'Salmo 65:11')}</span>
+                </p>
+                <p className="mt-3 rounded-2xl border border-dashed border-gold-400/60 bg-gold-50 px-3 py-2 text-xs text-ink/75">
+                  <span className="font-semibold text-gold-700">{tx('P.-S. : ', 'P.S.: ', 'P.S.: ')}</span>{T(afterJoke)}
+                </p>
+                {from && <p className="mt-3 text-right text-sm font-semibold text-night">{tx(`De la part de ${from}`, `From ${from}`, `Da parte de ${from}`)}</p>}
+                {mine && (
+                  <p className="mt-3 rounded-2xl bg-gold-50 p-3 text-xs text-ink/75">
+                    {tx('Votre cadeau est prêt', 'Your gift is ready', 'O seu presente está pronto')}
+                    {mine.from ? tx(` : « de la part de ${mine.from} »`, `: “from ${mine.from}”`, `: «da parte de ${mine.from}»`) : ''}
+                    {mine.to ? tx(`, pour ${mine.to}`, `, for ${mine.to}`, `, para ${mine.to}`) : ''}.
+                    {' '}{tx('Envoyez-le maintenant :', 'Send it now:', 'Envie-o agora:')}
+                  </p>
+                )}
+
+                {editing ? (
+                  <form onSubmit={submit} className="mt-4 space-y-2">
+                    <label className="block text-xs font-semibold text-ink/70">
+                      {tx('Votre nom', 'Your name', 'O seu nome')}
+                      <input value={formFrom} onChange={(e) => setFormFrom(e.target.value)} maxLength={MAX_NAME} required autoFocus className="mt-1 w-full rounded-xl border border-ink/15 px-3 py-2 text-sm text-ink focus:border-gold-500 focus:outline-none" placeholder={tx('Ex. : Famille Mbumba', 'E.g. Mbumba family', 'Ex.: Família Mbumba')} />
+                    </label>
+                    <label className="block text-xs font-semibold text-ink/70">
+                      {tx('Pour qui ? (facultatif)', 'For whom? (optional)', 'Para quem? (opcional)')}
+                      <input value={formTo} onChange={(e) => setFormTo(e.target.value)} maxLength={MAX_NAME} className="mt-1 w-full rounded-xl border border-ink/15 px-3 py-2 text-sm text-ink focus:border-gold-500 focus:outline-none" placeholder={tx('Ex. : Maman Marie', 'E.g. Mama Marie', 'Ex.: Mamã Maria')} />
+                    </label>
+                    <button type="submit" className="w-full rounded-full bg-night px-4 py-2.5 text-sm font-semibold text-white hover:bg-night/90">
+                      {tx('Préparer mon cadeau', 'Prepare my gift', 'Preparar o meu presente')}
+                    </button>
+                  </form>
+                ) : (
+                  <div className="mt-4 space-y-2">
+                    <a href={waUrl} target="_blank" rel="noopener noreferrer" className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-95">
+                      <Share2 className="h-4 w-4" aria-hidden /> {tx('Envoyer un cadeau sur WhatsApp', 'Send a gift on WhatsApp', 'Enviar um presente no WhatsApp')}
+                    </a>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => { setFormFrom(mine?.from ?? ''); setFormTo(mine?.to ?? ''); setEditing(true); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-night/20 px-3 py-2 text-xs font-semibold text-night hover:bg-mist">
+                        <PenLine className="h-4 w-4" aria-hidden /> {mine ? tx('Changer les noms', 'Change the names', 'Mudar os nomes') : tx('Mon cadeau avec mon nom', 'My gift with my name', 'O meu presente com o meu nome')}
+                      </button>
+                      <button type="button" onClick={() => void (typeof navigator.share === 'function' ? nativeShare() : copy())} className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-night/20 px-3 py-2 text-xs font-semibold text-night hover:bg-mist">
+                        {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
+                        {copied ? tx('Copié', 'Copied', 'Copiado') : tx('Copier / partager', 'Copy / share', 'Copiar / partilhar')}
+                      </button>
+                    </div>
+                    <button type="button" onClick={replay} className="flex w-full items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-ink/60 hover:text-night">
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden /> {tx('Revoir la surprise', 'See the surprise again', 'Ver a surpresa outra vez')}
+                    </button>
+                  </div>
+                )}
+                <div className="mt-2 flex items-center justify-between text-[11px] text-ink/50">
+                  <span>{tx('Touchez le ciel pour un feu d’artifice', 'Tap the sky for a firework', 'Toque no céu para um fogo de artifício')}</span>
+                  <ViewCount path={PATH} record />
+                </div>
+              </div>
             </div>
+            <p className="mt-3 text-xs text-white/60">Je suis KCCiste · jesuiskcciste.com</p>
           </div>
-          <p className="mt-3 text-xs text-white/60">Je suis KCCiste · jesuiskcciste.com</p>
         </div>
-      </div>
+      )}
     </div>
   );
 }

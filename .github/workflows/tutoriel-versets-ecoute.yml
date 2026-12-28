@@ -1,0 +1,34 @@
+name: Tutoriel versets (écoute de contrôle)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['tools/tutoriel-versets/ecoute.txt', '.github/workflows/tutoriel-versets-ecoute.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  ecoute:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install openai-whisper
+      - name: Transcrire
+        working-directory: tools/tutoriel-versets
+        run: |
+          mkdir -p ecoute
+          for n in $(cat ecoute.txt); do whisper voix/$n.mp3 --model small --language fr --output_format txt --output_dir ecoute; done
+      - name: Enregistrer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/tutoriel-versets/ecoute
+          git diff --cached --quiet || git commit -m "Transcription de contrôle du tutoriel versets"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

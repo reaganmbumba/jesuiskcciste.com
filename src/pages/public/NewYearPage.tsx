@@ -20,6 +20,7 @@ const YEAR = 2027;
 // Minuit le 1er janvier 2027 à Kinshasa (UTC+1).
 const MIDNIGHT = Date.parse('2027-01-01T00:00:00+01:00');
 const SHARE_IMAGE = '/images/bonne-annee-2027-partage.jpg';
+const GIFT_PHOTO = '/images/bonne-annee/photo-cadeau.jpg';
 const COLORS = ['#F3E3BB', '#E5C680', '#C49643', '#7C9BD1', '#FFFFFF', '#A9C1EA', '#F2B8A0', '#9FE0C0'];
 const MAX_NAME = 40;
 const TAPS_TO_OPEN = 3;
@@ -157,6 +158,8 @@ const CSS = `
 .ny-dots{background-image:radial-gradient(rgba(229,198,128,.35) 1.5px,transparent 1.6px);background-size:18px 18px}
 .ny-flip{transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
 .ny-side{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+@keyframes ny-float{0%,100%{translate:0 0}50%{translate:0 -6px}}
+.ny-float{animation:ny-pop .9s cubic-bezier(.2,1.4,.4,1) both,ny-float 3.2s 1s ease-in-out infinite}
 .ny-lid{transition:transform 1.1s cubic-bezier(.2,.9,.3,1),opacity 1.1s}
 .ny-loop{position:absolute;width:calc(var(--s)*.34);height:calc(var(--s)*.26);border:calc(var(--s)*.06) solid #E5C680;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;box-shadow:0 0 12px rgba(229,198,128,.6)}
 @keyframes ny-shake{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-10px) rotate(-6deg)}40%{transform:translateX(9px) rotate(5deg)}60%{transform:translateX(-7px) rotate(-4deg)}80%{transform:translateX(5px) rotate(2deg)}}
@@ -599,6 +602,13 @@ export default function NewYearPage() {
       {phase === 'open' && (
         <div className="pointer-events-none absolute inset-0 flex overflow-y-auto px-4 pb-6 pt-16">
           <div className="m-auto w-full max-w-md text-center text-white">
+            {/* La photo cachée dans le cadeau : elle sort la première, dans un cadre doré. */}
+            <div className="ny-pop ny-float relative mx-auto mb-4 w-40 sm:w-48">
+              <div className="absolute -inset-3 rounded-[2rem] bg-gold-300/30 blur-xl" aria-hidden />
+              <img src={GIFT_PHOTO} alt="" width={640} height={854} className="relative aspect-[3/4] w-full rounded-[1.6rem] border-4 border-gold-300 object-cover object-top shadow-[0_0_40px_rgba(229,198,128,.55)]" />
+              <Sparkles className="absolute -right-3 -top-3 h-7 w-7 text-gold-200 drop-shadow" aria-hidden />
+              <Sparkles className="absolute -bottom-2 -left-3 h-5 w-5 text-gold-300 drop-shadow" aria-hidden />
+            </div>
             {from && (
               <p className="animate-fade-up text-sm font-semibold uppercase tracking-[0.2em] text-gold-200/90">
                 {tx(`${from} vous souhaite`, `${from} wishes you`, `${from} deseja-lhe`)}

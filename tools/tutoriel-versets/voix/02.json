@@ -2,19 +2,19 @@
  {
   "type": "SentenceBoundary",
   "debut": 0.1,
-  "duree": 6.0005319,
-  "texte": "Pour l'ouvrir, allez sur : je suis Ka-Cé-Cé-iste point com, barre oblique, versets."
+  "duree": 5.9606383,
+  "texte": "Pour l'ouvrir, allez sur : je suis KCCiste point com, barre oblique, versets."
  },
  {
   "type": "SentenceBoundary",
-  "debut": 6.0505319,
+  "debut": 6.0106383,
   "duree": 2.8856383,
   "texte": "Vous arrivez sur cette page d'accueil."
  },
  {
   "type": "SentenceBoundary",
-  "debut": 8.9361702,
-  "duree": 4.2021276,
-  "texte": "Pour démarrer, touchez le bouton doré : « Commencer »."
+  "debut": 8.8962766,
+  "duree": 4.5212766,
+  "texte": "Pour démarrer, touchez le grand bouton doré : « Commencer »."
  }
 ]

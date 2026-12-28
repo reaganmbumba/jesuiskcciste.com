@@ -2,18 +2,18 @@
  {
   "type": "SentenceBoundary",
   "debut": 0.1,
-  "duree": 1.9579787,
-  "texte": "Bonjour à tous !"
+  "duree": 1.4526595,
+  "texte": "Paix à vous !"
  },
  {
   "type": "SentenceBoundary",
-  "debut": 2.0079787,
+  "debut": 1.5026595,
   "duree": 9.4148936,
   "texte": "Dans cette petite vidéo, je vais vous montrer, pas à pas, comment utiliser la page « Versets par thème », sur le site Je suis KCCiste."
  },
  {
   "type": "SentenceBoundary",
-  "debut": 11.4228723,
+  "debut": 10.9175532,
   "duree": 7.3005319,
   "texte": "Elle a été préparée pour vous aider, vous qui prêchez : Apôtres, Prédicateurs, Disciples et Diaconesses."
  }

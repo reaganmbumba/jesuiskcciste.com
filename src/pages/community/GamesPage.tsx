@@ -8,6 +8,12 @@ export default function GamesPage() {
   const { tx } = useI18n();
   const games = [
     {
+      to: '/jeux/cartes-kcc',
+      image: '/images/jeux/cartes-kcc-partage.jpg',
+      title: tx('Les cartes KCC : devinez la suite', 'KCC cards: guess what comes next', 'As cartas KCC: adivinhe a seguinte'),
+      text: tx('Un jeu de 54 cartes où chaque valeur est un rang de l’Église : le Joker est le Prophète DIZOLELE-MPUNGU WAFIDUSWA Isaac, le K les Apôtres, la Q les Prédicateurs… La carte suivante sera-t-elle plus haute ou plus basse ?', 'A 54-card game where each value is a rank of the Church: the Joker is the Prophet DIZOLELE-MPUNGU WAFIDUSWA Isaac, the K the Apostles, the Q the Preachers… Will the next card be higher or lower?', 'Um jogo de 54 cartas em que cada valor é um grau da Igreja: o Joker é o Profeta DIZOLELE-MPUNGU WAFIDUSWA Isaac, o K os Apóstolos, a Q os Pregadores… A carta seguinte será mais alta ou mais baixa?'),
+    },
+    {
       to: '/jeux/photo-cachee',
       image: '/images/jeux/photo-cachee-partage.jpg',
       title: tx('La photo cachée', 'The hidden photo', 'A fotografia escondida'),

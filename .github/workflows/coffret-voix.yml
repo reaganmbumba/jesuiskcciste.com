@@ -1,0 +1,31 @@
+name: Coffret de l'alliance (vocaux d'exemple)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['tools/coffret-voix/*.py', '.github/workflows/coffret-voix.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  voix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'edge-tts>=6.1,<8'
+      - name: Fabriquer les vocaux
+        working-directory: tools/coffret-voix
+        run: mkdir -p ../../public/audio && python voix.py
+      - name: Enregistrer les vocaux sur la branche
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/audio/coffret-exemple-*.mp3
+          git diff --cached --quiet || git commit -m "Coffret de l'alliance : vocaux d'exemple"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#2A4573"/><stop offset="1" stop-color="#0A1226"/></radialGradient>
+    <radialGradient id="rose" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#FBD3C4"/><stop offset=".55" stop-color="#E8875B"/><stop offset="1" stop-color="#A8462A"/></radialGradient>
+    <radialGradient id="gold" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#FCF8EE"/><stop offset=".5" stop-color="#E5C680"/><stop offset="1" stop-color="#A67B30"/></radialGradient>
+    <radialGradient id="white" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9D3C4"/></radialGradient>
+    <g id="flower">
+      <circle r="34"/>
+      <path d="M-20-8C-14-26 14-26 20-8M-22 6C-14 24 14 24 22 6M-6-18C4-10 4 10-6 18" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="4" stroke-linecap="round"/>
+      <circle r="9" fill="#000" fill-opacity=".15"/>
+    </g>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <g fill="#F3E3BB">
+    <circle cx="60" cy="70" r="2.5"/><circle cx="330" cy="60" r="2"/><circle cx="350" cy="140" r="1.6"/><circle cx="40" cy="170" r="1.8"/><circle cx="300" cy="320" r="2"/><circle cx="90" cy="330" r="1.5"/>
+  </g>
+  <g stroke="#4E7A4E" stroke-width="7" stroke-linecap="round" fill="none">
+    <path d="M200 380C200 320 195 280 175 230"/><path d="M200 380C205 320 215 270 245 225"/><path d="M200 380C200 310 200 260 205 205"/><path d="M200 380C190 330 160 300 120 270"/><path d="M200 380C215 330 250 300 290 275"/>
+  </g>
+  <g fill="#5E9460">
+    <ellipse cx="150" cy="290" rx="28" ry="11" transform="rotate(-30 150 290)"/><ellipse cx="255" cy="295" rx="28" ry="11" transform="rotate(30 255 295)"/><ellipse cx="185" cy="320" rx="22" ry="9" transform="rotate(-60 185 320)"/>
+  </g>
+  <use href="#flower" x="175" y="215" fill="url(#rose)"/>
+  <use href="#flower" x="248" y="210" fill="url(#gold)"/>
+  <use href="#flower" x="207" y="160" fill="url(#white)"/>
+  <use href="#flower" x="118" y="258" fill="url(#gold)" transform="scale(1)"/>
+  <use href="#flower" x="290" y="262" fill="url(#rose)"/>
+  <path d="M168 330h64l-10 50h-44z" fill="#C49643"/><path d="M160 326h80v12h-80z" fill="#E5C680"/>
+</svg>

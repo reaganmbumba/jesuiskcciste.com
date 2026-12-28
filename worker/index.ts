@@ -66,8 +66,30 @@ function simple(title: string | null | undefined, description: string | null | u
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,120}$/;
 
+/** Coffret de l’alliance (/coffret/<code>) : prénom et occasion seulement, jamais la photo du client. */
+const GIFT_TITLES: Record<string, [string, string]> = {
+  fr: ['🎁 Un coffret-cadeau pour ', 'Ouvre ton coffret, avec le son : un verset, des vœux cachés et un message rien que pour toi.'],
+  en: ['🎁 A gift box for ', 'Open your box with the sound on: a verse, hidden wishes and a message just for you.'],
+  pt: ['🎁 Um cofre-presente para ', 'Abre o teu cofre com o som ligado: um versículo, votos escondidos e uma mensagem só para ti.'],
+};
+async function giftMeta(id: string, env: Env): Promise<Meta | null> {
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/gift_box_preview`, {
+    method: 'POST',
+    headers: { apikey: env.SUPABASE_ANON_KEY!, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_id: id }),
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!res.ok) return null;
+  const row = (await res.json()) as { recipient?: string; lang?: string } | null;
+  if (!row?.recipient) return null;
+  const t = GIFT_TITLES[row.lang ?? 'fr'] ?? GIFT_TITLES.fr;
+  return { title: `${t[0]}${row.recipient}`, description: t[1], image: '/images/coffret-partage.jpg' };
+}
+
 async function findMeta(url: URL, env: Env): Promise<Meta | null> {
   if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return null;
+  const gift = /^\/coffret\/([a-z0-9]{10})\/?$/.exec(url.pathname);
+  if (gift) return giftMeta(gift[1], env);
   for (const r of ROUTES) {
     const m = r.re.exec(url.pathname);
     if (!m) continue;

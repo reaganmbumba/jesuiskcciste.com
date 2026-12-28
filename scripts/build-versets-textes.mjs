@@ -1,4 +1,4 @@
-// Copie le texte des versets utilisés par /versets depuis la Bible du Rabbinat
+// Copie le texte des versets utilisés par /versets depuis la Bible Torah (Tanakh)
 // de l'application Tanakh, et l'histoire de chaque livre.
 // Usage : node --experimental-strip-types scripts/build-versets-textes.mjs <histoire.js>
 // (histoire.js = histoire des 39 livres de l'application Tanakh, tanakh/android/.../www/histoire.js)
@@ -33,7 +33,7 @@ for (const ref of allRefs()) {
   verses[ref] = out;
 }
 const data = {
-  source: 'Bible du Rabbinat (Zadoc Kahn), texte de l’application Tanakh',
+  source: 'Bible Torah (Tanakh), texte de l’application Tanakh',
   books: Object.fromEntries(BIBLE.books.map((b) => [b.id, { name: b.name, section: b.section }])),
   livres: HISTOIRE ? Object.fromEntries(Object.entries(HISTOIRE).map(([k, h]) => [k, { qui: h.qui, quand: h.quand, aQui: h.aQui, pourquoi: h.pourquoi }])) : undefined,
   verses,

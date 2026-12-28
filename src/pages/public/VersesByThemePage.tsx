@@ -166,7 +166,7 @@ function ThemeList({ group, title, filter, current, onPick }: { group: VerseThem
 
 /**
  * Versets bibliques par thème et par circonstance, en plein écran, pour préparer
- * vite une prédication : texte de la Bible du Rabbinat, bref historique, auteur.
+ * vite une prédication : texte de la Bible Torah (Tanakh), bref historique, auteur.
  */
 export default function VersesByThemePage() {
   const [params, setParams] = useSearchParams();
@@ -264,7 +264,7 @@ function VersesList() {
           <ThemeList group="circonstance" title={tx('Circonstances de nos événements', 'Occasions of our events', 'Circunstâncias dos nossos eventos')} filter={filter} current={themeId} onPick={(t) => go({ t })} />
           <ThemeList group="theme" title={tx('Thèmes souvent prêchés', 'Themes often preached', 'Temas muito pregados')} filter={filter} current={themeId} onPick={(t) => go({ t })} />
           <p className="px-3 pt-6 text-xs leading-relaxed text-white/45">
-            {tx(`${total} passages, tous tirés de la Torah (Genèse à 2 Chroniques), texte de la Bible du Rabbinat.`, `${total} passages, all from the Torah (Genesis to 2 Chronicles), text of the Rabbinate Bible (in French).`, `${total} passagens, todas tiradas da Torá (Génesis a 2 Crónicas), texto da Bíblia do Rabinato (em francês).`)}
+            {tx(`${total} passages, tous tirés de la Torah (Genèse à 2 Chroniques), texte de la Bible Torah (Tanakh).`, `${total} passages, all from the Torah (Genesis to 2 Chronicles), text of the Torah Bible (Tanakh), in French.`, `${total} passagens, todas tiradas da Torá (Génesis a 2 Crónicas), texto da Bíblia Torá (Tanakh), em francês.`)}
           </p>
         </aside>
 
@@ -280,7 +280,7 @@ function VersesList() {
             {frOnly && (
               <p className="mb-4 flex gap-2 rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-950">
                 <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                {tx('', 'The verses, their background and the book notes are in French, from the Rabbinate Bible used by the Church.', 'Os versículos, o seu contexto e as notas dos livros estão em francês, da Bíblia do Rabinato usada pela Igreja.')}
+                {tx('', 'The verses, their background and the book notes are in French, from the Torah Bible (Tanakh) used by the Church.', 'Os versículos, o seu contexto e as notas dos livros estão em francês, da Bíblia Torá (Tanakh) usada pela Igreja.')}
               </p>
             )}
 

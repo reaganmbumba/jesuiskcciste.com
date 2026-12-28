@@ -220,7 +220,7 @@ export function VersesGame({ onList }: { onList: () => void }) {
               <List className="h-4 w-4" aria-hidden />{tx('Voir la liste complète et chercher', 'See the full list and search', 'Ver a lista completa e procurar')}
             </button>
             <div className="vg-rise mt-5" style={{ animationDelay: '.8s' }}><AddShortcutButton /></div>
-            {locale !== 'fr' && <p className="mt-6 max-w-md text-xs text-white/45">{tx('', 'The verses and their background are in French (Rabbinate Bible).', 'Os versículos e o seu contexto estão em francês (Bíblia do Rabinato).')}</p>}
+            {locale !== 'fr' && <p className="mt-6 max-w-md text-xs text-white/45">{tx('', 'The verses and their background are in French (Torah Bible, Tanakh).', 'Os versículos e o seu contexto estão em francês (Bíblia Torá, Tanakh).')}</p>}
           </div>
         </div>
       )}

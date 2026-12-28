@@ -7,7 +7,7 @@
  *   (séminaire de formation des serviteurs du 26 avril 2014).
  * - Toute prédication vise l'un des cinq objectifs de l'enseignement (circulaire de 2014).
  * - Le KCCisme distingue cinq types de prédication (chapitre « Le Culte », p. 106).
- * - Numérotation des versets : celle de la Bible du Rabbinat (texte de l'application Tanakh).
+ * - Numérotation des versets : celle de la Bible Torah (Tanakh), texte de l'application Tanakh.
  *
  * Le texte des versets et l'histoire de chaque livre sont dans versets-textes.json,
  * produit par scripts/build-versets-textes.mjs. Après un ajout ici, relancer ce script.
@@ -44,7 +44,7 @@ export type VerseTheme = {
   /** Objectif de l'enseignement le plus proche (1 à 5). */
   objectif: number;
   types: PreachingType[];
-  /** Références « livre chapitre:verset(-verset) », numérotation du Rabbinat. */
+  /** Références « livre chapitre:verset(-verset) », numérotation du Tanakh. */
   refs: string[];
 };
 
@@ -433,7 +433,7 @@ export const NOTES: Record<string, string> = {
   'pro 18:21': "« La mort et la vie sont au pouvoir de la langue. » La parole peut détruire ou faire vivre.",
   'pro 15:1': "Proverbe de Salomon : la manière de répondre peut calmer ou allumer une dispute.",
   'psa 141:3': "Prière du soir de David : il demande à Dieu de surveiller sa bouche.",
-  'exo 20:13': "Au Sinaï, dans la Bible du Rabbinat, les Paroles 6 à 9 sont réunies dans ce seul verset. La neuvième : ne pas porter de faux témoignage contre son prochain.",
+  'exo 20:13': "Au Sinaï, dans la Bible Torah (Tanakh), les Paroles 6 à 9 sont réunies dans ce seul verset. La neuvième : ne pas porter de faux témoignage contre son prochain.",
   'lev 19:16': "Dans la loi de sainteté, le commérage est mis à côté des fautes graves contre le prochain.",
   'pro 10:19': "Proverbe de Salomon : trop parler conduit au péché.",
   'pro 12:22': "Proverbe de Salomon sur le mensonge et la loyauté.",

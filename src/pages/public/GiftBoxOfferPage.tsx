@@ -16,9 +16,9 @@ export default function GiftBoxOfferPage() {
 
   const order = (tier: string) => {
     const text = tx(
-      `Bonjour, je voudrais commander un ${tier} « Le coffret de l’alliance » (jesuiskcciste.com/coffret).\nPour qui :\nOccasion :\nDe la part de :`,
-      `Hello, I would like to order a ${tier} "The covenant gift box" (jesuiskcciste.com/coffret).\nFor whom:\nOccasion:\nFrom:`,
-      `Olá, gostaria de encomendar um ${tier} «O cofre da aliança» (jesuiskcciste.com/coffret).\nPara quem:\nOcasião:\nDa parte de:`,
+      `Paix à vous, je voudrais commander un ${tier} « Le coffret de l’alliance » (jesuiskcciste.com/coffret).\nPour qui :\nOccasion :\nDe la part de :`,
+      `Peace be with you, I would like to order a ${tier} "The covenant gift box" (jesuiskcciste.com/coffret).\nFor whom:\nOccasion:\nFrom:`,
+      `A paz esteja convosco, gostaria de encomendar um ${tier} «O cofre da aliança» (jesuiskcciste.com/coffret).\nPara quem:\nOcasião:\nDa parte de:`,
     );
     return `https://wa.me/${GIFT_ORDER_PHONE}?text=${encodeURIComponent(text)}`;
   };

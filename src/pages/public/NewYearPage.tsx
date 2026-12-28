@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { Check, Copy, Gift, Maximize2, PenLine, RotateCcw, Share2, X } from 'lucide-react';
+import { AlarmClock, CalendarPlus, Check, Copy, Gift, Maximize2, PenLine, RotateCcw, Share2, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { ViewCount } from '@/features/views/ViewCount';
@@ -73,12 +73,44 @@ export function buildShareMessage(from: string, to: string, locale: Locale): str
     [`${hello}${to ? 'j’ai' : 'J’ai'} un cadeau surprise pour toi pour la nouvelle année ${YEAR} !`, `${hello}I have a surprise gift for you for the New Year ${YEAR}!`, `${hello}${to ? 't' : 'T'}enho um presente surpresa para ti para o Ano Novo ${YEAR}!`][t],
     ['Ouvre-le ici (attention, il est un peu têtu) :', 'Open it here (careful, it’s a bit stubborn):', 'Abre-o aqui (cuidado, é um pouco teimoso):'][t],
     url,
+    ['Mets l’alarme sur la carte : à minuit, ton téléphone te rappellera de l’ouvrir !', 'Set the alarm on the card: at midnight, your phone will remind you to open it!', 'Põe o alarme no cartão: à meia-noite, o teu telemóvel lembra-te de o abrir!'][t],
     '',
     from ? [`De la part de ${from}`, `From ${from}`, `Da parte de ${from}`][t] : '',
     'Je suis KCCiste · https://jesuiskcciste.com',
     [`Rejoignez le groupe WhatsApp : ${WHATSAPP_GROUP_URL}`, `Join the WhatsApp group: ${WHATSAPP_GROUP_URL}`, `Junte-se ao grupo WhatsApp: ${WHATSAPP_GROUP_URL}`][t],
   ];
-  return lines.filter((l, i) => l || i === 3).join('\n');
+  return lines.filter((l, i) => l || i === 4).join('\n');
+}
+
+/** Rappel à minuit (heure de Kinshasa) : événement d’agenda avec alarme et lien de la carte. */
+const EVENT_START = '20261231T230000Z';
+const EVENT_END = '20261231T231500Z';
+
+function reminderTexts(locale: Locale) {
+  const t = { fr: 0, en: 1, pt: 2 }[locale];
+  return {
+    title: [`Bonne année ${YEAR} ! Ouvrir mon cadeau`, `Happy New Year ${YEAR}! Open my gift`, `Feliz Ano Novo ${YEAR}! Abrir o meu presente`][t],
+    body: ['Il est minuit : ton cadeau surprise de la nouvelle année t’attend. Touche le lien pour l’ouvrir :', 'It is midnight: your New Year surprise gift is waiting. Tap the link to open it:', 'É meia-noite: o teu presente surpresa de Ano Novo espera por ti. Toca no link para o abrir:'][t],
+  };
+}
+
+export function googleCalendarUrl(cardUrl: string, locale: Locale): string {
+  const { title, body } = reminderTexts(locale);
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: title, dates: `${EVENT_START}/${EVENT_END}`, details: `${body}\n${cardUrl}\n\nJe suis KCCiste · https://jesuiskcciste.com`, ctz: 'Africa/Kinshasa' });
+  return `https://calendar.google.com/calendar/render?${q.toString()}`;
+}
+
+export function buildIcs(cardUrl: string, locale: Locale): string {
+  const { title, body } = reminderTexts(locale);
+  const esc = (v: string) => v.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Je suis KCCiste//Bonne annee//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT', `UID:bonne-annee-${YEAR}-${Date.now()}@jesuiskcciste.com`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+    `DTSTART:${EVENT_START}`, `DTEND:${EVENT_END}`, `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(`${body}\n${cardUrl}`)}`, `URL:${cardUrl}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(title)}`, 'TRIGGER:PT0S', 'END:VALARM',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(title)}`, 'TRIGGER:-PT10M', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR', '',
+  ].join('\r\n');
 }
 
 function useNow(): number {
@@ -360,6 +392,31 @@ export default function NewYearPage() {
     if (moved < 12 && performance.now() - press.current.t < 600) tryOpen();
   };
 
+  // Page ouverte à minuit : le cadeau s’ouvre tout seul.
+  const wasArrived = useRef(arrived);
+  useEffect(() => {
+    if (arrived && !wasArrived.current && phase === 'gift') {
+      setTaps(TAPS_TO_OPEN - 1);
+      window.setTimeout(() => document.querySelector<HTMLElement>('[data-ny-gift]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })), 50);
+    }
+    wasArrived.current = arrived;
+  }, [arrived, phase]);
+
+  // Le rappel ouvre la carte reçue (mêmes noms), dans la langue choisie.
+  const cardUrl = buildGreetingUrl(from, to, locale);
+  const [alarmSet, setAlarmSet] = useState(false);
+  const downloadIcs = () => {
+    const blob = new Blob([buildIcs(cardUrl, locale)], { type: 'text/calendar;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `bonne-annee-${YEAR}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    setAlarmSet(true);
+  };
+
   const replay = () => {
     setPhase('gift');
     setTaps(0);
@@ -459,6 +516,7 @@ export default function NewYearPage() {
                 <div
                   role="button"
                   tabIndex={0}
+                  data-ny-gift
                   aria-label={tx('Ouvrir le cadeau', 'Open the gift', 'Abrir o presente')}
                   onPointerDown={onBoxDown}
                   onPointerMove={onBoxMove}
@@ -571,6 +629,29 @@ export default function NewYearPage() {
                   <span className="font-semibold text-gold-700">{tx('P.-S. : ', 'P.S.: ', 'P.S.: ')}</span>{T(afterJoke)}
                 </p>
                 {from && <p className="mt-3 text-right text-sm font-semibold text-night">{tx(`De la part de ${from}`, `From ${from}`, `Da parte de ${from}`)}</p>}
+                {!arrived && (
+                  <div className="mt-3 rounded-2xl bg-night p-3 text-white">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-gold-200">
+                      <AlarmClock className="h-4 w-4" aria-hidden /> {tx('Mettre l’alarme pour minuit', 'Set the alarm for midnight', 'Pôr o alarme para a meia-noite')}
+                    </p>
+                    <p className="mt-1 text-xs text-white/70">
+                      {tx(
+                        'Dans la nuit du 31 décembre au 1er janvier, à minuit (heure de Kinshasa), votre téléphone vous rappellera d’ouvrir cette carte.',
+                        'On the night of 31 December, at midnight (Kinshasa time), your phone will remind you to open this card.',
+                        'Na noite de 31 de dezembro para 1 de janeiro, à meia-noite (hora de Kinshasa), o seu telemóvel vai lembrar-lhe de abrir este cartão.',
+                      )}
+                    </p>
+                    <div className="mt-2 flex gap-2">
+                      <a href={googleCalendarUrl(cardUrl, locale)} target="_blank" rel="noopener noreferrer" onClick={() => setAlarmSet(true)} className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-gold-400 px-3 py-2 text-xs font-bold text-night hover:bg-gold-300">
+                        <CalendarPlus className="h-4 w-4" aria-hidden /> {tx('Agenda Google', 'Google Calendar', 'Google Agenda')}
+                      </a>
+                      <button type="button" onClick={downloadIcs} className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-white/30 px-3 py-2 text-xs font-semibold text-white hover:bg-white/10">
+                        <AlarmClock className="h-4 w-4" aria-hidden /> {tx('Autre agenda / iPhone', 'Other calendar / iPhone', 'Outra agenda / iPhone')}
+                      </button>
+                    </div>
+                    {alarmSet && <p className="mt-2 text-[11px] text-emerald-300">{tx('Enregistrez l’événement dans votre agenda : l’alarme est déjà réglée.', 'Save the event in your calendar: the alarm is already set.', 'Guarde o evento na sua agenda: o alarme já está definido.')}</p>}
+                  </div>
+                )}
                 {mine && (
                   <p className="mt-3 rounded-2xl bg-gold-50 p-3 text-xs text-ink/75">
                     {tx('Votre cadeau est prêt', 'Your gift is ready', 'O seu presente está pronto')}

@@ -1,0 +1,20 @@
+[
+ {
+  "type": "SentenceBoundary",
+  "debut": 0.1,
+  "duree": 7.6752659,
+  "texte": "Dernière chose, très pratique : pour ne plus jamais perdre le lien, touchez « Ajouter un raccourci sur mon téléphone »."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 7.7252659,
+  "duree": 8.8039893,
+  "texte": "Suivez les petites étapes qui s'affichent, et une icône « Versets Ka-Cé-Cé » se place sur votre écran, à côté de vos applications."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 16.5292553,
+  "duree": 5.3191489,
+  "texte": "La prochaine fois, vous touchez l'icône, et les versets s'ouvrent tout de suite."
+ }
+]

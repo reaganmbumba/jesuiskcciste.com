@@ -1,0 +1,26 @@
+[
+ {
+  "type": "SentenceBoundary",
+  "debut": 0.1,
+  "duree": 1.9446808,
+  "texte": "Ce verset vous plaît ?"
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 1.9946808,
+  "duree": 2.3138297,
+  "texte": "Touchez « Lire en grand »."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 4.3085106,
+  "duree": 5.0265957,
+  "texte": "Le verset s'affiche en grand, bien lisible, comme pour lire à la chaire."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 9.3351064,
+  "duree": 4.8271276,
+  "texte": "En bas, avec les boutons moins et plus, vous réglez la taille des lettres."
+ }
+]

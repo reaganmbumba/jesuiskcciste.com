@@ -1,0 +1,26 @@
+[
+ {
+  "type": "SentenceBoundary",
+  "debut": 0.1,
+  "duree": 4.3632978,
+  "texte": "Revenez maintenant en arrière, et touchez l'étoile en haut de l'écran."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 4.4132978,
+  "duree": 3.9111702,
+  "texte": "Ici, vous retrouvez tous les versets que vous avez gardés."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 8.3244681,
+  "duree": 7.8989361,
+  "texte": "Prêcher avec » les ouvre l'un après l'autre, et « Copier tout » vous permet de les coller dans WhatsApp, par exemple."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 16.2234042,
+  "duree": 3.3079787,
+  "texte": "Ils restent enregistrés sur votre téléphone."
+ }
+]

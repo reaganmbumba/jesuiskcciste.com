@@ -1,0 +1,20 @@
+[
+ {
+  "type": "SentenceBoundary",
+  "debut": 0.1,
+  "duree": 3.0218085,
+  "texte": "Prenons un exemple : le mariage."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 3.0718085,
+  "duree": 3.2579787,
+  "texte": "Je touche la case… et les cartes arrivent."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 6.3297872,
+  "duree": 2.6063829,
+  "texte": "Chaque carte cache un verset."
+ }
+]

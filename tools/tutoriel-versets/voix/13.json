@@ -1,0 +1,26 @@
+[
+ {
+  "type": "SentenceBoundary",
+  "debut": 0.1,
+  "duree": 7.3037234,
+  "texte": "Retenez bien : tous ces versets sont tirés de la Genèse jusqu'au deuxième livre des Chroniques, dans la Bible du Rabbinat."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 7.3537234,
+  "duree": 4.6675532,
+  "texte": "Alors, le jour où l'on vous demande de prêcher, pas de panique !"
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 12.0212766,
+  "duree": 5.5984042,
+  "texte": "En quelques secondes, vous avez votre verset, son histoire, et son auteur."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 17.6196808,
+  "duree": 2.5132978,
+  "texte": "Que l'Éternel vous bénisse !"
+ }
+]

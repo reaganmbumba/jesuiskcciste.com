@@ -1,0 +1,20 @@
+[
+ {
+  "type": "SentenceBoundary",
+  "debut": 0.1,
+  "duree": 4.2984042,
+  "texte": "Pour découvrir un verset, il suffit de toucher une carte."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 4.3484042,
+  "duree": 5.1329787,
+  "texte": "Elle se retourne, et vous voyez la référence, avec le début du texte."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 9.481383,
+  "duree": 5.0398936,
+  "texte": "Vous pouvez aussi tout découvrir d'un coup, avec le bouton « Tout retourner »."
+ }
+]

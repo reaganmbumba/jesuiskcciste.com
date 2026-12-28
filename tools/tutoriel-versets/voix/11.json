@@ -1,0 +1,20 @@
+[
+ {
+  "type": "SentenceBoundary",
+  "debut": 0.1,
+  "duree": 2.343617,
+  "texte": "Vous cherchez un verset précis ?"
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 2.393617,
+  "duree": 5.0531915,
+  "texte": "Revenez à l'accueil, et touchez « Voir la liste complète et chercher »."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 7.4468085,
+  "duree": 5.5452127,
+  "texte": "Tapez un mot, par exemple « pardon », et tous les versets qui en parlent s'affichent."
+ }
+]

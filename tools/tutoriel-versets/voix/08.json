@@ -1,0 +1,14 @@
+[
+ {
+  "type": "SentenceBoundary",
+  "debut": 0.1,
+  "duree": 4.9367021,
+  "texte": "Pour garder ce verset, touchez l'étoile : « Garder pour ma prédication »."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 4.9867021,
+  "duree": 5.9175532,
+  "texte": "Pour passer au verset suivant, utilisez les flèches, ou glissez simplement le doigt sur l'écran."
+ }
+]

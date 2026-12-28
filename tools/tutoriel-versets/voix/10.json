@@ -1,0 +1,20 @@
+[
+ {
+  "type": "SentenceBoundary",
+  "debut": 0.1,
+  "duree": 2.7691489,
+  "texte": "Vous hésitez entre plusieurs versets ?"
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 2.8191489,
+  "duree": 2.8856383,
+  "texte": "Touchez « Mélanger et tirer »."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 5.7047872,
+  "duree": 4.2154255,
+  "texte": "Les cartes se mélangent, et la page choisit un verset pour vous."
+ }
+]

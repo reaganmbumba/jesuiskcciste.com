@@ -1,0 +1,26 @@
+[
+ {
+  "type": "SentenceBoundary",
+  "debut": 0.1,
+  "duree": 3.7930851,
+  "texte": "La page vous demande alors : pour quelle occasion ?"
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 3.8430851,
+  "duree": 2.5930851,
+  "texte": "En haut, il y a deux onglets."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 6.4361702,
+  "duree": 8.4574468,
+  "texte": "Nos événements », pour les circonstances de chez nous : le culte du sabbat, le mariage, le deuil, la naissance d'un enfant…"
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 14.893617,
+  "duree": 8.4707447,
+  "texte": "Et « Thèmes de prédication », pour les sujets que l'on prêche souvent : la foi, l'obéissance, la repentance, et bien d'autres."
+ }
+]

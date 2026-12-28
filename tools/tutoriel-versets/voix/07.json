@@ -1,0 +1,26 @@
+[
+ {
+  "type": "SentenceBoundary",
+  "debut": 0.1,
+  "duree": 1.6505319,
+  "texte": "Et ce n'est pas tout."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 1.7005319,
+  "duree": 5.2276595,
+  "texte": "Touchez « Bref historique » : on vous explique ce qui se passe dans ce passage."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 6.9281915,
+  "duree": 6.0638298,
+  "texte": "Puis touchez « L'auteur » : vous savez qui a écrit ce livre, et qui était cette personne."
+ },
+ {
+  "type": "SentenceBoundary",
+  "debut": 12.9920213,
+  "duree": 4.7207446,
+  "texte": "Comme ça, vous ne faites pas que lire : vous pouvez aussi expliquer."
+ }
+]

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { Check, Copy, Gift, Maximize2, PenLine, RotateCcw, Share2, X } from 'lucide-react';
+import { AlarmClock, Briefcase, CalendarPlus, Check, Copy, Gift, GraduationCap, Heart, HeartHandshake, Home, Plane, Sparkles, Sprout, Sun, type LucideIcon, Maximize2, PenLine, RotateCcw, Share2, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { ViewCount } from '@/features/views/ViewCount';
@@ -54,31 +54,88 @@ const AFTER_JOKES: Tri[] = [
   ['Si vous lisez ceci en 2027, vous êtes à l’heure. Sinon, la carte vous attend quand même.', 'If you read this in 2027, you’re on time. If not, the card still waits for you.', 'Se lê isto em 2027, chegou a tempo. Se não, o cartão espera por si na mesma.'],
 ];
 
+const MAX_WORD = 240;
+const MAX_WISHES = 3;
+
+/** Les vœux que l’on choisit de mettre dans le cadeau (codes courts dans le lien). */
+const WISHES: { code: string; icon: LucideIcon; label: Tri; text: Tri }[] = [
+  { code: 'paix', icon: Sun, label: ['Paix', 'Peace', 'Paz'], text: ['La paix de l’Éternel dans ton cœur et dans ta maison, tous les jours de 2027.', 'The peace of the Eternal in your heart and your home, every day of 2027.', 'A paz do Eterno no teu coração e na tua casa, todos os dias de 2027.'] },
+  { code: 'sante', icon: Heart, label: ['Santé', 'Health', 'Saúde'], text: ['Une santé solide : pas d’hôpital, pas de pharmacie, seulement des bonnes nouvelles.', 'Strong health: no hospital, no pharmacy, only good news.', 'Uma saúde forte: nada de hospital nem farmácia, só boas notícias.'] },
+  { code: 'foi', icon: Sparkles, label: ['Foi', 'Faith', 'Fé'], text: ['Une foi ferme en l’Éternel, le Dieu unique, qui ne fléchit pas devant les épreuves.', 'A firm faith in the Eternal, the one God, that does not bend in trials.', 'Uma fé firme no Eterno, o Deus único, que não se dobra nas provações.'] },
+  { code: 'famille', icon: Home, label: ['Famille', 'Family', 'Família'], text: ['Une famille unie, des repas joyeux et beaucoup de rires à la maison.', 'A united family, happy meals and lots of laughter at home.', 'Uma família unida, refeições alegres e muitas gargalhadas em casa.'] },
+  { code: 'travail', icon: Briefcase, label: ['Travail', 'Work', 'Trabalho'], text: ['Un travail béni, des portes qui s’ouvrent et le fruit de tes efforts.', 'Blessed work, doors that open and the fruit of your efforts.', 'Um trabalho abençoado, portas que se abrem e o fruto do teu esforço.'] },
+  { code: 'etudes', icon: GraduationCap, label: ['Études', 'Studies', 'Estudos'], text: ['La réussite dans tes études : de bonnes notes et la sagesse qui vient de l’Éternel.', 'Success in your studies: good marks and the wisdom that comes from the Eternal.', 'Sucesso nos estudos: boas notas e a sabedoria que vem do Eterno.'] },
+  { code: 'mariage', icon: HeartHandshake, label: ['Foyer', 'Home life', 'Lar'], text: ['Un foyer heureux : la patience, le respect et l’amour qui grandissent chaque jour.', 'A happy home: patience, respect and love that grow every day.', 'Um lar feliz: paciência, respeito e amor que crescem cada dia.'] },
+  { code: 'prosperite', icon: Sprout, label: ['Prospérité', 'Prosperity', 'Prosperidade'], text: ['La prospérité : que ce que tu sèmes en 2027 donne une belle récolte.', 'Prosperity: may what you sow in 2027 bring a fine harvest.', 'Prosperidade: que o que semeares em 2027 dê uma bela colheita.'] },
+  { code: 'voyage', icon: Plane, label: ['Voyages', 'Travels', 'Viagens'], text: ['Des voyages en sécurité, et toujours le chemin du retour à la maison.', 'Safe travels, and always the way back home.', 'Viagens em segurança, e sempre o caminho de volta a casa.'] },
+];
+const DEFAULT_WISHES = ['paix', 'sante', 'foi'];
+
+export interface Greeting { from: string; to: string; wishes: string[]; word: string }
+
+const parseWishes = (v: string | null) => (v ?? '').split(',').filter((c) => WISHES.some((w) => w.code === c)).filter((c, i, a) => a.indexOf(c) === i).slice(0, MAX_WISHES);
+const cleanWord = (v: string | null) => (v ?? '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, MAX_WORD);
+
 const clean = (v: string | null) => (v ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
 const pickOne = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
-export function buildGreetingUrl(from: string, to: string, locale: Locale): string {
+export function buildGreetingUrl({ from, to, wishes, word }: Greeting, locale: Locale): string {
   const q = new URLSearchParams();
   if (from) q.set('de', from);
   if (to) q.set('pour', to);
+  if (wishes.length) q.set('voeux', wishes.join(','));
+  if (word) q.set('mot', word);
   q.set('lang', locale);
   return `${PUBLIC_SITE_URL}${PATH}?${q.toString()}`;
 }
 
-export function buildShareMessage(from: string, to: string, locale: Locale): string {
-  const url = buildGreetingUrl(from, to, locale);
+export function buildShareMessage(g: Greeting, locale: Locale): string {
+  const { from, to } = g;
+  const url = buildGreetingUrl(g, locale);
   const t = { fr: 0, en: 1, pt: 2 }[locale];
   const hello = to ? `${to}, ` : '';
   const lines = [
     [`${hello}${to ? 'j’ai' : 'J’ai'} un cadeau surprise pour toi pour la nouvelle année ${YEAR} !`, `${hello}I have a surprise gift for you for the New Year ${YEAR}!`, `${hello}${to ? 't' : 'T'}enho um presente surpresa para ti para o Ano Novo ${YEAR}!`][t],
     ['Ouvre-le ici (attention, il est un peu têtu) :', 'Open it here (careful, it’s a bit stubborn):', 'Abre-o aqui (cuidado, é um pouco teimoso):'][t],
     url,
+    ['Mets l’alarme sur la carte : à minuit, ton téléphone te rappellera de l’ouvrir !', 'Set the alarm on the card: at midnight, your phone will remind you to open it!', 'Põe o alarme no cartão: à meia-noite, o teu telemóvel lembra-te de o abrir!'][t],
     '',
     from ? [`De la part de ${from}`, `From ${from}`, `Da parte de ${from}`][t] : '',
     'Je suis KCCiste · https://jesuiskcciste.com',
     [`Rejoignez le groupe WhatsApp : ${WHATSAPP_GROUP_URL}`, `Join the WhatsApp group: ${WHATSAPP_GROUP_URL}`, `Junte-se ao grupo WhatsApp: ${WHATSAPP_GROUP_URL}`][t],
   ];
-  return lines.filter((l, i) => l || i === 3).join('\n');
+  return lines.filter((l, i) => l || i === 4).join('\n');
+}
+
+/** Rappel à minuit (heure de Kinshasa) : événement d’agenda avec alarme et lien de la carte. */
+const EVENT_START = '20261231T230000Z';
+const EVENT_END = '20261231T231500Z';
+
+function reminderTexts(locale: Locale) {
+  const t = { fr: 0, en: 1, pt: 2 }[locale];
+  return {
+    title: [`Bonne année ${YEAR} ! Ouvrir mon cadeau`, `Happy New Year ${YEAR}! Open my gift`, `Feliz Ano Novo ${YEAR}! Abrir o meu presente`][t],
+    body: ['Il est minuit : ton cadeau surprise de la nouvelle année t’attend. Touche le lien pour l’ouvrir :', 'It is midnight: your New Year surprise gift is waiting. Tap the link to open it:', 'É meia-noite: o teu presente surpresa de Ano Novo espera por ti. Toca no link para o abrir:'][t],
+  };
+}
+
+export function googleCalendarUrl(cardUrl: string, locale: Locale): string {
+  const { title, body } = reminderTexts(locale);
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: title, dates: `${EVENT_START}/${EVENT_END}`, details: `${body}\n${cardUrl}\n\nJe suis KCCiste · https://jesuiskcciste.com`, ctz: 'Africa/Kinshasa' });
+  return `https://calendar.google.com/calendar/render?${q.toString()}`;
+}
+
+export function buildIcs(cardUrl: string, locale: Locale): string {
+  const { title, body } = reminderTexts(locale);
+  const esc = (v: string) => v.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Je suis KCCiste//Bonne annee//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT', `UID:bonne-annee-${YEAR}-${Date.now()}@jesuiskcciste.com`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+    `DTSTART:${EVENT_START}`, `DTEND:${EVENT_END}`, `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(`${body}\n${cardUrl}`)}`, `URL:${cardUrl}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(title)}`, 'TRIGGER:PT0S', 'END:VALARM',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(title)}`, 'TRIGGER:-PT10M', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR', '',
+  ].join('\r\n');
 }
 
 function useNow(): number {
@@ -98,6 +155,8 @@ const CSS = `
   box-shadow:inset 0 0 0 2px rgba(229,198,128,.55),inset 0 0 30px rgba(0,0,0,.35);transition:transform 1s cubic-bezier(.3,1.4,.5,1),opacity 1s}
 .ny-face.ny-top{background:linear-gradient(90deg,transparent 42%,#F3E3BB 42%,#D6AE5C 50%,#F3E3BB 58%,transparent 58%),linear-gradient(0deg,transparent 42%,#F3E3BB 42%,#D6AE5C 50%,#F3E3BB 58%,transparent 58%),linear-gradient(135deg,#2A4573,#13223F)}
 .ny-dots{background-image:radial-gradient(rgba(229,198,128,.35) 1.5px,transparent 1.6px);background-size:18px 18px}
+.ny-flip{transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
+.ny-side{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .ny-lid{transition:transform 1.1s cubic-bezier(.2,.9,.3,1),opacity 1.1s}
 .ny-loop{position:absolute;width:calc(var(--s)*.34);height:calc(var(--s)*.26);border:calc(var(--s)*.06) solid #E5C680;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;box-shadow:0 0 12px rgba(229,198,128,.6)}
 @keyframes ny-shake{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-10px) rotate(-6deg)}40%{transform:translateX(9px) rotate(5deg)}60%{transform:translateX(-7px) rotate(-4deg)}80%{transform:translateX(5px) rotate(2deg)}}
@@ -119,6 +178,10 @@ export default function NewYearPage() {
   const [params] = useSearchParams();
   const from = clean(params.get('de'));
   const to = clean(params.get('pour'));
+  const word = cleanWord(params.get('mot'));
+  const chosen = parseWishes(params.get('voeux'));
+  const wishes = (chosen.length ? chosen : DEFAULT_WISHES).map((c) => WISHES.find((w) => w.code === c)!);
+  const [flipped, setFlipped] = useState<number[]>([]);
   const now = useNow();
   const left = MIDNIGHT - now;
   const arrived = left <= 0;
@@ -147,7 +210,10 @@ export default function NewYearPage() {
   const [formFrom, setFormFrom] = useState(from);
   const [formTo, setFormTo] = useState('');
   const [copied, setCopied] = useState(false);
-  const [mine, setMine] = useState<{ from: string; to: string } | null>(null);
+  const [formWord, setFormWord] = useState('');
+  const [formWishes, setFormWishes] = useState<string[]>([]);
+  const [mine, setMine] = useState<Greeting | null>(null);
+  const toggleWish = (code: string) => setFormWishes((l) => (l.includes(code) ? l.filter((c) => c !== code) : l.length >= MAX_WISHES ? l : [...l, code]));
 
   const title = tx(`Bonne année ${YEAR}`, `Happy New Year ${YEAR}`, `Feliz Ano Novo ${YEAR}`);
   usePageMeta({
@@ -360,11 +426,37 @@ export default function NewYearPage() {
     if (moved < 12 && performance.now() - press.current.t < 600) tryOpen();
   };
 
+  // Page ouverte à minuit : le cadeau s’ouvre tout seul.
+  const wasArrived = useRef(arrived);
+  useEffect(() => {
+    if (arrived && !wasArrived.current && phase === 'gift') {
+      setTaps(TAPS_TO_OPEN - 1);
+      window.setTimeout(() => document.querySelector<HTMLElement>('[data-ny-gift]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })), 50);
+    }
+    wasArrived.current = arrived;
+  }, [arrived, phase]);
+
+  // Le rappel ouvre la carte reçue (mêmes noms), dans la langue choisie.
+  const cardUrl = buildGreetingUrl({ from, to, wishes: chosen, word }, locale);
+  const [alarmSet, setAlarmSet] = useState(false);
+  const downloadIcs = () => {
+    const blob = new Blob([buildIcs(cardUrl, locale)], { type: 'text/calendar;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `bonne-annee-${YEAR}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    setAlarmSet(true);
+  };
+
   const replay = () => {
     setPhase('gift');
     setTaps(0);
     setBubble(null);
     setShakeKey(0);
+    setFlipped([]);
     setAfterJoke(pickOne(AFTER_JOKES));
     view.current.vy = 0.35;
   };
@@ -375,14 +467,12 @@ export default function NewYearPage() {
   }, [left]);
 
   // Sans nom saisi, on envoie une carte sans signature (pas celle de la personne qui l’a envoyée).
-  const shareFrom = mine?.from ?? '';
-  const shareTo = mine?.to ?? '';
-  const message = buildShareMessage(shareFrom, shareTo, locale);
+  const message = buildShareMessage(mine ?? { from: '', to: '', wishes: [], word: '' }, locale);
   const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    setMine({ from: clean(formFrom), to: clean(formTo) });
+    setMine({ from: clean(formFrom), to: clean(formTo), wishes: formWishes, word: cleanWord(formWord) });
     setEditing(false);
   };
 
@@ -459,6 +549,7 @@ export default function NewYearPage() {
                 <div
                   role="button"
                   tabIndex={0}
+                  data-ny-gift
                   aria-label={tx('Ouvrir le cadeau', 'Open the gift', 'Abrir o presente')}
                   onPointerDown={onBoxDown}
                   onPointerMove={onBoxMove}
@@ -551,6 +642,57 @@ export default function NewYearPage() {
               </div>
             )}
 
+            {/* Les vœux cachés : cartes à retourner, puis le mot personnel. */}
+            <div className="ny-rise pointer-events-auto mt-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-200">
+                {to ? tx(`Dans ton cadeau, ${to} :`, `In your gift, ${to}:`, `No teu presente, ${to}:`) : tx('Dans ton cadeau :', 'In your gift:', 'No teu presente:')}
+                {' '}{tx(`${wishes.length} vœux cachés`, `${wishes.length} hidden wishes`, `${wishes.length} votos escondidos`)}
+              </p>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {wishes.map((w, i) => {
+                  const on = flipped.includes(i);
+                  const Icon = w.icon;
+                  return (
+                    <button
+                      key={w.code}
+                      type="button"
+                      onClick={(e) => {
+                        if (on) return;
+                        setFlipped((l) => [...l, i]);
+                        const r = e.currentTarget.getBoundingClientRect();
+                        burstRef.current(r.left + r.width / 2, r.top + r.height / 2);
+                        playSound('letter', i);
+                      }}
+                      aria-label={on ? T(w.text) : tx('Retourner la carte', 'Turn the card', 'Virar a carta')}
+                      className="ny-scene h-44 text-left"
+                    >
+                      <span className="ny-3d ny-flip relative block h-full w-full" style={{ transform: on ? 'rotateY(180deg)' : 'none' }}>
+                        <span className="ny-side absolute inset-0 grid place-items-center rounded-2xl border border-gold-300/60 bg-gradient-to-br from-night-600 to-night-900 shadow-lift">
+                          <span className="text-center">
+                            <Gift className="mx-auto h-7 w-7 text-gold-300" aria-hidden />
+                            <span className="mt-1 block font-display text-2xl font-semibold text-gold-200">{i + 1}</span>
+                            <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-white/60">{tx('Touchez', 'Tap', 'Toque')}</span>
+                          </span>
+                        </span>
+                        <span className="ny-side absolute inset-0 flex flex-col rounded-2xl bg-white p-2.5 text-ink shadow-lift" style={{ transform: 'rotateY(180deg)' }}>
+                          <Icon className="h-5 w-5 text-gold-600" aria-hidden />
+                          <span className="mt-1 text-xs font-bold text-night">{T(w.label)}</span>
+                          <span className="mt-1 text-[11px] leading-snug text-ink/75">{T(w.text)}</span>
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {word && (
+                <div className={`mt-4 rotate-[-1.5deg] rounded-2xl bg-[#FFF8E6] p-4 text-left text-night shadow-lift transition-all duration-700 ${flipped.length >= wishes.length ? 'opacity-100' : 'pointer-events-none max-h-0 overflow-hidden !p-0 opacity-0'}`}>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-700">{tx(`Le mot de ${from || 'ton expéditeur'}`, `A note from ${from || 'your sender'}`, `A mensagem de ${from || 'quem te enviou'}`)}</p>
+                  <p className="mt-1 whitespace-pre-line font-display text-lg italic leading-snug">« {word} »</p>
+                </div>
+              )}
+              {word && flipped.length < wishes.length && <p className="mt-2 text-[11px] text-white/60">{tx('Retournez les cartes : un mot personnel se cache derrière…', 'Turn the cards: a personal note is hiding behind…', 'Vire as cartas: há uma mensagem pessoal escondida…')}</p>}
+            </div>
+
             <div className="ny-scene ny-rise mt-6">
               <div ref={cardRef} className="pointer-events-auto rounded-3xl bg-white/95 p-5 text-left text-ink shadow-lift">
                 <p className="font-display text-lg font-semibold text-night">
@@ -571,11 +713,34 @@ export default function NewYearPage() {
                   <span className="font-semibold text-gold-700">{tx('P.-S. : ', 'P.S.: ', 'P.S.: ')}</span>{T(afterJoke)}
                 </p>
                 {from && <p className="mt-3 text-right text-sm font-semibold text-night">{tx(`De la part de ${from}`, `From ${from}`, `Da parte de ${from}`)}</p>}
+                {!arrived && (
+                  <div className="mt-3 rounded-2xl bg-night p-3 text-white">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-gold-200">
+                      <AlarmClock className="h-4 w-4" aria-hidden /> {tx('Mettre l’alarme pour minuit', 'Set the alarm for midnight', 'Pôr o alarme para a meia-noite')}
+                    </p>
+                    <p className="mt-1 text-xs text-white/70">
+                      {tx(
+                        'Dans la nuit du 31 décembre au 1er janvier, à minuit (heure de Kinshasa), votre téléphone vous rappellera d’ouvrir cette carte.',
+                        'On the night of 31 December, at midnight (Kinshasa time), your phone will remind you to open this card.',
+                        'Na noite de 31 de dezembro para 1 de janeiro, à meia-noite (hora de Kinshasa), o seu telemóvel vai lembrar-lhe de abrir este cartão.',
+                      )}
+                    </p>
+                    <div className="mt-2 flex gap-2">
+                      <a href={googleCalendarUrl(cardUrl, locale)} target="_blank" rel="noopener noreferrer" onClick={() => setAlarmSet(true)} className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-gold-400 px-3 py-2 text-xs font-bold text-night hover:bg-gold-300">
+                        <CalendarPlus className="h-4 w-4" aria-hidden /> {tx('Agenda Google', 'Google Calendar', 'Google Agenda')}
+                      </a>
+                      <button type="button" onClick={downloadIcs} className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-white/30 px-3 py-2 text-xs font-semibold text-white hover:bg-white/10">
+                        <AlarmClock className="h-4 w-4" aria-hidden /> {tx('Autre agenda / iPhone', 'Other calendar / iPhone', 'Outra agenda / iPhone')}
+                      </button>
+                    </div>
+                    {alarmSet && <p className="mt-2 text-[11px] text-emerald-300">{tx('Enregistrez l’événement dans votre agenda : l’alarme est déjà réglée.', 'Save the event in your calendar: the alarm is already set.', 'Guarde o evento na sua agenda: o alarme já está definido.')}</p>}
+                  </div>
+                )}
                 {mine && (
                   <p className="mt-3 rounded-2xl bg-gold-50 p-3 text-xs text-ink/75">
                     {tx('Votre cadeau est prêt', 'Your gift is ready', 'O seu presente está pronto')}
                     {mine.from ? tx(` : « de la part de ${mine.from} »`, `: “from ${mine.from}”`, `: «da parte de ${mine.from}»`) : ''}
-                    {mine.to ? tx(`, pour ${mine.to}`, `, for ${mine.to}`, `, para ${mine.to}`) : ''}.
+                    {mine.to ? tx(`, pour ${mine.to}`, `, for ${mine.to}`, `, para ${mine.to}`) : ''}{mine.word ? tx(', avec votre mot', ', with your note', ', com a sua mensagem') : ''}.
                     {' '}{tx('Envoyez-le maintenant :', 'Send it now:', 'Envie-o agora:')}
                   </p>
                 )}
@@ -590,6 +755,25 @@ export default function NewYearPage() {
                       {tx('Pour qui ? (facultatif)', 'For whom? (optional)', 'Para quem? (opcional)')}
                       <input value={formTo} onChange={(e) => setFormTo(e.target.value)} maxLength={MAX_NAME} className="mt-1 w-full rounded-xl border border-ink/15 px-3 py-2 text-sm text-ink focus:border-gold-500 focus:outline-none" placeholder={tx('Ex. : Maman Marie', 'E.g. Mama Marie', 'Ex.: Mamã Maria')} />
                     </label>
+                    <div className="text-xs font-semibold text-ink/70">
+                      {tx(`Les vœux à cacher dans le cadeau (jusqu’à ${MAX_WISHES})`, `Wishes to hide in the gift (up to ${MAX_WISHES})`, `Votos para esconder no presente (até ${MAX_WISHES})`)}
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        {WISHES.map((w) => {
+                          const on = formWishes.includes(w.code);
+                          return (
+                            <button key={w.code} type="button" onClick={() => toggleWish(w.code)} aria-pressed={on} className={`rounded-full border px-3 py-1 text-xs font-semibold ${on ? 'border-gold-500 bg-gold-400 text-night' : 'border-ink/15 text-ink/70 hover:bg-mist'}`}>
+                              {T(w.label)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {!formWishes.length && <span className="mt-1 block text-[11px] font-normal text-ink/50">{tx('Sans choix : paix, santé et foi.', 'If none: peace, health and faith.', 'Sem escolha: paz, saúde e fé.')}</span>}
+                    </div>
+                    <label className="block text-xs font-semibold text-ink/70">
+                      {tx('Votre mot personnel (facultatif)', 'Your personal note (optional)', 'A sua mensagem pessoal (opcional)')}
+                      <textarea value={formWord} onChange={(e) => setFormWord(e.target.value)} maxLength={MAX_WORD} rows={3} className="mt-1 w-full resize-none rounded-xl border border-ink/15 px-3 py-2 text-sm text-ink focus:border-gold-500 focus:outline-none" placeholder={tx('Ex. : Merci pour ton soutien cette année. Je prie pour toi !', 'E.g. Thank you for your support this year. I pray for you!', 'Ex.: Obrigado pelo teu apoio este ano. Oro por ti!')} />
+                      <span className="block text-right text-[10px] font-normal text-ink/40">{formWord.length}/{MAX_WORD}</span>
+                    </label>
                     <button type="submit" className="w-full rounded-full bg-night px-4 py-2.5 text-sm font-semibold text-white hover:bg-night/90">
                       {tx('Préparer mon cadeau', 'Prepare my gift', 'Preparar o meu presente')}
                     </button>
@@ -600,7 +784,7 @@ export default function NewYearPage() {
                       <Share2 className="h-4 w-4" aria-hidden /> {tx('Envoyer un cadeau sur WhatsApp', 'Send a gift on WhatsApp', 'Enviar um presente no WhatsApp')}
                     </a>
                     <div className="flex gap-2">
-                      <button type="button" onClick={() => { setFormFrom(mine?.from ?? ''); setFormTo(mine?.to ?? ''); setEditing(true); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-night/20 px-3 py-2 text-xs font-semibold text-night hover:bg-mist">
+                      <button type="button" onClick={() => { setFormFrom(mine?.from ?? ''); setFormTo(mine?.to ?? ''); setFormWord(mine?.word ?? ''); setFormWishes(mine?.wishes ?? []); setEditing(true); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-night/20 px-3 py-2 text-xs font-semibold text-night hover:bg-mist">
                         <PenLine className="h-4 w-4" aria-hidden /> {mine ? tx('Changer les noms', 'Change the names', 'Mudar os nomes') : tx('Mon cadeau avec mon nom', 'My gift with my name', 'O meu presente com o meu nome')}
                       </button>
                       <button type="button" onClick={() => void (typeof navigator.share === 'function' ? nativeShare() : copy())} className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-night/20 px-3 py-2 text-xs font-semibold text-night hover:bg-mist">

@@ -2,6 +2,7 @@ import { useParams } from 'react-router-dom';
 import { ArrowLeft, Download, Lock } from 'lucide-react';
 import { PageHeader } from '@/components/ui/Misc';
 import { ShareButtons } from '@/components/common/ShareButtons';
+import { PhotoSlideshow } from '@/components/common/PhotoSlideshow';
 import { Card, CardBody } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/States';
 import { PageLoader } from '@/components/ui/Spinner';
@@ -67,7 +68,9 @@ export default function NewsDetailPage() {
         {data.videoUrl
           ? <video src={data.videoUrl} poster={data.imageUrl ?? undefined} controls playsInline preload="metadata" className="mb-6 w-full rounded-2xl bg-black" />
           : data.gallery?.length
-            ? <div className={data.gallery.length > 6 ? 'mb-6 grid grid-cols-3 gap-2 sm:gap-3' : 'mb-6 grid gap-3 sm:grid-cols-3'}>{data.gallery.map((src) => <a key={src} href={src} target="_blank" rel="noreferrer"><img src={src} alt="" className={data.gallery!.length > 6 ? 'aspect-square w-full rounded-xl object-cover sm:aspect-[3/4] sm:rounded-2xl' : 'aspect-[3/4] w-full rounded-2xl object-cover'} loading="lazy" /></a>)}</div>
+            ? data.gallery.length > 6
+              ? <PhotoSlideshow photos={data.gallery} />
+              : <div className="mb-6 grid gap-3 sm:grid-cols-3">{data.gallery.map((src) => <a key={src} href={src} target="_blank" rel="noreferrer"><img src={src} alt="" className="aspect-[3/4] w-full rounded-2xl object-cover" loading="lazy" /></a>)}</div>
             : data.imageUrl && <img src={data.imageUrl} alt="" className="mb-6 w-full rounded-2xl object-cover" loading="lazy" />}
         {data.pageLink && (
           <ButtonLink to={data.pageLink.to} variant="primary" className="mb-6 w-full !justify-start text-left !whitespace-normal" icon={<Lock className="h-5 w-5 shrink-0" aria-hidden />}>{data.pageLink.label}</ButtonLink>

@@ -55,6 +55,7 @@ const PagnePage = lazy(() => import('@/pages/public/PagnePage'));
 const MemorialPage = lazy(() => import('@/pages/public/MemorialPage'));
 const CensusPage = lazy(() => import('@/pages/public/CensusPage'));
 const WhatsappCensusPage = lazy(() => import('@/pages/public/WhatsappCensusPage'));
+const ClosingReportPage = lazy(() => import('@/pages/public/ClosingReportPage'));
 const NotFoundPage = lazy(() => import('@/pages/public/NotFoundPage'));
 const ForbiddenPage = lazy(() => import('@/pages/public/ForbiddenPage'));
 const CommunityPage = lazy(() => import('@/pages/community/CommunityPage'));
@@ -296,6 +297,7 @@ export function AppRoutes() {
         <Route path="memorial/:slug" element={<MemorialPage />} />
         <Route path="recensement" element={<CensusPage />} />
         <Route path="recensement-whatsapp" element={<WhatsappCensusPage />} />
+        <Route path="compte-rendu" element={<ClosingReportPage />} />
         <Route path="acces-refuse" element={<ForbiddenPage />} />
         <Route element={<RedirectIfAuthenticated />}>
           <Route path="connexion" element={<LoginPage />} />

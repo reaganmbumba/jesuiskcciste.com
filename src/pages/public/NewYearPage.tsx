@@ -605,10 +605,13 @@ export default function NewYearPage() {
             {/* La photo cachée dans le cadeau : elle sort la première, dans un cadre doré. */}
             <div className="ny-pop ny-float relative mx-auto mb-4 w-40 sm:w-48">
               <div className="absolute -inset-3 rounded-[2rem] bg-gold-300/30 blur-xl" aria-hidden />
-              <img src={GIFT_PHOTO} alt="" width={640} height={854} className="relative aspect-[3/4] w-full rounded-[1.6rem] border-4 border-gold-300 object-cover object-top shadow-[0_0_40px_rgba(229,198,128,.55)]" />
+              <img src={GIFT_PHOTO} alt={tx('Le Prophète DIZOLELE-MPUNGU WAFIDUSWA Isaac', 'The Prophet DIZOLELE-MPUNGU WAFIDUSWA Isaac', 'O Profeta DIZOLELE-MPUNGU WAFIDUSWA Isaac')} width={640} height={854} className="relative aspect-[3/4] w-full rounded-[1.6rem] border-4 border-gold-300 object-cover object-top shadow-[0_0_40px_rgba(229,198,128,.55)]" />
               <Sparkles className="absolute -right-3 -top-3 h-7 w-7 text-gold-200 drop-shadow" aria-hidden />
               <Sparkles className="absolute -bottom-2 -left-3 h-5 w-5 text-gold-300 drop-shadow" aria-hidden />
             </div>
+            <p className="ny-pop mx-auto -mt-1 mb-4 max-w-xs text-xs font-semibold leading-snug text-gold-100/90" style={{ animationDelay: '.3s' }}>
+              {tx('Le Prophète DIZOLELE-MPUNGU WAFIDUSWA Isaac donne la bénédiction', 'The Prophet DIZOLELE-MPUNGU WAFIDUSWA Isaac gives the blessing', 'O Profeta DIZOLELE-MPUNGU WAFIDUSWA Isaac dá a bênção')}
+            </p>
             {from && (
               <p className="animate-fade-up text-sm font-semibold uppercase tracking-[0.2em] text-gold-200/90">
                 {tx(`${from} vous souhaite`, `${from} wishes you`, `${from} deseja-lhe`)}

@@ -51,7 +51,6 @@ const PAGES: Record<string, [string, string]> = {
   '/radio/rediffusions': ['Réécouter les émissions de la radio', 'Les émissions de Radio Je suis KCCiste déjà diffusées, par rubrique : prédications, Journal KCC, Tosungana, prière.'],
   '/recensement': ['Recensement des fidèles : faites-vous compter', 'Une fiche par foyer, en 2 minutes : aidez l’Église Bon Nouveau Message (KCC) à savoir combien nous sommes par paroisse, par pays et par âge.'],
   '/recensement-whatsapp': ['Recensement du groupe WhatsApp Je suis KCCiste : combien sommes-nous ?', 'Un clic pour vous faire recenser : votre paroisse, votre nom, Homme ou Femme. Combien de KCCistes dans chaque paroisse ?'],
-  '/compte-rendu': ['Compte rendu de la partie culturelle · Culte de clôture 2026', 'Remplissez la fiche, ajoutez vos photos : le site prépare un rapport PDF propre à envoyer par WhatsApp. Avant le dimanche 3 janvier 2027.'],
   '/memorial': ['Mémorial', 'En mémoire des fidèles de l’Église Bon Nouveau Message (KCC) rappelés à Dieu : photo, biographie et messages de condoléances à leur famille.'],
   '/emplois': ['Opportunités et emplois', 'Chaque jour, jusqu’à 50 offres d’emploi réelles en RD Congo et en Angola, avec le lien de l’annonce d’origine. Rejoignez aussi le groupe WhatsApp Je suis KCCiste 4 Opportunité et emploi.'],
   '/communaute': ['Un seul peuple, partout dans le monde', 'Découvrez l’organisation de la communauté et retrouvez les vôtres.'],

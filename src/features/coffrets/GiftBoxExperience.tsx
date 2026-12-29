@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Download, Gift, Mail, Pause, Play, RotateCcw, Share2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Film, Gift, Image as ImageIcon, Mail, Music, Pause, Play, RotateCcw, Share2, VolumeX, X } from 'lucide-react';
 import { playSound } from '@/features/games/sounds';
-import { findOccasion, findVerse, midName, triOf, verseLabel, type GiftBoxData, type Locale3 } from '@/content/coffrets';
+import { drawKeepsake, initials } from './keepsake';
+import { GIFT_MUSIC, canMakeStatusVideo, makeStatusVideo, statusShareText, type StatusVideo } from './statusVideo';
+import { findOccasion, findVerse, midName, triOf, verseLabel, type GiftBoxData } from '@/content/coffrets';
 
 /**
  * Ouverture du coffret, étape par étape :
@@ -61,7 +63,7 @@ function Stars() {
 
 const mid = midName;
 
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(-2).map((w) => w[0]?.toUpperCase() ?? '').join('');
+
 
 function Portrait({ url, name, size = 'h-52 w-52' }: { url: string | null; name: string; size?: string }) {
   return (
@@ -73,99 +75,6 @@ function Portrait({ url, name, size = 'h-52 w-52' }: { url: string | null; name:
       </div>
     </div>
   );
-}
-
-function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
-  const words = text.split(/\s+/);
-  const lines: string[] = [];
-  let line = '';
-  for (const w of words) {
-    const test = line ? `${line} ${w}` : w;
-    if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w; } else line = test;
-  }
-  if (line) lines.push(line);
-  return lines;
-}
-
-/** Image souvenir 1080 × 1350 (statut WhatsApp, Facebook). */
-async function drawKeepsake(canvas: HTMLCanvasElement, box: GiftBoxData, l: Locale3) {
-  const W = 1080; const H = 1350;
-  canvas.width = W; canvas.height = H;
-  const ctx = canvas.getContext('2d')!;
-  try { await document.fonts?.ready; } catch { /* polices du système */ }
-  const serif = '"Fraunces Variable", Georgia, serif';
-  const sans = '"Plus Jakarta Sans Variable", system-ui, sans-serif';
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#0E1830'); bg.addColorStop(1, '#1D2C52');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 90; i++) {
-    ctx.globalAlpha = 0.2 + Math.random() * 0.6;
-    ctx.fillStyle = '#F3E3BB';
-    ctx.beginPath(); ctx.arc(Math.random() * W, Math.random() * H, Math.random() * 2.4 + 0.6, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  const gold = ctx.createLinearGradient(0, 0, W, H);
-  gold.addColorStop(0, '#F3E3BB'); gold.addColorStop(0.5, '#C49643'); gold.addColorStop(1, '#E5C680');
-  ctx.strokeStyle = gold; ctx.lineWidth = 6; ctx.strokeRect(36, 36, W - 72, H - 72);
-  ctx.lineWidth = 2; ctx.strokeRect(54, 54, W - 108, H - 108);
-
-  const occ = findOccasion(box.occasion);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#E5C680';
-  ctx.font = `600 34px ${sans}`;
-  ctx.fillText(triOf(occ.headline, l).toUpperCase(), W / 2, 125);
-
-  // Photo dans un cadre doré.
-  const cx = W / 2; const cy = 330; const R = 170;
-  ctx.beginPath(); ctx.arc(cx, cy, R + 14, 0, Math.PI * 2); ctx.fillStyle = gold; ctx.fill();
-  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = '#1D2C52'; ctx.fill();
-  let drew = false;
-  if (box.photoUrl) {
-    try {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.src = box.photoUrl;
-      await img.decode();
-      const s = Math.max((R * 2) / img.naturalWidth, (R * 2) / img.naturalHeight) || 1;
-      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
-      ctx.drawImage(img, cx - (img.naturalWidth * s) / 2, cy - (img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
-      ctx.restore();
-      drew = true;
-    } catch { /* photo illisible : initiales */ }
-  }
-  if (!drew) {
-    ctx.fillStyle = '#F3E3BB'; ctx.font = `600 150px ${serif}`; ctx.textBaseline = 'middle';
-    ctx.fillText(initials(box.recipient) || '♥', cx, cy + 8); ctx.textBaseline = 'alphabetic';
-  }
-
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = `600 76px ${serif}`;
-  const hello = triOf(['Paix à toi,', 'Peace be with you,', 'Paz para ti,'], l);
-  ctx.fillText(hello, W / 2, 610);
-  ctx.fillStyle = '#F3E3BB';
-  let size = 84;
-  ctx.font = `600 ${size}px ${serif}`;
-  while (ctx.measureText(`${box.recipient} !`).width > W - 180 && size > 44) { size -= 4; ctx.font = `600 ${size}px ${serif}`; }
-  ctx.fillText(l === 'fr' ? `${box.recipient} !` : `${box.recipient}!`, W / 2, 700);
-
-  const verse = findVerse(box.verseRef);
-  let y = 800;
-  if (verse) {
-    ctx.fillStyle = 'rgba(255,255,255,.92)';
-    ctx.font = `italic 400 36px ${serif}`;
-    let lines = wrapLines(ctx, `« ${triOf(verse.text, l)} »`, W - 220);
-    if (lines.length > 6) { lines = lines.slice(0, 6); lines[5] = `${lines[5].replace(/[\s,;:.!?»]*$/, '')}… »`; }
-    for (const line of lines) { ctx.fillText(line, W / 2, y); y += 48; }
-    ctx.fillStyle = '#E5C680'; ctx.font = `600 32px ${sans}`;
-    ctx.fillText(verseLabel(verse, l), W / 2, y + 10);
-    y += 60;
-  }
-  if (box.sender) {
-    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `400 34px ${sans}`;
-    ctx.fillText(triOf([`Avec amour, ${mid(box.sender)}`, `With love, ${mid(box.sender)}`, `Com amor, ${mid(box.sender)}`], l), W / 2, Math.min(y + 30, H - 160));
-  }
-  ctx.fillStyle = '#E5C680'; ctx.font = `700 30px ${sans}`;
-  ctx.fillText('Je suis KCCiste · jesuiskcciste.com', W / 2, H - 92);
 }
 
 export function GiftBoxExperience({ box, example = false, onClose }: { box: GiftBoxData; example?: boolean; onClose?: () => void }) {
@@ -202,8 +111,53 @@ export function GiftBoxExperience({ box, example = false, onClose }: { box: Gift
     playSound('tap');
   };
 
+  // Musique douce pendant l’ouverture (baissée pendant le vocal).
+  const musicRef = useRef<HTMLAudioElement>(null);
+  const [musicOn, setMusicOn] = useState(true);
+  const MUSIC_VOL = 0.35;
+  const startMusic = () => {
+    const m = musicRef.current;
+    if (!m || !musicOn) return;
+    m.volume = MUSIC_VOL;
+    void m.play().catch(() => undefined);
+  };
+  const toggleMusic = () => {
+    const m = musicRef.current;
+    if (!m) return;
+    if (musicOn) { m.pause(); setMusicOn(false); } else { setMusicOn(true); m.volume = playing ? 0.06 : MUSIC_VOL; void m.play().catch(() => undefined); }
+  };
+  useEffect(() => { if (musicRef.current) musicRef.current.volume = playing ? 0.06 : MUSIC_VOL; }, [playing]);
+
+  // Vidéo du coffret pour le statut (tout le contenu, avec la musique et le vocal).
+  const [video, setVideo] = useState<StatusVideo | null>(null);
+  const [videoProgress, setVideoProgress] = useState<number | null>(null);
+  const [videoError, setVideoError] = useState(false);
+  const videoUrl = useMemo(() => (video ? URL.createObjectURL(video.blob) : null), [video]);
+  useEffect(() => () => { if (videoUrl) URL.revokeObjectURL(videoUrl); }, [videoUrl]);
+  const prepareVideo = async () => {
+    setVideoError(false); setVideoProgress(0);
+    const wasPlaying = musicOn && !!musicRef.current && !musicRef.current.paused;
+    musicRef.current?.pause();
+    try {
+      const ac = new AudioContext();
+      try { setVideo(await makeStatusVideo(box, l, ac, setVideoProgress)); } finally { void ac.close(); }
+    } catch { setVideoError(true); }
+    setVideoProgress(null);
+    if (wasPlaying) void musicRef.current?.play().catch(() => undefined);
+  };
+  const videoName = (ext: string) => `coffret-${box.recipient.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'kcc'}.${ext}`;
+  const shareVideo = async () => {
+    if (!video || !videoUrl) return;
+    const file = new File([video.blob], videoName(video.ext), { type: video.blob.type });
+    try {
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: statusShareText(box, l) }); return; }
+    } catch { return; /* partage annulé */ }
+    const a = document.createElement('a'); a.href = videoUrl; a.download = file.name; a.click();
+  };
+
   const openBox = () => {
     if (lidOff) return;
+    startMusic();
     setShake((x) => x + 1);
     playSound('drop');
     window.setTimeout(() => { setLidOff(true); setBurst((x) => x + 1); playSound('win'); }, 650);
@@ -248,6 +202,7 @@ export function GiftBoxExperience({ box, example = false, onClose }: { box: Gift
   return (
     <div className="fixed inset-0 z-[55] h-[100dvh] w-screen overflow-hidden bg-gradient-to-b from-night-950 via-night-900 to-night-800 text-white">
       <style>{CSS}</style>
+      <audio ref={musicRef} src={GIFT_MUSIC} loop preload="auto" />
       <Stars />
       <Confetti burst={burst} />
 
@@ -266,7 +221,9 @@ export function GiftBoxExperience({ box, example = false, onClose }: { box: Gift
             </Link>
           )}
           {(example || onClose) && <span className="rounded-full bg-gold-300/90 px-3 py-1 text-xs font-bold uppercase tracking-wide text-night">{onClose ? tt('Aperçu', 'Preview', 'Pré-visualização') : tt('Exemple', 'Example', 'Exemplo')}</span>}
-          <span className="w-10" />
+          <button type="button" onClick={toggleMusic} aria-label={musicOn ? tt('Couper la musique', 'Mute the music', 'Desligar a música') : tt('Remettre la musique', 'Turn the music on', 'Ligar a música')} className="grid h-10 w-10 place-items-center rounded-full bg-white/10 backdrop-blur hover:bg-white/20">
+            {musicOn ? <Music className="h-5 w-5" aria-hidden /> : <VolumeX className="h-5 w-5" aria-hidden />}
+          </button>
         </div>
       </div>
 
@@ -377,14 +334,41 @@ export function GiftBoxExperience({ box, example = false, onClose }: { box: Gift
               {imageUrl ? <img src={imageUrl} alt={tt('Image souvenir', 'Keepsake picture', 'Imagem de recordação')} className="h-full w-full object-cover" /> : <div className="h-full w-full animate-pulse" />}
             </div>
             <div className="mt-5 flex flex-col gap-2.5">
-              <button type="button" onClick={() => void shareImage()} disabled={!imageUrl} className="inline-flex items-center justify-center gap-2 rounded-full bg-gold-300 px-5 py-3 font-semibold text-night disabled:opacity-50">
-                <Share2 className="h-5 w-5" aria-hidden /> {tt('Mettre en statut ou partager', 'Post as status or share', 'Pôr no estado ou partilhar')}
-              </button>
-              {imageUrl && (
-                <a href={imageUrl} download={fileName} className="inline-flex items-center justify-center gap-2 rounded-full border border-white/30 px-5 py-2.5 text-sm font-semibold">
-                  <Download className="h-4 w-4" aria-hidden /> {tt('Enregistrer l’image', 'Save the picture', 'Guardar a imagem')}
-                </a>
+              {canMakeStatusVideo() && !video && (
+                videoProgress === null ? (
+                  <button type="button" onClick={() => void prepareVideo()} disabled={!imageUrl} className="inline-flex items-center justify-center gap-2 rounded-full bg-gold-300 px-5 py-3 font-semibold text-night disabled:opacity-50">
+                    <Film className="h-5 w-5" aria-hidden /> {tt('Mettre tout le coffret en statut (vidéo)', 'Post the whole box as a status (video)', 'Pôr todo o cofre no estado (vídeo)')}
+                  </button>
+                ) : (
+                  <div className="rounded-2xl border border-gold-300/40 bg-white/5 p-3 text-sm">
+                    <p className="font-semibold text-gold-100">{tt('Préparation de ta vidéo, avec la musique…', 'Making your video, with the music…', 'A preparar o teu vídeo, com a música…')} {Math.round(videoProgress * 100)} %</p>
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/15"><div className="h-full bg-gold-300 transition-[width]" style={{ width: `${videoProgress * 100}%` }} /></div>
+                    <p className="mt-2 text-xs text-white/60">{tt('Garde cette page ouverte jusqu’à la fin.', 'Keep this page open until it finishes.', 'Mantém esta página aberta até ao fim.')}</p>
+                  </div>
+                )
               )}
+              {video && videoUrl && (
+                <>
+                  <video src={videoUrl} controls playsInline className="mx-auto max-h-56 rounded-xl border border-gold-300/40" />
+                  <button type="button" onClick={() => void shareVideo()} className="inline-flex items-center justify-center gap-2 rounded-full bg-gold-300 px-5 py-3 font-semibold text-night">
+                    <Share2 className="h-5 w-5" aria-hidden /> {tt('Mettre la vidéo en statut', 'Post the video as a status', 'Pôr o vídeo no estado')}
+                  </button>
+                  <a href={videoUrl} download={videoName(video.ext)} className="inline-flex items-center justify-center gap-2 rounded-full border border-white/30 px-5 py-2.5 text-sm font-semibold">
+                    <Download className="h-4 w-4" aria-hidden /> {tt('Enregistrer la vidéo', 'Save the video', 'Guardar o vídeo')}
+                  </a>
+                </>
+              )}
+              {videoError && <p className="text-sm text-gold-100">{tt('La vidéo n’a pas pu être faite sur ce téléphone. Partage l’image ci-dessous.', 'The video could not be made on this phone. Share the picture below.', 'O vídeo não pôde ser feito neste telemóvel. Partilha a imagem abaixo.')}</p>}
+              <div className="flex justify-center gap-2">
+                <button type="button" onClick={() => void shareImage()} disabled={!imageUrl} className="inline-flex items-center justify-center gap-2 rounded-full border border-white/30 px-4 py-2.5 text-sm font-semibold disabled:opacity-50">
+                  <ImageIcon className="h-4 w-4" aria-hidden /> {tt('Partager l’image', 'Share the picture', 'Partilhar a imagem')}
+                </button>
+                {imageUrl && (
+                  <a href={imageUrl} download={fileName} aria-label={tt('Enregistrer l’image', 'Save the picture', 'Guardar a imagem')} className="inline-flex items-center justify-center gap-2 rounded-full border border-white/30 px-4 py-2.5 text-sm font-semibold">
+                    <Download className="h-4 w-4" aria-hidden />
+                  </a>
+                )}
+              </div>
               <div className="mt-2 flex justify-center gap-4 text-sm">
                 <button type="button" onClick={() => { setI(0); setLidOff(false); setVerseOpen(false); setRevealed(box.wishes.map(() => false)); }} className="inline-flex items-center gap-1.5 text-white/75 hover:text-white">
                   <RotateCcw className="h-4 w-4" aria-hidden /> {tt('Rouvrir', 'Open again', 'Abrir de novo')}

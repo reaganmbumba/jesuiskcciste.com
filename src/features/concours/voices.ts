@@ -528,7 +528,7 @@ export async function getMySpace(key: string): Promise<MySpace | null> {
   };
 }
 
-export interface DrawRow { regId: string; pool: string; pos: number; singerName: string; parish: string; singerKey: string; whatsapp: string; paid: boolean }
+export interface DrawRow { regId: string; pool: string; pos: number; singerName: string; parish: string; singerKey: string; whatsapp: string; paid: boolean; createdAt: string }
 
 /** Administration : le tirage, avec le WhatsApp de chaque chanteur. */
 export async function listDraw(): Promise<DrawRow[]> {
@@ -538,7 +538,7 @@ export async function listDraw(): Promise<DrawRow[]> {
   type R = { reg_id: string; pool: string; pos: number; singer_name: string; parish: string; singer_key: string };
   return ((data ?? []) as R[]).map((r) => {
     const reg = regs.find((x) => x.id === r.reg_id);
-    return { regId: r.reg_id, pool: r.pool, pos: r.pos, singerName: r.singer_name, parish: r.parish, singerKey: r.singer_key, whatsapp: reg?.whatsapp ?? '', paid: !!reg?.paid };
+    return { regId: r.reg_id, pool: r.pool, pos: r.pos, singerName: r.singer_name, parish: r.parish, singerKey: r.singer_key, whatsapp: reg?.whatsapp ?? '', paid: !!reg?.paid, createdAt: reg?.createdAt ?? '' };
   });
 }
 
@@ -550,7 +550,7 @@ export function drawMessage(d: DrawRow, abroadPayment = ''): string {
   return [
     'Paix à vous !',
     '',
-    `🎤 *La Belle Voix KCC* : ${d.singerName}, vous êtes dans le *${d.pool}*.`,
+    `*La Belle Voix KCC* : ${d.singerName}, vous êtes dans le *${d.pool}*.`,
     '',
     'Voici votre lien personnel pour tout le concours. Ouvrez-le chaque jour : chaque nouveau duel y apparaît tout seul, avec le bouton pour enregistrer votre voix.',
     `${myUrl(d.singerKey)}?lang=fr`,

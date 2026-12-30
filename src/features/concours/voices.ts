@@ -22,6 +22,29 @@ const PRIVATE_BUCKET = 'belle-voix';
 export const RECORD_HOURS = 24;
 /** Prix pour 32 chanteurs (2 $ × 2 chanteurs × 64 duels = 256 $, partagés 50 / 30 / 20 %). */
 export const PRIZES = { singers: 32, total: 256, places: [128, 77, 51], shares: [50, 30, 20] };
+
+/**
+ * Prix selon le nombre d'inscrits, comme le fait le site : groupes de 4 (un reste de 1 ou 2
+ * chanteurs va dans les autres groupes), chacun contre chacun, puis tableau de 2 à 32 places
+ * (64 à partir de 32 groupes) et match pour la 3e place. 2 $ par chanteur et par duel, tout partagé 50 / 30 / 20 %.
+ */
+export function prizesFor(n: number): { singers: number; duels: number; total: number; places: number[] } {
+  if (n < 2) return { singers: n, duels: 0, total: 0, places: [0, 0, 0] };
+  const full = Math.floor(n / 4);
+  const r = n % 4;
+  const sizes = Array(full).fill(4) as number[];
+  if (full === 0) sizes.push(r);
+  else if (r >= 3) sizes.push(r);
+  else for (let i = 0; i < r; i++) sizes[i % sizes.length] += 1;
+  const groupDuels = sizes.reduce((t, x) => t + (x * (x - 1)) / 2, 0);
+  let q = 2;
+  while (q * 2 <= Math.min(2 * sizes.length, 64)) q *= 2;
+  const duels = groupDuels + (q - 1) + (q >= 4 ? 1 : 0);
+  const total = duels * 2 * MATCH_FEE_USD;
+  const places = PRIZES.shares.map((x) => Math.round((total * x) / 100));
+  return { singers: n, duels, total, places };
+}
+const MATCH_FEE_USD = 2;
 /** Durée maximale d'un enregistrement, en secondes. */
 export const MAX_RECORD_SECONDS = 120;
 /** Date d'ouverture d'un duel qui attend encore des voix. */
@@ -485,6 +508,7 @@ export async function setPrivateSetting(key: string, value: string) {
 /* ------------------------------------------------------------------ */
 const LABEL_WORDS: [string, string, string][] = [
   ['Match pour la 3e place', 'Third-place match', 'Jogo do 3.º lugar'],
+  ['Trente-deuxième de finale', 'Round of 64', 'Trinta-e-dois-avos de final'],
   ['Seizième de finale', 'Round of 32', 'Dezasseis-avos de final'],
   ['Huitième de finale', 'Round of 16', 'Oitavos de final'],
   ['Quart de finale', 'Quarter-final', 'Quartos de final'],

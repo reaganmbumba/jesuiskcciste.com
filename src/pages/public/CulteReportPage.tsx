@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { AlertCircle, Camera, Check, CheckCircle2, Download, ImagePlus, Loader2, Minus, Plus, RotateCcw, Send, X } from 'lucide-react';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import {
@@ -39,6 +40,12 @@ export default function CulteReportPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
 
+  // Plein écran : la page du site derrière ne défile plus.
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, []);
   useEffect(() => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(f)); } catch { /* stockage plein */ } }, [f]);
 
   const set = <K extends keyof ReportForm>(k: K, v: ReportForm[K]) => setF((o) => ({ ...o, [k]: v }));
@@ -89,7 +96,7 @@ export default function CulteReportPage() {
       setSent({ form: f, photos });
       setF(emptyForm()); setPhotos([]); setTried(false);
       try { localStorage.removeItem(DRAFT_KEY); } catch { /* rien */ }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.getElementById('cr-plein-ecran')?.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e) {
       setError(e instanceof Error ? e.message : tx('L’envoi a échoué. Réessayez.', 'Sending failed. Try again.', 'O envio falhou. Tente de novo.'));
     } finally { setSending(null); }
@@ -124,11 +131,13 @@ export default function CulteReportPage() {
   };
 
   return (
-    <div className="bg-[#fbf8f5] pb-16">
+    <div id="cr-plein-ecran" className="fixed inset-0 z-[55] h-[100dvh] w-screen overflow-y-auto overscroll-contain bg-[#fbf8f5] pb-16">
       {/* Bandeau */}
       <header className="relative overflow-hidden bg-gradient-to-br from-[#b8452a] to-[#8f3320] px-5 pb-20 pt-9 text-white">
         <div className="pointer-events-none absolute -right-16 -top-12 h-56 w-56 animate-[spin_18s_linear_infinite] rounded-full border-[28px] border-white/10" aria-hidden />
-        <div className="relative mx-auto max-w-2xl">
+        <Link to="/" aria-label={tx('Fermer et revenir au site', 'Close and go back to the site', 'Fechar e voltar ao site')}
+          className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25"><X className="h-5 w-5" aria-hidden /></Link>
+        <div className="relative mx-auto max-w-2xl pr-10">
           <p className="text-[13px] font-semibold opacity-90">{L.youthOrg}</p>
           <h1 className="mt-2 text-[2rem] font-extrabold leading-[1.08] sm:text-[2.6rem]">{tx('Compte rendu du culte de clôture 2026', 'Report on the 2026 closing service', 'Relatório do culto de encerramento 2026')}</h1>
           <p className="mt-3 max-w-xl text-[15px] opacity-90">
@@ -163,7 +172,7 @@ export default function CulteReportPage() {
           </div>
         ) : (
           <>
-            <div className="sticky top-20 z-20 mb-3.5 rounded-2xl border border-[#e6ddd5] bg-white/95 px-4 py-2.5 shadow-sm backdrop-blur">
+            <div className="sticky top-2 z-20 mb-3.5 rounded-2xl border border-[#e6ddd5] bg-white/95 px-4 py-2.5 shadow-sm backdrop-blur">
               <div className="flex justify-between text-xs font-semibold text-[#6b625b]"><span>{tx('Votre rapport', 'Your report', 'O seu relatório')}</span><span className="tabular-nums">{progress} %</span></div>
               <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#efe7e0]"><div className="h-full rounded-full bg-gradient-to-r from-[#b8452a] to-[#25d366] transition-all duration-500" style={{ width: `${progress}%` }} /></div>
             </div>

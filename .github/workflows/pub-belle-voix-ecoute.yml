@@ -1,0 +1,33 @@
+name: Pub Belle Voix KCC (écoute de contrôle)
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['tools/pub-belle-voix/ecoute.txt', '.github/workflows/pub-belle-voix-ecoute.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  ecoute:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install openai-whisper
+      - name: Transcrire
+        working-directory: tools/pub-belle-voix
+        run: |
+          mkdir -p ecoute
+          for d in $(cat ecoute.txt); do for f in $d/*.mp3; do n=$(basename $f .mp3); whisper $f --model small --language fr --output_format txt --output_dir ecoute/$d >/dev/null 2>&1; done; done
+      - name: Enregistrer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/pub-belle-voix/ecoute
+          git diff --cached --quiet || git commit -m "Écoute de contrôle de la pub Belle Voix KCC"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

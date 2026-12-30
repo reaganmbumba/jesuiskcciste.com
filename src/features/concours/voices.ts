@@ -485,6 +485,7 @@ export async function setPrivateSetting(key: string, value: string) {
 /* ------------------------------------------------------------------ */
 const LABEL_WORDS: [string, string, string][] = [
   ['Match pour la 3e place', 'Third-place match', 'Jogo do 3.º lugar'],
+  ['Seizième de finale', 'Round of 32', 'Dezasseis-avos de final'],
   ['Huitième de finale', 'Round of 16', 'Oitavos de final'],
   ['Quart de finale', 'Quarter-final', 'Quartos de final'],
   ['Demi-finale', 'Semi-final', 'Meia-final'],

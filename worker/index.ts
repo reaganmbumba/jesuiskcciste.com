@@ -86,10 +86,28 @@ async function giftMeta(id: string, env: Env): Promise<Meta | null> {
   return { title: `${t[0]}${row.recipient}`, description: t[1], image: '/images/coffret-partage.jpg' };
 }
 
+/** Duel du concours des artistes (/concours/<code>) : les deux artistes et leurs paroisses. */
+async function duelMeta(id: string, env: Env): Promise<Meta | null> {
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/artist_duels?select=label,a_name,a_parish,b_name,b_parish&id=eq.${id}&limit=1`, {
+    headers: { apikey: env.SUPABASE_ANON_KEY!, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}` },
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!res.ok) return null;
+  const r = ((await res.json()) as Row[])[0];
+  if (!r?.a_name || !r.b_name) return null;
+  return {
+    title: `🎤 ${r.a_name} contre ${r.b_name} : votez !`,
+    description: `${r.label} · ${r.a_parish} contre ${r.b_parish}. Écoutez les deux voix, puis votez avec votre nom. Concours des artistes KCC.`,
+    image: '/images/concours-artistes-partage.jpg',
+  };
+}
+
 async function findMeta(url: URL, env: Env): Promise<Meta | null> {
   if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return null;
   const gift = /^\/coffret\/([a-z0-9]{10})\/?$/.exec(url.pathname);
   if (gift) return giftMeta(gift[1], env);
+  const duel = /^\/concours\/([a-z0-9]{8})\/?$/.exec(url.pathname);
+  if (duel) return duelMeta(duel[1], env);
   for (const r of ROUTES) {
     const m = r.re.exec(url.pathname);
     if (!m) continue;

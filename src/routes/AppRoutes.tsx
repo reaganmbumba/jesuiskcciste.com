@@ -5,7 +5,7 @@ import {
   Bell, Award, BarChart3, BookOpenCheck, CalendarDays, Building2, FileClock, GraduationCap, HandCoins, HandHeart,
   LayoutDashboard, Megaphone, Medal, MessageCircle, Mic, Video, Music2, Settings, ShieldCheck, ShoppingBag, User, Users,
   LayoutGrid, FileText, Radio, Headphones, Briefcase, UserRoundPlus, CalendarCheck, Flame,
-  ClipboardList, Swords, Gift,
+  ClipboardList, Swords, Gift, Mic2,
 } from 'lucide-react';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { DashboardLayout, type SideItem } from '@/layouts/DashboardLayout';
@@ -72,6 +72,8 @@ const MeetingsPage = lazy(() => import('@/pages/community/MeetingsPage'));
 const DebatesPage = lazy(() => import('@/pages/community/DebatesPage'));
 const DebatePage = lazy(() => import('@/pages/community/DebatePage'));
 const ChallengesPage = lazy(() => import('@/pages/community/ChallengesPage'));
+const ArtistContestPage = lazy(() => import('@/pages/community/ArtistContestPage'));
+const ArtistDuelPage = lazy(() => import('@/pages/community/ArtistDuelPage'));
 const ThreeSignsGamePage = lazy(() => import('@/pages/community/ThreeSignsGamePage'));
 const ThreeBallsGamePage = lazy(() => import('@/pages/community/ThreeBallsGamePage'));
 const FireworksGamePage = lazy(() => import('@/pages/community/FireworksGamePage'));
@@ -137,6 +139,7 @@ const AdminJobs = lazy(() => import('@/pages/admin/AdminJobs'));
 const AdminNotifications = lazy(() => import('@/pages/admin/AdminNotifications'));
 const AdminMemorial = lazy(() => import('@/pages/admin/AdminMemorial'));
 const AdminCoffrets = lazy(() => import('@/pages/admin/AdminCoffrets'));
+const AdminConcours = lazy(() => import('@/pages/admin/AdminConcours'));
 const AdminCensus = lazy(() => import('@/pages/admin/AdminCensus'));
 const AdminWhatsappCensus = lazy(() => import('@/pages/admin/AdminWhatsappCensus'));
 const AdminGamePlayers = lazy(() => import('@/pages/admin/AdminGamePlayers'));
@@ -187,6 +190,7 @@ const ADMIN_MENU: (SideItem & { permission: Permission })[] = [
   { to: '/admin/notifications', label: 'Notifications', icon: Bell, permission: 'settings.manage' },
   { to: '/admin/memorial', label: 'Mémorial', icon: Flame, permission: 'settings.manage' },
   { to: '/admin/coffrets', label: 'Coffrets de l’alliance', icon: Gift, permission: 'settings.manage' },
+  { to: '/admin/concours', label: 'Concours des artistes', icon: Mic2, permission: 'settings.manage' },
   { to: '/reunions', label: 'Réunions en vidéo', icon: Video, permission: 'moderation' },
   { to: '/admin/journaux', label: 'Journaux d’audit', icon: FileClock, permission: 'audit.read' },
   { to: '/admin/parametres', label: 'Paramètres', icon: ShieldCheck, permission: 'settings.manage' },
@@ -263,6 +267,8 @@ export function AppRoutes() {
         <Route path="debats/:id" element={<DebatePage />} />
         <Route path="challenges" element={<ChallengesPage />} />
         <Route path="challenges/:id" element={<ChallengePage />} />
+        <Route path="concours" element={<ArtistContestPage />} />
+        <Route path="concours/:id" element={<ArtistDuelPage />} />
         <Route path="jeux/trois-signes" element={<ThreeSignsGamePage />} />
         <Route path="jeux/trois-balles" element={<ThreeBallsGamePage />} />
         <Route path="jeux/feux-unicite" element={<FireworksGamePage />} />
@@ -355,6 +361,7 @@ export function AppRoutes() {
           <Route element={<RequirePermission permission="settings.manage" />}><Route path="notifications" element={<AdminNotifications />} /></Route>
           <Route element={<RequirePermission permission="settings.manage" />}><Route path="memorial" element={<AdminMemorial />} /></Route>
           <Route element={<RequirePermission permission="settings.manage" />}><Route path="coffrets" element={<AdminCoffrets />} /></Route>
+          <Route element={<RequirePermission permission="settings.manage" />}><Route path="concours" element={<AdminConcours />} /></Route>
           <Route element={<RequirePermission permission="settings.manage" />}><Route path="contenu" element={<AdminSiteContent />} /></Route>
           <Route element={<RequirePermission permission="settings.manage" />}><Route path="textes" element={<AdminPageTexts />} /></Route>
           <Route element={<RequirePermission permission="audit.read" />}><Route path="journaux" element={<AdminAudit />} /></Route>

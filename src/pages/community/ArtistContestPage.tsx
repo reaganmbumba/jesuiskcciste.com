@@ -7,7 +7,7 @@ import { useI18n } from '@/i18n';
 import { cn } from '@/utils/format';
 import { isSupabaseConfigured } from '@/config/env';
 import {
-  autoTick, duelLabel, listDrawPublic, EXAMPLE_GROUP_ID, forfeit, isWaiting, PHASES, POINTS, PRIZES, RECORD_HOURS, QUALIFIED_PER_GROUP, REGISTRATION, examplePool, listGroupsPublic, standings, type VoiceGroupSummary,
+  autoTick, duelLabel, listDrawPublic, prizesFor, EXAMPLE_GROUP_ID, forfeit, isWaiting, PHASES, POINTS, PRIZES, RECORD_HOURS, QUALIFIED_PER_GROUP, REGISTRATION, examplePool, listGroupsPublic, standings, type VoiceGroupSummary,
 } from '@/features/concours/voices';
 
 const short = (parish: string) => parish.replace(/^(Paroisse|Section autonome)\s+(de\s+|du\s+|des\s+|d[’']\s*)?/i, '').replace(/\s*\(.*\)$/, '');
@@ -21,9 +21,10 @@ export default function ArtistContestPage() {
   const open = list.filter((d) => now >= new Date(d.opensAt).getTime() && now < new Date(d.closesAt).getTime());
   const soon = list.filter((d) => now < new Date(d.opensAt).getTime()).reverse();
   const closed = list.filter((d) => now >= new Date(d.closesAt).getTime());
-  const pools = [...new Set(list.map((d) => d.pool).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const pools = [...new Set(list.map((d) => d.pool).filter(Boolean))].sort((a, b) => a.length - b.length || a.localeCompare(b));
   const drawn = useAsync(() => (isSupabaseConfigured ? listDrawPublic() : Promise.resolve([])), []);
   const forming = (drawn.data ?? []).filter((p) => !pools.includes(p.pool));
+  const signed = (drawn.data ?? []).reduce((t, p) => t + p.singers.length, 0);
 
   const steps = [
     { icon: Swords, text: tx('Groupes de 4 chanteurs, comme au football. Chacun affronte les 3 autres en duel : 1 contre 1.', 'Groups of 4 singers, like in football. Each one faces the other 3 in a duel: 1 on 1.', 'Grupos de 4 cantores, como no futebol. Cada um enfrenta os outros 3 em duelo: 1 contra 1.') },
@@ -58,8 +59,8 @@ export default function ArtistContestPage() {
       <ContestHero
         eyebrow={tx('Concours de chant KCC · Janvier 2027', 'KCC singing contest · January 2027', 'Concurso de canto KCC · Janeiro 2027')}
         title="La Belle Voix KCC"
-        text={tx('Des groupes de 4 comme au football, des duels 1 contre 1, et un classement par points. Le nom et la paroisse de chaque chanteur et de chaque votant sont affichés.', 'Groups of 4 like in football, 1-on-1 duels, and a points table. The name and parish of every singer and every voter are shown.', 'Grupos de 4 como no futebol, duelos 1 contra 1 e uma classificação por pontos. O nome e a paróquia de cada cantor e de cada votante são mostrados.')}
-        chips={[tx('Inscription gratuite', 'Free sign-up', 'Inscrição grátis'), tx(`${REGISTRATION.matchFee} par duel`, `${REGISTRATION.matchFee} per duel`, `${REGISTRATION.matchFee} por duelo`), tx(`1er prix ${PRIZES.places[0]} $`, `1st prize $${PRIZES.places[0]}`, `1.º prémio ${PRIZES.places[0]} $`)]}
+        text={tx('Ouvert à tous les KCCistes du monde, dans tous les pays. Des groupes de 4 comme au football, des duels 1 contre 1, et un classement par points. Le nom et la paroisse de chaque chanteur et de chaque votant sont affichés.', 'Open to all KCCistes around the world, in every country. Groups of 4 like in football, 1-on-1 duels, and a points table. The name and parish of every singer and every voter are shown.', 'Aberto a todos os KCCistas do mundo, em todos os países. Grupos de 4 como no futebol, duelos 1 contra 1 e uma classificação por pontos. O nome e a paróquia de cada cantor e de cada votante são mostrados.')}
+        chips={[tx('KCCistes du monde entier', 'KCCistes worldwide', 'KCCistas do mundo inteiro'), tx('Inscription gratuite', 'Free sign-up', 'Inscrição grátis'), tx(`${REGISTRATION.matchFee} par duel`, `${REGISTRATION.matchFee} per duel`, `${REGISTRATION.matchFee} por duelo`), tx(`1er prix ${PRIZES.places[0]} $`, `1st prize $${PRIZES.places[0]}`, `1.º prémio ${PRIZES.places[0]} $`)]}
       />
       <div className="container-page max-w-2xl pb-16 pt-8">
         <Link to="/concours/inscription" className="mb-6 flex items-center gap-3 rounded-2xl bg-gradient-to-b from-gold-300 to-gold-500 p-4 text-night shadow-glow">
@@ -67,7 +68,7 @@ export default function ArtistContestPage() {
           <span className="flex-1"><b className="block text-lg">{tx('Tu chantes bien ? Inscris-toi', 'Do you sing well? Sign up', 'Cantas bem? Inscreve-te')}</b>
             <span className="text-sm">{REGISTRATION.fee
               ? tx(`Ouvert à tous · inscription ${REGISTRATION.fee}`, `Open to everyone · sign-up ${REGISTRATION.fee}`, `Aberto a todos · inscrição ${REGISTRATION.fee}`)
-              : tx(`Ouvert à tous · inscription gratuite · jusqu’au ${REGISTRATION.deadline.fr}`, `Open to everyone · free sign-up · until ${REGISTRATION.deadline.en}`, `Aberto a todos · inscrição grátis · até ${REGISTRATION.deadline.pt}`)}</span></span>
+              : tx(`Ouvert à tous les KCCistes du monde · inscription gratuite · jusqu’au ${REGISTRATION.deadline.fr}`, `Open to all KCCistes worldwide · free sign-up · until ${REGISTRATION.deadline.en}`, `Aberto a todos os KCCistas do mundo · inscrição grátis · até ${REGISTRATION.deadline.pt}`)}</span></span>
           <ChevronRight className="h-5 w-5" aria-hidden />
         </Link>
         <ol className="grid gap-3 sm:grid-cols-2">
@@ -95,7 +96,25 @@ export default function ArtistContestPage() {
               </li>
             ))}
           </ol>
-          <p className="mt-2 text-sm text-ink/75">{tx(`Avec ${PRIZES.singers} chanteurs : ${PRIZES.total} $ de participations, partagés ${PRIZES.shares.join(' / ')} %. Les prix changent avec le nombre d’inscrits.`, `With ${PRIZES.singers} singers: $${PRIZES.total} of entries, shared ${PRIZES.shares.join(' / ')} %. The prizes change with the number of singers.`, `Com ${PRIZES.singers} cantores: ${PRIZES.total} $ de participações, divididos ${PRIZES.shares.join(' / ')} %. Os prémios mudam com o número de inscritos.`)}</p>
+          <p className="mt-2 text-sm text-ink/75">{tx(`Avec ${PRIZES.singers} chanteurs : ${PRIZES.total} $ de participations, partagés ${PRIZES.shares.join(' / ')} %.`, `With ${PRIZES.singers} singers: $${PRIZES.total} of entries, shared ${PRIZES.shares.join(' / ')} %.`, `Com ${PRIZES.singers} cantores: ${PRIZES.total} $ de participações, divididos ${PRIZES.shares.join(' / ')} %.`)}</p>
+          <h3 className="mt-4 font-semibold text-night">{tx('Les prix selon le nombre d’inscrits', 'Prizes by number of singers', 'Prémios segundo o número de inscritos')}</h3>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-xs uppercase text-ink/70"><th className="py-1.5">{tx('Inscrits', 'Singers', 'Inscritos')}</th><th>{tx('Duels', 'Duels', 'Duelos')}</th><th>Total</th><th>{tx('1er', '1st', '1.º')}</th><th>{tx('2e', '2nd', '2.º')}</th><th>{tx('3e', '3rd', '3.º')}</th></tr></thead>
+              <tbody>
+                {[...(signed >= 2 && ![8, 16, 24, 32, 48, 64, 80, 100, 128, 160, 200].includes(signed) ? [signed] : []), 8, 16, 24, 32, 48, 64, 80, 100, 128, 160, 200].sort((a, b) => a - b).map((n) => {
+                  const p = prizesFor(n);
+                  return (
+                    <tr key={n} className={cn('border-t border-night/5', n === signed ? 'bg-gold-100 font-semibold' : '')}>
+                      <td className="py-1.5">{n}{n === signed ? tx(' (aujourd’hui)', ' (today)', ' (hoje)') : ''}</td><td>{p.duels}</td><td>{p.total} $</td>
+                      <td className="font-semibold text-night">{p.places[0]} $</td><td>{p.places[1]} $</td><td>{p.places[2]} $</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-sm text-ink/75">{tx(`Chaque chanteur paie ${REGISTRATION.matchFee} par duel ; tout l’argent des duels est partagé entre les 3 premiers. Ces montants supposent que tous les chanteurs paient leurs duels.${signed ? ` Inscrits aujourd’hui : ${signed}.` : ''}`, `Each singer pays ${REGISTRATION.matchFee} per duel; all the duel money is shared among the top 3. These amounts assume every singer pays for their duels.${signed ? ` Singers today: ${signed}.` : ''}`, `Cada cantor paga ${REGISTRATION.matchFee} por duelo; todo o dinheiro dos duelos é dividido entre os 3 primeiros. Estes valores supõem que todos os cantores pagam os seus duelos.${signed ? ` Inscritos hoje: ${signed}.` : ''}`)}</p>
         </section>
         <section className="mt-8 rounded-2xl bg-white p-5 shadow-soft">
           <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night"><CalendarDays className="h-5 w-5 text-gold-600" aria-hidden /> {tx('Le calendrier', 'The calendar', 'O calendário')}</h2>
@@ -107,6 +126,7 @@ export default function ArtistContestPage() {
               </li>
             ))}
           </ul>
+          <p className="mt-2 text-sm text-ink/75">{tx('S’il y a 32 groupes ou plus (127 inscrits ou plus) : journées de groupe les 11, 14 et 17 janvier, puis 32es de finale le 19 et 16es le 21.', 'With 32 groups or more (127 singers or more): group matchdays on 11, 14 and 17 January, then round of 64 on the 19th and round of 32 on the 21st.', 'Com 32 grupos ou mais (127 inscritos ou mais): jornadas de grupo a 11, 14 e 17 de janeiro, depois trinta-e-dois-avos a 19 e dezasseis-avos a 21.')}</p>
         </section>
 
         {groups.loading ? <Skeleton className="mt-8 h-32" /> : (

@@ -13,7 +13,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { DUEL_PARISHES } from '@/features/games/duel';
 import { audioKind } from '@/features/coffrets/coffrets';
 import { formatWhatsapp, whatsappLink } from '@/lib/whatsappNumber';
-import { KIND_LABEL, listEntryRegs, listSent, markSent, pendingMessages } from '@/features/concours/messages';
+import { groupDigest, KIND_LABEL, lastGroupSent, listEntryRegs, markGroupSent, listSent, markSent, pendingMessages } from '@/features/concours/messages';
 import {
   deleteRegistration, listRegistrations, setRegistrationPaid, type ArtistRegistration,
   addVoiceAdmin, autoTick, drawMessage, getAutoOn, listDraw, myUrl, setAutoOn, type DrawRow, getPrivateSetting, setPrivateSetting, closeGroupNow, createGroup, deleteGroup, isWaiting, singerMessage, singerUrl, deleteVote, groupShareMessage, groupUrl, listGroupsAdmin, listVotesAdmin,
@@ -347,6 +347,34 @@ function AbroadPayment({ value, onSaved }: { value: string; onSaved: () => void 
   );
 }
 
+/** Message pour les groupes WhatsApp : les nouveautés depuis le dernier envoi, en un seul texte. */
+function GroupNewsPanel({ groups }: { groups: AdminGroup[] }) {
+  const { notify } = useToast();
+  const data = useAsync(async () => ({ draw: await listDraw(), since: await lastGroupSent().catch(() => 0) }), []);
+  const [lang, setLang] = useState<'fr' | 'en' | 'pt'>('fr');
+  const text = data.data ? groupDigest(data.data.draw, groups, data.data.since, lang) : null;
+  const sent = async () => { try { await markGroupSent(); notify('Marqué envoyé.'); await data.reload(); } catch (e) { notify(errText(e), 'error'); } };
+  return (
+    <Card className="mb-6">
+      <CardBody className="space-y-3">
+        <h2 className="font-display text-lg font-semibold text-night">Message pour les groupes WhatsApp</h2>
+        <p className="text-sm text-ink/65">Toutes les nouveautés depuis le dernier message envoyé{data.data?.since ? ` (${fmtKin(new Date(data.data.since).toISOString())})` : ''}, en un seul texte : nouveaux inscrits, groupes complets, duels, votes, résultats. Rien de privé dedans.</p>
+        <div className="flex gap-2">{(['fr', 'en', 'pt'] as const).map((l) => <Button key={l} size="sm" variant={lang === l ? 'gold' : 'outline'} onClick={() => setLang(l)}>{l.toUpperCase()}</Button>)}</div>
+        {data.loading ? <Skeleton className="h-20" /> : !text ? <p className="text-sm text-ink/55">Rien de nouveau depuis le dernier message.</p> : (
+          <>
+            <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-2xl bg-mist p-3 font-sans text-sm text-night">{text}</pre>
+            <div className="flex flex-wrap gap-2">
+              <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white"><MessageCircle className="h-4 w-4" /> Partager sur WhatsApp</a>
+              <Button size="sm" variant="outline" icon={<Copy className="h-4 w-4" />} onClick={() => copyText(text, notify)}>Copier</Button>
+              <Button size="sm" variant="ghost" onClick={() => void sent()}>Marquer envoyé (dans toutes les langues)</Button>
+            </div>
+          </>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
 /** Messages WhatsApp à envoyer maintenant, au rythme du concours. */
 function MessagesPanel({ abroad, groups }: { abroad: string; groups: AdminGroup[] }) {
   const { notify } = useToast();
@@ -452,6 +480,7 @@ export default function AdminConcours() {
       </div>
       <Registrations regs={regs} />
       <AbroadPayment value={abroad.data ?? ''} onSaved={() => void abroad.reload()} />
+      <GroupNewsPanel groups={list} />
       <MessagesPanel abroad={abroad.data ?? ''} groups={list} />
       <AutoPanel abroad={abroad.data ?? ''} onChange={() => void groups.reload()} />
       <NewGroupForm regs={regs.data ?? []} onCreated={() => void groups.reload()} />

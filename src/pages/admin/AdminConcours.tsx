@@ -13,6 +13,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { DUEL_PARISHES } from '@/features/games/duel';
 import { audioKind } from '@/features/coffrets/coffrets';
 import { formatWhatsapp, whatsappLink } from '@/lib/whatsappNumber';
+import { KIND_LABEL, listEntryRegs, listSent, markSent, pendingMessages } from '@/features/concours/messages';
 import {
   deleteRegistration, listRegistrations, setRegistrationPaid, type ArtistRegistration,
   addVoiceAdmin, autoTick, drawMessage, getAutoOn, listDraw, myUrl, setAutoOn, type DrawRow, getPrivateSetting, setPrivateSetting, closeGroupNow, createGroup, deleteGroup, isWaiting, singerMessage, singerUrl, deleteVote, groupShareMessage, groupUrl, listGroupsAdmin, listVotesAdmin,
@@ -346,6 +347,44 @@ function AbroadPayment({ value, onSaved }: { value: string; onSaved: () => void 
   );
 }
 
+/** Messages WhatsApp à envoyer maintenant, au rythme du concours. */
+function MessagesPanel({ abroad, groups }: { abroad: string; groups: AdminGroup[] }) {
+  const { notify } = useToast();
+  const data = useAsync(async () => {
+    const [draw, regs, sent] = await Promise.all([listDraw(), listEntryRegs(), listSent()]);
+    return { draw, regs, sent };
+  }, []);
+  const [done, setDone] = useState<Set<string>>(new Set());
+  const items = data.data ? pendingMessages(data.data.draw, groups, data.data.regs, data.data.sent, abroad).filter((m) => !done.has(m.key)) : [];
+  const mark = async (key: string) => {
+    setDone((s) => new Set(s).add(key));
+    try { await markSent(key); } catch (e) { notify(errText(e), 'error'); }
+  };
+  return (
+    <Card className="mb-6">
+      <CardBody className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-lg font-semibold text-night">Messages à envoyer maintenant ({items.length})</h2>
+          <Button size="sm" variant="ghost" onClick={() => void data.reload()}>Actualiser</Button>
+        </div>
+        <p className="text-sm text-ink/65">Le texte est prêt, dans la langue du chanteur (d’après son numéro). Touchez « WhatsApp », puis « Envoyer » dans WhatsApp : le message est alors marqué « envoyé ». Les numéros restent privés.</p>
+        {data.loading ? <Skeleton className="h-20" /> : items.length === 0 ? <p className="text-sm text-ink/55">Rien à envoyer pour le moment.</p> : (
+          <ul className="divide-y divide-night/5">
+            {items.slice(0, 60).map((m) => (
+              <li key={m.key} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+                <span className="min-w-0 flex-1"><Badge tone={m.kind === 'rappel' ? 'red' : m.kind === 'bienvenue' ? 'neutral' : 'gold'}>{KIND_LABEL[m.kind]}</Badge> <b className="ml-1">{m.singer.singerName}</b> <span className="text-ink/55">({m.singer.pool})</span></span>
+                <a href={m.link} target="_blank" rel="noreferrer" onClick={() => void mark(m.key)} className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
+                <Button size="sm" variant="outline" icon={<Copy className="h-4 w-4" />} onClick={() => copyText(m.text, notify)}>Copier</Button>
+                <button type="button" onClick={() => void mark(m.key)} className="text-xs font-semibold text-ink/55 hover:underline">Déjà envoyé</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
 /** Concours automatique : marche/arrêt, tirage et lien personnel de chaque chanteur. */
 function AutoPanel({ abroad, onChange }: { abroad: string; onChange: () => void }) {
   const { notify } = useToast();
@@ -367,14 +406,14 @@ function AutoPanel({ abroad, onChange }: { abroad: string; onChange: () => void 
           <h2 className="font-display text-lg font-semibold text-night">Concours automatique</h2>
           {on.data !== undefined && <Badge tone={on.data ? 'green' : 'red'}>{on.data ? 'En marche' : 'Arrêté'}</Badge>}
         </div>
-        <p className="text-sm text-ink/65">Le 9 janvier à 8 h (Kinshasa), le site tire au sort les groupes avec tous les inscrits. Groupes de 3 à 5 chanteurs jusqu’à 80 inscrits. Ensuite, chaque duel est créé tout seul à son jour (groupes du 11 au 19 janvier, 16es le 21 s’il y a 48 inscrits ou plus, 8es le 23, quarts le 25, demies le 27, 3e place le 28, finale le 29), et les 2 premiers de chaque groupe passent tout seuls. Égalité dans un duel à élimination : le chanteur qui a le meilleur classement de groupe passe. Vous pouvez toujours ajouter un vocal ou arrêter un vote ci-dessous. Si vous supprimez un duel automatique, il est recréé avec un nouveau délai de 24 heures.</p>
+        <p className="text-sm text-ink/65">Chaque inscrit reçoit son groupe tout de suite (3 groupes ouverts à la fois, en évitant la même paroisse et le même lieu). Le 9 janvier à 8 h (Kinshasa), les groupes sont fermés : un groupe de 1 ou 2 chanteurs est réparti dans les autres. S’il y a trop de qualifiés pour un tableau de 2, 4, 8, 16 ou 32, les 1ers passent d’abord, puis les meilleurs 2es. Ensuite, chaque duel est créé tout seul à son jour (groupes du 11 au 19 janvier, 16es le 21 s’il y a 16 groupes ou plus, 8es le 23, quarts le 25, demies le 27, 3e place le 28, finale le 29), et les 2 premiers de chaque groupe passent tout seuls. Égalité dans un duel à élimination : le chanteur qui a le meilleur classement de groupe passe. Vous pouvez toujours ajouter un vocal ou arrêter un vote ci-dessous. Si vous supprimez un duel automatique, il est recréé avec un nouveau délai de 24 heures.</p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" loading={busy} onClick={() => void toggle()}>{on.data ? 'Arrêter le concours automatique' : 'Remettre en marche'}</Button>
           <Button size="sm" variant="ghost" onClick={async () => { await autoTick(); await draw.reload(); onChange(); notify('Vérifié.'); }}>Vérifier maintenant</Button>
         </div>
         {rows.length === 0 ? <p className="text-sm text-ink/55">Le tirage n’est pas encore fait.</p> : (
           <div className="space-y-3">
-            <p className="text-sm text-ink/70">Après le tirage, envoyez <b>une seule fois</b> à chaque chanteur son message : il contient son lien personnel, où il trouvera tous ses duels.</p>
+            <p className="text-sm text-ink/70">Les groupes et le lien personnel de chaque chanteur (le message de bienvenue est dans « Messages à envoyer »).</p>
             {pools.map((p) => (
               <div key={p}>
                 <h3 className="text-sm font-semibold text-night">{p}</h3>
@@ -413,6 +452,7 @@ export default function AdminConcours() {
       </div>
       <Registrations regs={regs} />
       <AbroadPayment value={abroad.data ?? ''} onSaved={() => void abroad.reload()} />
+      <MessagesPanel abroad={abroad.data ?? ''} groups={list} />
       <AutoPanel abroad={abroad.data ?? ''} onChange={() => void groups.reload()} />
       <NewGroupForm regs={regs.data ?? []} onCreated={() => void groups.reload()} />
       <h2 className="mb-3 font-display text-lg font-semibold text-night">Duels ({list.length})</h2>

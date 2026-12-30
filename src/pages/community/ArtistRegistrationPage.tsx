@@ -65,6 +65,11 @@ export default function ArtistRegistrationPage() {
     `Peace be with you. I am ${done.name} (${parish?.value}), registered for the KCC artists contest. Here is my proof of payment for the sign-up, ${REGISTRATION.fee}.`,
     `Paz convosco. Sou ${done.name} (${parish?.value}), inscrito no concurso de artistas KCC. Eis a minha prova de pagamento da inscrição, ${REGISTRATION.fee}.`,
   )) : '';
+  const vocalMsg = done ? encodeURIComponent(tx(
+    `Paix à vous. Je suis ${done.name} (${parish?.value}), inscrit à « La Voix cachée ». Voici mon vocal.`,
+    `Peace be with you. I am ${done.name} (${parish?.value}), signed up for "The Hidden Voice". Here is my recording.`,
+    `Paz convosco. Sou ${done.name} (${parish?.value}), inscrito em «A Voz escondida». Eis o meu áudio.`,
+  )) : '';
 
   return (
     <div className="bg-mist pb-16">
@@ -86,9 +91,17 @@ export default function ArtistRegistrationPage() {
             <h2 className="mt-3 font-display text-2xl font-semibold text-night">{tx('Inscription reçue !', 'Sign-up received!', 'Inscrição recebida!')}</h2>
             {free ? (
               <p className="mt-2 text-sm text-ink/75">
-                {tx(`Merci ${done.name}. Nous vous contacterons sur WhatsApp au ${formatWhatsapp(done.whatsapp)} pour recevoir votre vocal. Pendant le vote, votre nom restera caché.`,
-                  `Thank you ${done.name}. We will contact you on WhatsApp at ${formatWhatsapp(done.whatsapp)} to receive your voice recording. During the vote, your name will stay hidden.`,
-                  `Obrigado ${done.name}. Vamos contactá-lo pelo WhatsApp no ${formatWhatsapp(done.whatsapp)} para receber o seu áudio. Durante a votação, o seu nome ficará escondido.`)}
+                {tx(`Merci ${done.name}. Dernière étape : envoyez votre vocal en privé sur WhatsApp au ${formatWhatsapp(REGISTRATION.contact)}, 2 minutes au maximum, sans musique, avant le ${deadline}.`,
+                  `Thank you ${done.name}. Last step: send your voice recording privately on WhatsApp to ${formatWhatsapp(REGISTRATION.contact)}, 2 minutes at most, without music, before ${deadline}.`,
+                  `Obrigado ${done.name}. Último passo: envie o seu áudio em privado pelo WhatsApp para ${formatWhatsapp(REGISTRATION.contact)}, 2 minutos no máximo, sem música, antes de ${deadline}.`)}
+              </p>
+              <a href={`${whatsappLink(REGISTRATION.contact)}?text=${vocalMsg}`} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-3 font-semibold text-white hover:bg-emerald-700">
+                <MessageCircle className="h-5 w-5" aria-hidden /> {tx('Envoyer mon vocal sur WhatsApp', 'Send my recording on WhatsApp', 'Enviar o meu áudio pelo WhatsApp')}
+              </a>
+              <p className="mt-4 rounded-2xl bg-gold-50 px-3 py-2 text-xs text-gold-900">
+                {tx('Important : n’envoyez pas votre vocal dans le groupe et ne dites à personne que vous participez. Votre voix doit rester cachée !',
+                  'Important: do not send your recording in the group and do not tell anyone you are taking part. Your voice must stay hidden!',
+                  'Importante: não envie o seu áudio no grupo e não diga a ninguém que participa. A sua voz deve ficar escondida!')}
               </p>
             ) : (
               <>
@@ -134,9 +147,9 @@ export default function ArtistRegistrationPage() {
             </label>
             <p className="rounded-2xl bg-gold-50 px-3 py-2 text-xs text-gold-900">
               {free
-                ? tx(`Inscription gratuite jusqu’au ${deadline}. Nous vous contacterons sur WhatsApp pour recevoir votre vocal. Soirées les samedis 9, 16, 23 et 30 janvier à 20 h (heure de Kinshasa).`,
-                  `Free sign-up until ${deadline}. We will contact you on WhatsApp to receive your voice recording. Evenings on Saturdays 9, 16, 23 and 30 January at 8 pm (Kinshasa time).`,
-                  `Inscrição grátis até ${deadline}. Vamos contactá-lo pelo WhatsApp para receber o seu áudio. Serões aos sábados 9, 16, 23 e 30 de janeiro às 20 h (hora de Kinshasa).`)
+                ? tx(`Inscription gratuite jusqu’au ${deadline}. Ensuite, envoyez votre vocal en privé sur WhatsApp (2 minutes au maximum, sans musique) et gardez le secret. Soirées les samedis 9, 16, 23 et 30 janvier à 20 h (heure de Kinshasa).`,
+                  `Free sign-up until ${deadline}. Then send your voice recording privately on WhatsApp (2 minutes at most, without music) and keep it secret. Evenings on Saturdays 9, 16, 23 and 30 January at 8 pm (Kinshasa time).`,
+                  `Inscrição grátis até ${deadline}. Depois envie o seu áudio em privado pelo WhatsApp (2 minutos no máximo, sem música) e guarde segredo. Serões aos sábados 9, 16, 23 e 30 de janeiro às 20 h (hora de Kinshasa).`)
                 : tx(`Inscription : ${REGISTRATION.fee}. Après l’inscription, envoyez la preuve de paiement sur WhatsApp au ${formatWhatsapp(REGISTRATION.contact)}.`,
                   `Sign-up: ${REGISTRATION.fee}. After signing up, send the proof of payment on WhatsApp to ${formatWhatsapp(REGISTRATION.contact)}.`,
                   `Inscrição: ${REGISTRATION.fee}. Depois da inscrição, envie a prova de pagamento pelo WhatsApp para ${formatWhatsapp(REGISTRATION.contact)}.`)}

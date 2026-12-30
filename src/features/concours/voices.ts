@@ -602,28 +602,42 @@ export async function listDrawPublic(): Promise<{ pool: string; singers: { singe
   return (data as { pool: string; singers: { singer_name: string; parish: string }[] }[]).map((p) => ({ pool: p.pool, singers: p.singers.map((s) => ({ singerName: s.singer_name, parish: s.parish })) }));
 }
 
-export type RegisterResult = 'ok' | 'already' | 'invalid' | 'whatsapp' | 'parish' | 'busy';
+export type RegisterResult = 'ok' | 'already' | 'invalid' | 'whatsapp' | 'parish' | 'photo' | 'busy';
 
-/** Résultat de l'inscription ; key = lien personnel, donné dès l'inscription (groupe attribué tout de suite). */
-export async function registerArtistKey(r: { name: string; whatsapp: string; parish: string; song: string }): Promise<{ result: RegisterResult; key: string | null }> {
+export const PHOTO_BUCKET = 'belle-voix-photos';
+/** Adresse publique de la photo d'un chanteur ('' s'il n'en a pas). */
+export const singerPhotoUrl = (path: string) => (path ? db().storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl : '');
+
+export async function registerArtistKey(r: { name: string; whatsapp: string; parish: string; song: string; photo?: Blob | null }): Promise<{ result: RegisterResult; key: string | null }> {
   const v = await registerArtist(r);
   const m = /^ok:([a-z0-9]{16})$/.exec(v);
-  return m ? { result: 'ok', key: m[1] } : { result: v, key: null };
+  return m ? { result: 'ok', key: m[1] } : { result: v as RegisterResult, key: null };
 }
 
-export async function registerArtist(r: { name: string; whatsapp: string; parish: string; song: string }): Promise<RegisterResult> {
-  const { data, error } = await db().rpc('register_artist', { p_name: r.name.trim(), p_whatsapp: r.whatsapp, p_parish: r.parish, p_song: r.song.trim() });
+export async function registerArtist(r: { name: string; whatsapp: string; parish: string; song: string; photo?: Blob | null }): Promise<string> {
+  const base = { p_name: r.name.trim(), p_whatsapp: r.whatsapp, p_parish: r.parish, p_song: r.song.trim() };
+  if (r.photo) {
+    const path = `${randomCode(16)}.jpg`;
+    const up = await db().storage.from(PHOTO_BUCKET).upload(path, r.photo, { contentType: 'image/jpeg', upsert: false });
+    if (!up.error) {
+      const { data, error } = await db().rpc('register_artist', { ...base, p_photo: path });
+      if (!error) return String(data);
+      // Ancienne base (SQL de la photo pas encore collé) : on inscrit sans la photo.
+      if (error.code !== 'PGRST202') throw error;
+    }
+  }
+  const { data, error } = await db().rpc('register_artist', base);
   if (error) throw error;
-  return String(data) as RegisterResult;
+  return String(data);
 }
 
-export interface ArtistRegistration { id: string; artistName: string; whatsapp: string; parish: string; song: string; paid: boolean; adminNote: string; createdAt: string }
+export interface ArtistRegistration { id: string; artistName: string; whatsapp: string; parish: string; song: string; photoUrl: string; paid: boolean; adminNote: string; createdAt: string }
 
 export async function listRegistrations(): Promise<ArtistRegistration[]> {
   const { data, error } = await db().from('artist_registrations').select('*').order('created_at', { ascending: false }).limit(1000);
   if (error) throw error;
-  return ((data ?? []) as { id: string; artist_name: string; whatsapp: string; parish: string; song: string; paid: boolean; admin_note: string; created_at: string }[])
-    .map((r) => ({ id: r.id, artistName: r.artist_name, whatsapp: r.whatsapp, parish: r.parish, song: r.song, paid: r.paid, adminNote: r.admin_note, createdAt: r.created_at }));
+  return ((data ?? []) as { id: string; artist_name: string; whatsapp: string; parish: string; song: string; photo_path?: string; paid: boolean; admin_note: string; created_at: string }[])
+    .map((r) => ({ id: r.id, artistName: r.artist_name, whatsapp: r.whatsapp, parish: r.parish, song: r.song, photoUrl: singerPhotoUrl(r.photo_path ?? ''), paid: r.paid, adminNote: r.admin_note, createdAt: r.created_at }));
 }
 export async function setRegistrationPaid(id: string, paid: boolean) {
   const { error } = await db().from('artist_registrations').update({ paid }).eq('id', id);

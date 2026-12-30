@@ -8,7 +8,7 @@ import { usePageMeta } from '@/hooks/usePageMeta';
 import { useI18n } from '@/i18n';
 import type { DuelParish } from '@/features/games/duel';
 import { ParishPicker } from '@/features/concours/ParishPicker';
-import { REGISTRATION, registerArtist, type RegisterResult } from '@/features/concours/artistDuels';
+import { REGISTRATION, registerArtist, type RegisterResult } from '@/features/concours/voices';
 import { buildWhatsapp, dialCodeForParish, DIAL_CODES, formatWhatsapp, whatsappLink } from '@/lib/whatsappNumber';
 
 /** /concours/inscription : un artiste s'inscrit lui-même au concours. */
@@ -24,10 +24,12 @@ export default function ArtistRegistrationPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ name: string; whatsapp: string } | null>(null);
+  const free = !REGISTRATION.fee;
+  const deadline = tx(REGISTRATION.deadline.fr, REGISTRATION.deadline.en, REGISTRATION.deadline.pt);
 
   usePageMeta({
-    title: tx('🎤 Tu chantes bien ? Inscris-toi au concours KCC', '🎤 Do you sing well? Sign up for the KCC contest', '🎤 Cantas bem? Inscreve-te no concurso KCC'),
-    description: tx(`Artiste ou simple fidèle qui chante bien : chante pour ta paroisse ! Inscription ${REGISTRATION.fee}, puis ${REGISTRATION.matchFee} par match.`, `Artist or simply a believer who sings well: sing for your parish! Sign-up ${REGISTRATION.fee}, then ${REGISTRATION.matchFee} per match.`, `Artista ou simples fiel que canta bem: canta pela tua paróquia! Inscrição ${REGISTRATION.fee}, depois ${REGISTRATION.matchFee} por jogo.`),
+    title: tx('🎤 La Voix cachée : tu chantes bien ? Inscris-toi', '🎤 The Hidden Voice: do you sing well? Sign up', '🎤 A Voz escondida: cantas bem? Inscreve-te'),
+    description: tx(`Artiste ou simple fidèle : on vote pour ta voix, sans ton nom. Inscription gratuite jusqu’au ${deadline}.`, `Artist or simply a believer: people vote for your voice, without your name. Free sign-up until ${deadline}.`, `Artista ou simples fiel: vota-se na tua voz, sem o teu nome. Inscrição grátis até ${deadline}.`),
     image: '/images/concours-artistes-partage.jpg',
   });
 
@@ -69,9 +71,11 @@ export default function ArtistRegistrationPage() {
       <header className="relative overflow-hidden bg-night-900 px-4 pb-8 pt-8 text-white">
         <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-gold/25 blur-[90px]" aria-hidden />
         <div className="relative mx-auto max-w-xl">
-          <p className="eyebrow text-gold-300">{tx('Concours des artistes KCC · Janvier 2027', 'KCC artists contest · January 2027', 'Concurso de artistas KCC · Janeiro 2027')}</p>
+          <p className="eyebrow text-gold-300">{tx('La Voix cachée · Concours de chant KCC', 'The Hidden Voice · KCC singing contest', 'A Voz escondida · Concurso de canto KCC')}</p>
           <h1 className="mt-2 font-display text-3xl font-semibold leading-tight">{tx('Tu chantes bien ? Inscris-toi et chante pour ta paroisse', 'Do you sing well? Sign up and sing for your parish', 'Cantas bem? Inscreve-te e canta pela tua paróquia')}</h1>
-          <p className="mt-2 text-sm text-white/80">{tx(`Ouvert à tous, artistes ou non. Inscription : ${REGISTRATION.fee}, puis ${REGISTRATION.matchFee} par match.`, `Open to everyone, artists or not. Sign-up: ${REGISTRATION.fee}, then ${REGISTRATION.matchFee} per match.`, `Aberto a todos, artistas ou não. Inscrição: ${REGISTRATION.fee}, depois ${REGISTRATION.matchFee} por jogo.`)}</p>
+          <p className="mt-2 text-sm text-white/80">{free
+            ? tx(`Ouvert à tous, artistes ou non. Inscription gratuite jusqu’au ${deadline}. Pendant le vote, ton nom reste caché : on vote pour ta voix.`, `Open to everyone, artists or not. Free sign-up until ${deadline}. During the vote your name stays hidden: people vote for your voice.`, `Aberto a todos, artistas ou não. Inscrição grátis até ${deadline}. Durante a votação o teu nome fica escondido: vota-se na tua voz.`)
+            : tx(`Ouvert à tous, artistes ou non. Inscription : ${REGISTRATION.fee}, jusqu’au ${deadline}.`, `Open to everyone, artists or not. Sign-up: ${REGISTRATION.fee}, until ${deadline}.`, `Aberto a todos, artistas ou não. Inscrição: ${REGISTRATION.fee}, até ${deadline}.`)}</p>
         </div>
       </header>
 
@@ -80,14 +84,24 @@ export default function ArtistRegistrationPage() {
           <section className="rounded-3xl bg-white p-6 text-center shadow-soft">
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" aria-hidden />
             <h2 className="mt-3 font-display text-2xl font-semibold text-night">{tx('Inscription reçue !', 'Sign-up received!', 'Inscrição recebida!')}</h2>
-            <p className="mt-2 text-sm text-ink/75">
-              {tx(`Merci ${done.name}. Pour valider votre place, payez l’inscription de ${REGISTRATION.fee} et envoyez la preuve sur WhatsApp au ${formatWhatsapp(REGISTRATION.contact)}. Nous vous contacterons au ${formatWhatsapp(done.whatsapp)}.`,
-                `Thank you ${done.name}. To confirm your place, pay the ${REGISTRATION.fee} sign-up fee and send the proof on WhatsApp to ${formatWhatsapp(REGISTRATION.contact)}. We will contact you on ${formatWhatsapp(done.whatsapp)}.`,
-                `Obrigado ${done.name}. Para validar o seu lugar, pague a inscrição de ${REGISTRATION.fee} e envie a prova pelo WhatsApp para ${formatWhatsapp(REGISTRATION.contact)}. Vamos contactá-lo no ${formatWhatsapp(done.whatsapp)}.`)}
-            </p>
-            <a href={`${whatsappLink(REGISTRATION.contact)}?text=${proof}`} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-3 font-semibold text-white hover:bg-emerald-700">
-              <MessageCircle className="h-5 w-5" aria-hidden /> {tx('Envoyer la preuve de paiement', 'Send the proof of payment', 'Enviar a prova de pagamento')}
-            </a>
+            {free ? (
+              <p className="mt-2 text-sm text-ink/75">
+                {tx(`Merci ${done.name}. Nous vous contacterons sur WhatsApp au ${formatWhatsapp(done.whatsapp)} pour recevoir votre vocal. Pendant le vote, votre nom restera caché.`,
+                  `Thank you ${done.name}. We will contact you on WhatsApp at ${formatWhatsapp(done.whatsapp)} to receive your voice recording. During the vote, your name will stay hidden.`,
+                  `Obrigado ${done.name}. Vamos contactá-lo pelo WhatsApp no ${formatWhatsapp(done.whatsapp)} para receber o seu áudio. Durante a votação, o seu nome ficará escondido.`)}
+              </p>
+            ) : (
+              <>
+                <p className="mt-2 text-sm text-ink/75">
+                  {tx(`Merci ${done.name}. Pour valider votre place, payez l’inscription de ${REGISTRATION.fee} et envoyez la preuve sur WhatsApp au ${formatWhatsapp(REGISTRATION.contact)}.`,
+                    `Thank you ${done.name}. To confirm your place, pay the ${REGISTRATION.fee} sign-up fee and send the proof on WhatsApp to ${formatWhatsapp(REGISTRATION.contact)}.`,
+                    `Obrigado ${done.name}. Para validar o seu lugar, pague a inscrição de ${REGISTRATION.fee} e envie a prova pelo WhatsApp para ${formatWhatsapp(REGISTRATION.contact)}.`)}
+                </p>
+                <a href={`${whatsappLink(REGISTRATION.contact)}?text=${proof}`} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-3 font-semibold text-white hover:bg-emerald-700">
+                  <MessageCircle className="h-5 w-5" aria-hidden /> {tx('Envoyer la preuve de paiement', 'Send the proof of payment', 'Enviar a prova de pagamento')}
+                </a>
+              </>
+            )}
             <p className="mt-5"><Link to="/concours" className="text-sm font-semibold text-gold-700 hover:underline">{tx('Voir le concours', 'See the contest', 'Ver o concurso')}</Link></p>
           </section>
         ) : (
@@ -119,9 +133,13 @@ export default function ArtistRegistrationPage() {
               <Input className="mt-1" value={song} onChange={(e) => setSong(e.target.value)} maxLength={80} />
             </label>
             <p className="rounded-2xl bg-gold-50 px-3 py-2 text-xs text-gold-900">
-              {tx(`Inscription : ${REGISTRATION.fee}, puis ${REGISTRATION.matchFee} pour chaque match joué. Après l’inscription, envoyez la preuve de paiement sur WhatsApp au ${formatWhatsapp(REGISTRATION.contact)}.`,
-                `Sign-up: ${REGISTRATION.fee}, then ${REGISTRATION.matchFee} for each match played. After signing up, send the proof of payment on WhatsApp to ${formatWhatsapp(REGISTRATION.contact)}.`,
-                `Inscrição: ${REGISTRATION.fee}, depois ${REGISTRATION.matchFee} por cada jogo. Depois da inscrição, envie a prova de pagamento pelo WhatsApp para ${formatWhatsapp(REGISTRATION.contact)}.`)}
+              {free
+                ? tx(`Inscription gratuite jusqu’au ${deadline}. Nous vous contacterons sur WhatsApp pour recevoir votre vocal. Soirées les samedis 9, 16, 23 et 30 janvier à 20 h (heure de Kinshasa).`,
+                  `Free sign-up until ${deadline}. We will contact you on WhatsApp to receive your voice recording. Evenings on Saturdays 9, 16, 23 and 30 January at 8 pm (Kinshasa time).`,
+                  `Inscrição grátis até ${deadline}. Vamos contactá-lo pelo WhatsApp para receber o seu áudio. Serões aos sábados 9, 16, 23 e 30 de janeiro às 20 h (hora de Kinshasa).`)
+                : tx(`Inscription : ${REGISTRATION.fee}. Après l’inscription, envoyez la preuve de paiement sur WhatsApp au ${formatWhatsapp(REGISTRATION.contact)}.`,
+                  `Sign-up: ${REGISTRATION.fee}. After signing up, send the proof of payment on WhatsApp to ${formatWhatsapp(REGISTRATION.contact)}.`,
+                  `Inscrição: ${REGISTRATION.fee}. Depois da inscrição, envie a prova de pagamento pelo WhatsApp para ${formatWhatsapp(REGISTRATION.contact)}.`)}
             </p>
             {error && <p className="text-sm text-red-600">{error}</p>}
             <Button type="submit" variant="gold" size="lg" className="w-full" loading={busy}>{tx('Je m’inscris', 'Sign me up', 'Inscrever-me')}</Button>

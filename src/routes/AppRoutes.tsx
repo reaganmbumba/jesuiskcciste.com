@@ -73,7 +73,7 @@ const DebatesPage = lazy(() => import('@/pages/community/DebatesPage'));
 const DebatePage = lazy(() => import('@/pages/community/DebatePage'));
 const ChallengesPage = lazy(() => import('@/pages/community/ChallengesPage'));
 const ArtistContestPage = lazy(() => import('@/pages/community/ArtistContestPage'));
-const ArtistDuelPage = lazy(() => import('@/pages/community/ArtistDuelPage'));
+const VoiceGroupPage = lazy(() => import('@/pages/community/VoiceGroupPage'));
 const ArtistRegistrationPage = lazy(() => import('@/pages/community/ArtistRegistrationPage'));
 const ThreeSignsGamePage = lazy(() => import('@/pages/community/ThreeSignsGamePage'));
 const ThreeBallsGamePage = lazy(() => import('@/pages/community/ThreeBallsGamePage'));
@@ -191,7 +191,7 @@ const ADMIN_MENU: (SideItem & { permission: Permission })[] = [
   { to: '/admin/notifications', label: 'Notifications', icon: Bell, permission: 'settings.manage' },
   { to: '/admin/memorial', label: 'Mémorial', icon: Flame, permission: 'settings.manage' },
   { to: '/admin/coffrets', label: 'Coffrets de l’alliance', icon: Gift, permission: 'settings.manage' },
-  { to: '/admin/concours', label: 'Concours des artistes', icon: Mic2, permission: 'settings.manage' },
+  { to: '/admin/concours', label: 'La Voix cachée (concours)', icon: Mic2, permission: 'settings.manage' },
   { to: '/reunions', label: 'Réunions en vidéo', icon: Video, permission: 'moderation' },
   { to: '/admin/journaux', label: 'Journaux d’audit', icon: FileClock, permission: 'audit.read' },
   { to: '/admin/parametres', label: 'Paramètres', icon: ShieldCheck, permission: 'settings.manage' },
@@ -270,7 +270,7 @@ export function AppRoutes() {
         <Route path="challenges/:id" element={<ChallengePage />} />
         <Route path="concours" element={<ArtistContestPage />} />
         <Route path="concours/inscription" element={<ArtistRegistrationPage />} />
-        <Route path="concours/:id" element={<ArtistDuelPage />} />
+        <Route path="concours/:id" element={<VoiceGroupPage />} />
         <Route path="jeux/trois-signes" element={<ThreeSignsGamePage />} />
         <Route path="jeux/trois-balles" element={<ThreeBallsGamePage />} />
         <Route path="jeux/feux-unicite" element={<FireworksGamePage />} />

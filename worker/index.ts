@@ -86,18 +86,20 @@ async function giftMeta(id: string, env: Env): Promise<Meta | null> {
   return { title: `${t[0]}${row.recipient}`, description: t[1], image: '/images/coffret-partage.jpg' };
 }
 
-/** Duel du concours des artistes (/concours/<code>) : les deux artistes et leurs paroisses. */
-async function duelMeta(id: string, env: Env): Promise<Meta | null> {
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/artist_duels?select=label,a_name,a_parish,b_name,b_parish&id=eq.${id}&limit=1`, {
-    headers: { apikey: env.SUPABASE_ANON_KEY!, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}` },
+/** Groupe de « La Voix cachée » (/concours/<code>) : seulement le nom du groupe, jamais celui des chanteurs. */
+async function voiceGroupMeta(id: string, env: Env): Promise<Meta | null> {
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/voice_group_public`, {
+    method: 'POST',
+    headers: { apikey: env.SUPABASE_ANON_KEY!, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_id: id }),
     signal: AbortSignal.timeout(3000),
   });
   if (!res.ok) return null;
-  const r = ((await res.json()) as Row[])[0];
-  if (!r?.a_name || !r.b_name) return null;
+  const r = (await res.json()) as { label?: string; voices?: unknown[] } | null;
+  if (!r?.label) return null;
   return {
-    title: `🎤 ${r.a_name} contre ${r.b_name} : votez !`,
-    description: `${r.label} · ${r.a_parish} contre ${r.b_parish}. Écoutez les deux voix, puis votez avec votre nom. Concours des artistes KCC.`,
+    title: `🎤 La Voix cachée · ${r.label}`,
+    description: `${r.voices?.length ?? 4} voix, aucun nom : votez pour la voix, pas pour la personne. Écoutez, puis votez avec votre nom. Les chanteurs sont révélés à la fin.`,
     image: '/images/concours-artistes-partage.jpg',
   };
 }
@@ -106,8 +108,8 @@ async function findMeta(url: URL, env: Env): Promise<Meta | null> {
   if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return null;
   const gift = /^\/coffret\/([a-z0-9]{10})\/?$/.exec(url.pathname);
   if (gift) return giftMeta(gift[1], env);
-  const duel = /^\/concours\/([a-z0-9]{8})\/?$/.exec(url.pathname);
-  if (duel) return duelMeta(duel[1], env);
+  const voice = /^\/concours\/([a-z0-9]{8})\/?$/.exec(url.pathname);
+  if (voice) return voiceGroupMeta(voice[1], env);
   for (const r of ROUTES) {
     const m = r.re.exec(url.pathname);
     if (!m) continue;

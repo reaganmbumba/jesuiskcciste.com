@@ -21,7 +21,7 @@ jobs:
       - name: Fabriquer les voix
         working-directory: tools/pub-belle-voix-court
         run: |
-          python voix.py fr-FR-VivienneMultilingualNeural voix-vivienne "+5%"
+          python voix.py fr-FR-VivienneMultilingualNeural voix-vivienne "+8%"
       - name: Enregistrer les voix sur la branche
         run: |
           git config user.name "github-actions[bot]"

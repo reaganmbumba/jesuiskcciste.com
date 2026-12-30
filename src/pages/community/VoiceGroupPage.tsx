@@ -72,7 +72,8 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
   const now = useNow();
   const opens = new Date(group.opensAt).getTime();
   const closes = new Date(group.closesAt).getTime();
-  const status: 'soon' | 'open' | 'closed' = now < opens ? 'soon' : now >= closes || group.revealed ? 'closed' : 'open';
+  const status: 'waiting' | 'soon' | 'open' | 'closed' = group.waiting ? 'waiting' : now < opens ? 'soon' : now >= closes || group.revealed ? 'closed' : 'open';
+  const recordedCount = group.voices.filter((v) => v.recorded).length;
   // À la fin du vote, on recharge pour avoir le résultat final.
   useEffect(() => { if (status === 'closed' && !group.revealed) void reload(); }, [status, group.revealed, reload]);
 
@@ -135,7 +136,9 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
     missing: tx('Ce groupe n’existe plus.', 'This group no longer exists.', 'Este grupo já não existe.'),
   };
 
-  const statusLine = status === 'soon'
+  const statusLine = status === 'waiting'
+    ? <>{tx(`En attente des voix : ${recordedCount} sur ${group.voices.length} enregistrées. Le vote s’ouvrira tout seul.`, `Waiting for the voices: ${recordedCount} of ${group.voices.length} recorded. Voting will open by itself.`, `À espera das vozes: ${recordedCount} de ${group.voices.length} gravadas. A votação abrirá sozinha.`)}</>
+    : status === 'soon'
     ? <>{tx('Le vote s’ouvre dans', 'Voting opens in', 'A votação abre dentro de')} <b className="text-gold-300">{fmtLeft(opens - now)}</b></>
     : status === 'open'
       ? <>{tx('Vote ouvert : encore', 'Voting open: still', 'Votação aberta: ainda')} <b className="text-gold-300">{fmtLeft(closes - now)}</b></>
@@ -165,7 +168,9 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
       <div className="mx-auto max-w-xl space-y-5 px-4 pt-6">
         <section className="rounded-3xl bg-white p-5 shadow-soft">
           <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night"><Headphones className="h-5 w-5 text-gold-600" aria-hidden /> {tx(`1. Écoutez les ${voices.length} chanteurs`, `1. Listen to the ${voices.length} singers`, `1. Ouça os ${voices.length} cantores`)}</h2>
-          <p className="mt-1 text-sm text-ink/65">{status === 'closed'
+          <p className="mt-1 text-sm text-ink/65">{status === 'waiting'
+            ? tx('Personne ne peut écouter avant que les 2 chanteurs aient enregistré leur voix sur le site.', 'Nobody can listen until both singers have recorded their voice on the site.', 'Ninguém pode ouvir antes de os 2 cantores gravarem a sua voz no site.')
+            : status === 'closed'
             ? tx('Vous pouvez réécouter chaque chanteur.', 'You can listen to each singer again.', 'Pode ouvir de novo cada cantor.')
             : tx('Ils passent l’un après l’autre, puis le vote s’ouvre.', 'They play one after the other, then voting opens.', 'Passam um após o outro e depois a votação abre-se.')}</p>
           <div className="mt-4 space-y-3">
@@ -180,13 +185,16 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
                       <p className="truncate font-display text-lg font-semibold text-night">{v.singerName ?? `${tx('Chanteur n°', 'Singer no.', 'Cantor n.º')} ${v.slot}`}</p>
                       {v.parish && <p className="truncate text-sm font-semibold text-gold-700">{v.parish}</p>}
                       {v.song && <p className="truncate text-sm text-ink/65">{v.song}</p>}
+                      {status === 'waiting' && (
+                        <p className={cn('mt-1 text-xs font-semibold', v.recorded ? 'text-emerald-700' : 'text-ink/55')}>{v.recorded ? tx('✓ Voix enregistrée', '✓ Voice recorded', '✓ Voz gravada') : tx('Pas encore enregistrée', 'Not recorded yet', 'Ainda não gravada')}</p>
+                      )}
                       {status === 'closed' && total > 0 && (
                         <p className={cn('mt-1 text-xs font-semibold', q ? 'text-emerald-700' : 'text-ink/55')}>
                           {duel ? duelOutcome(v.slot) : <>{place(v.slot)}{place(v.slot) === 1 ? tx('re place', 'st place', '.º lugar') : tx('e place', 'th place', '.º lugar')}{q ? tx(' · qualifié(e)', ' · qualified', ' · qualificado(a)') : ''}</>}
                         </p>
                       )}
                     </div>
-                    {(listened || status !== 'open') && !on && !chain && (
+                    {(listened || status !== 'open') && status !== 'waiting' && !!v.audioUrl && !on && !chain && (
                       <button type="button" onClick={() => play(v.slot)} className="grid h-10 w-10 place-items-center rounded-full border border-night/15 text-night hover:border-gold-400" aria-label={tx('Écouter', 'Listen', 'Ouvir')}><Play className="h-4 w-4" /></button>
                     )}
                     {on && (
@@ -203,7 +211,7 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
               );
             })}
           </div>
-          {!listened && !chain && status !== 'closed' && (
+          {!listened && !chain && status !== 'closed' && status !== 'waiting' && (
             <Button variant="gold" size="lg" className="mt-4 w-full" onClick={startAll} icon={<Play className="h-5 w-5" />}>{tx(`Écouter les ${voices.length} chanteurs`, `Listen to the ${voices.length} singers`, `Ouvir os ${voices.length} cantores`)}</Button>
           )}
           {chain && playing === null && index !== null && <p className="mt-4 text-center font-semibold text-gold-700">{tx('Chanteur suivant…', 'Next singer…', 'Próximo cantor…')}</p>}
@@ -214,6 +222,8 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
             <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night"><Check className="h-5 w-5 text-gold-600" aria-hidden /> {tx('2. Votez avec votre nom', '2. Vote with your name', '2. Vote com o seu nome')}</h2>
             {voted ? (
               <p className="mt-3 rounded-2xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">{tx(`Merci ! Vous avez voté pour ${nameOf(voted)}.`, `Thank you! You voted for ${nameOf(voted)}.`, `Obrigado! Votou em ${nameOf(voted)}.`)}</p>
+            ) : status === 'waiting' ? (
+              <p className="mt-3 flex items-start gap-2 rounded-2xl bg-night/[0.04] p-4 text-sm text-ink/75"><Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {tx('Le vote s’ouvrira dès que les 2 voix seront enregistrées. Revenez sur ce lien.', 'Voting will open as soon as both voices are recorded. Come back to this link.', 'A votação abrirá assim que as 2 vozes estiverem gravadas. Volte a este link.')}</p>
             ) : status === 'soon' ? (
               <p className="mt-3 text-sm text-ink/65">{tx('Le vote n’est pas encore ouvert. Vous pouvez déjà écouter les chanteurs.', 'Voting is not open yet. You can already listen to the singers.', 'A votação ainda não está aberta. Já pode ouvir os cantores.')}</p>
             ) : !listened ? (

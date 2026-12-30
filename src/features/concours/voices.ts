@@ -8,9 +8,19 @@ import { audioKind } from '@/features/coffrets/coffrets';
  * Un duel = une ligne voice_groups avec 2 voix ; « pool » = le nom du groupe.
  * Gagner un duel = 3 points, égalité = 1 point. Les 2 premiers passent.
  * Le nom et la paroisse des chanteurs sont publics, comme ceux des votants.
+ * Chaque chanteur enregistre sa voix sur le site avec son lien personnel
+ * (/concours/<duel>/chanter/<jeton>), 2 minutes au plus. Les voix sont dans
+ * un stockage privé : personne ne peut les écouter avant que les 2 soient là.
+ * Le vote s'ouvre alors tout seul pour vote_hours heures.
  */
 
 const BUCKET = 'concours-artistes';
+/** Stockage privé des voix enregistrées sur le site. */
+const PRIVATE_BUCKET = 'belle-voix';
+/** Durée maximale d'un enregistrement, en secondes. */
+export const MAX_RECORD_SECONDS = 120;
+/** Date d'ouverture d'un duel qui attend encore des voix. */
+const WAITING_OPENS = '2100-01-01T00:00:00Z';
 const ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
 export const EXAMPLE_GROUP_ID = 'exemple';
 /** Nombre de chanteurs qualifiés par groupe. */
@@ -42,8 +52,16 @@ const db = () => {
 };
 
 const publicUrl = (path: string) => (path.startsWith('/') ? path : db().storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
+const PRIVATE_PREFIX = `${PRIVATE_BUCKET}/`;
+/** Adresse d'écoute : lien signé pour le stockage privé (refusé tant que les 2 voix ne sont pas là). */
+async function audioUrl(path: string): Promise<string> {
+  if (!path.startsWith(PRIVATE_PREFIX)) return publicUrl(path);
+  const { data, error } = await db().storage.from(PRIVATE_BUCKET).createSignedUrl(path.slice(PRIVATE_PREFIX.length), 6 * 3600);
+  if (error || !data) return '';
+  return data.signedUrl;
+}
 
-export interface Voice { slot: number; audioUrl: string; singerName: string | null; parish: string | null; song: string | null }
+export interface Voice { slot: number; audioUrl: string; recorded: boolean; singerName: string | null; parish: string | null; song: string | null }
 export interface VoiceVote { slot: number; voterName: string; voterParish: string; createdAt: string }
 export interface VoiceGroup {
   id: string;
@@ -53,12 +71,16 @@ export interface VoiceGroup {
   opensAt: string;
   closesAt: string;
   revealed: boolean;
+  /** Une voix au moins n'est pas encore enregistrée : ni écoute ni vote. */
+  waiting: boolean;
   voices: Voice[];
   votes: VoiceVote[];
   example?: boolean;
 }
 export interface DuelEntry { slot: number; singerName: string; parish: string; votes: number }
 export interface VoiceGroupSummary { id: string; label: string; pool: string; opensAt: string; closesAt: string; entries: DuelEntry[] }
+/** Un duel qui attend encore l'enregistrement d'une voix. */
+export const isWaiting = (g: { opensAt: string }) => new Date(g.opensAt).getTime() >= new Date(WAITING_OPENS).getTime();
 
 export const groupUrl = (id: string, lang = 'fr') => `${PUBLIC_SITE_URL}/concours/${id}?lang=${lang}`;
 
@@ -79,6 +101,7 @@ const exampleBaseVotes: VoiceVote[] = [
   { slot: 2, voterName: 'Votant exemple 3', voterParish: 'Paroisse de Lemba (Kinshasa)', createdAt: '2027-01-11T19:20:00Z' },
 ];
 const EXAMPLE_POOL = 'Groupe A (exemple)';
+const EXAMPLE_SINGER_KEY = 'kcc.voix.exemple.chanteur';
 
 /** Groupe d'exemple pour le classement : 6 duels inventés. */
 export function examplePool(): VoiceGroupSummary[] {
@@ -103,7 +126,8 @@ export function exampleGroup(): VoiceGroup {
     opensAt: new Date(now - 4 * 3600_000).toISOString(),
     closesAt: new Date(revealed ? now - 1000 : now + 20 * 3600_000).toISOString(),
     revealed,
-    voices: EXAMPLE_SINGERS.slice(0, 2).map((s, i) => ({ slot: i + 1, audioUrl: `/audio/concours/exemple-voix-${i + 1}.mp3`, ...s })),
+    waiting: false,
+    voices: EXAMPLE_SINGERS.slice(0, 2).map((s, i) => ({ slot: i + 1, audioUrl: `/audio/concours/exemple-voix-${i + 1}.mp3`, recorded: true, ...s })),
     votes: [...exampleBaseVotes, ...readLocal<VoiceVote[]>(EXAMPLE_VOTES_KEY, [])],
     example: true,
   };
@@ -115,7 +139,7 @@ export function revealExample() { try { localStorage.setItem(EXAMPLE_REVEAL_KEY,
 
 interface PublicRow {
   id: string; label: string; pool?: string; opens_at: string; closes_at: string; revealed: boolean;
-  voices: { slot: number; audio_path: string; singer_name: string | null; parish: string | null; song: string | null }[];
+  voices: { slot: number; audio_path: string | null; recorded?: boolean; singer_name: string | null; parish: string | null; song: string | null }[];
   votes: { slot: number; voter_name: string; voter_parish: string; created_at: string }[];
 }
 
@@ -126,9 +150,14 @@ export async function getGroup(id: string): Promise<VoiceGroup | null> {
   if (error) throw error;
   if (!data) return null;
   const r = data as PublicRow;
+  const voices = await Promise.all(r.voices.map(async (v) => ({
+    slot: v.slot, audioUrl: v.audio_path ? await audioUrl(v.audio_path) : '', recorded: v.recorded ?? !!v.audio_path,
+    singerName: v.singer_name, parish: v.parish, song: v.song,
+  })));
   return {
     id: r.id, label: r.label, pool: r.pool ?? '', opensAt: r.opens_at, closesAt: r.closes_at, revealed: !!r.revealed,
-    voices: r.voices.map((v) => ({ slot: v.slot, audioUrl: publicUrl(v.audio_path), singerName: v.singer_name, parish: v.parish, song: v.song })),
+    waiting: voices.some((v) => !v.recorded),
+    voices,
     votes: r.votes.map((v) => ({ slot: v.slot, voterName: v.voter_name, voterParish: v.voter_parish, createdAt: v.created_at })),
   };
 }
@@ -215,7 +244,7 @@ export async function castVote(g: VoiceGroup, slot: number, name: string, parish
 
 export function resetExample() {
   try {
-    for (const k of [EXAMPLE_VOTES_KEY, EXAMPLE_REVEAL_KEY, votedKey(EXAMPLE_GROUP_ID), listenedKey(EXAMPLE_GROUP_ID)]) localStorage.removeItem(k);
+    for (const k of [EXAMPLE_VOTES_KEY, EXAMPLE_REVEAL_KEY, EXAMPLE_SINGER_KEY, votedKey(EXAMPLE_GROUP_ID), listenedKey(EXAMPLE_GROUP_ID)]) localStorage.removeItem(k);
   } catch { /* rien */ }
 }
 
@@ -228,52 +257,128 @@ export function ranking(g: VoiceGroup): { slot: number; votes: number }[] {
 /* ------------------------------------------------------------------ */
 /* Administration */
 
-export interface NewVoice { singerName: string; parish: string; song: string; audio: Blob & { name?: string } }
+export interface NewVoice { singerName: string; parish: string; song: string; audio: (Blob & { name?: string }) | null }
 export interface NewGroup { label: string; pool: string; voices: NewVoice[]; opensAt: Date; hours: number }
 
+/**
+ * Crée un duel. Chaque chanteur reçoit un lien personnel pour enregistrer sa voix.
+ * Si l'administration donne déjà tous les vocaux, le vote s'ouvre à la date choisie ;
+ * sinon il s'ouvre tout seul quand la dernière voix est enregistrée.
+ */
 export async function createGroup(g: NewGroup): Promise<string> {
   const id = randomCode(8);
   const uploaded: string[] = [];
+  const all = g.voices.every((v) => v.audio);
   try {
-    const { error: e1 } = await db().from('voice_groups').insert({ id, label: g.label.trim(), pool: g.pool.trim(), opens_at: g.opensAt.toISOString(), closes_at: new Date(g.opensAt.getTime() + g.hours * 3600_000).toISOString() });
+    const opens = all ? g.opensAt : new Date(WAITING_OPENS);
+    const { error: e1 } = await db().from('voice_groups').insert({ id, label: g.label.trim(), pool: g.pool.trim(), vote_hours: g.hours, opens_at: opens.toISOString(), closes_at: new Date(opens.getTime() + g.hours * 3600_000).toISOString() });
     if (e1) throw e1;
-    const order = g.voices;
     const rows = [];
-    for (const [i, v] of order.entries()) {
-      const kind = audioKind(v.audio);
-      if (!kind) throw new Error(`Format du vocal de ${v.singerName} non pris en charge (mp3, m4a, ogg, opus, webm, wav, aac, amr).`);
-      if (v.audio.size > 20 * 1024 * 1024) throw new Error('Vocal trop lourd (20 Mo au plus).');
-      const path = `${id}/${randomCode(16)}.${kind.ext}`;
-      const { error } = await db().storage.from(BUCKET).upload(path, v.audio, { contentType: kind.type, upsert: false, cacheControl: '31536000' });
-      if (error) throw new Error(`Envoi du vocal impossible : ${error.message}`);
-      uploaded.push(path);
-      rows.push({ group_id: id, slot: i + 1, singer_name: v.singerName.trim(), parish: v.parish, song: v.song.trim(), audio_path: path });
+    for (const [i, v] of g.voices.entries()) {
+      const token = randomCode(16);
+      let audioPath: string | null = null;
+      if (v.audio) {
+        const kind = audioKind(v.audio);
+        if (!kind) throw new Error(`Format du vocal de ${v.singerName} non pris en charge (mp3, m4a, ogg, opus, webm, wav, aac, amr).`);
+        if (v.audio.size > 8 * 1024 * 1024) throw new Error('Vocal trop lourd (8 Mo au plus).');
+        const path = `${id}/${token}-${randomCode(6)}.${kind.ext}`;
+        const { error } = await db().storage.from(PRIVATE_BUCKET).upload(path, v.audio, { contentType: kind.type, upsert: false });
+        if (error) throw new Error(`Envoi du vocal impossible : ${error.message}`);
+        uploaded.push(path);
+        audioPath = PRIVATE_PREFIX + path;
+      }
+      rows.push({ group_id: id, slot: i + 1, singer_name: v.singerName.trim(), parish: v.parish, song: v.song.trim(), audio_path: audioPath, record_token: token });
     }
     const { error: e2 } = await db().from('voice_entries').insert(rows);
     if (e2) throw e2;
     return id;
   } catch (e) {
-    if (uploaded.length) await db().storage.from(BUCKET).remove(uploaded).catch(() => undefined);
+    if (uploaded.length) await db().storage.from(PRIVATE_BUCKET).remove(uploaded).catch(() => undefined);
     await db().from('voice_groups').delete().eq('id', id);
     throw e;
   }
 }
 
-export interface AdminGroup { id: string; label: string; pool: string; opensAt: string; closesAt: string; entries: { slot: number; singerName: string; parish: string; song: string; audioPath: string }[] }
+/** Lien personnel d'un chanteur pour enregistrer sa voix. */
+export const singerUrl = (id: string, token: string, lang = 'fr') => `${PUBLIC_SITE_URL}/concours/${id}/chanter/${token}?lang=${lang}`;
+
+/** Message WhatsApp à envoyer en privé à un chanteur. */
+export function singerMessage(g: { id: string; label: string }, e: { singerName: string; recordToken: string | null }, others: string[]): string {
+  return [
+    `Paix à vous ${e.singerName}.`,
+    `*La Belle Voix KCC · ${g.label}*${others.length ? ` : vous êtes face à ${others.join(', ')}.` : ''}`,
+    '',
+    'Enregistrez votre voix directement sur le site avec votre lien personnel (ne le donnez à personne) :',
+    e.recordToken ? singerUrl(g.id, e.recordToken) : '',
+    '',
+    `2 minutes au plus, sans musique. Personne ne peut écouter votre voix avant que les 2 chanteurs aient enregistré ; le vote s’ouvre alors tout seul.`,
+  ].join('\n');
+}
+
+export interface SingerView { label: string; singerName: string; parish: string; recorded: boolean; voteHours: number; others: { singerName: string; parish: string; recorded: boolean }[] }
+
+export async function getSinger(id: string, token: string): Promise<SingerView | null> {
+  if (id === EXAMPLE_GROUP_ID) {
+    const done = readLocal(EXAMPLE_SINGER_KEY, false);
+    return { label: 'Groupe A · Duel 1', singerName: EXAMPLE_SINGERS[0].singerName, parish: EXAMPLE_SINGERS[0].parish, recorded: done, voteHours: 24, others: [{ singerName: EXAMPLE_SINGERS[1].singerName, parish: EXAMPLE_SINGERS[1].parish, recorded: false }] };
+  }
+  if (!/^[a-z0-9]{8}$/.test(id) || !/^[a-z0-9]{16}$/.test(token)) return null;
+  const { data, error } = await db().rpc('voice_singer', { p_group: id, p_token: token });
+  if (error) throw error;
+  if (!data) return null;
+  const r = data as { label: string; singer_name: string; parish: string; recorded: boolean; vote_hours: number; others: { singer_name: string; parish: string; recorded: boolean }[] | null };
+  return { label: r.label, singerName: r.singer_name, parish: r.parish, recorded: r.recorded, voteHours: r.vote_hours, others: (r.others ?? []).map((o) => ({ singerName: o.singer_name, parish: o.parish, recorded: o.recorded })) };
+}
+
+export type SubmitResult = 'ok' | 'already' | 'missing' | 'invalid';
+
+/** Envoie la voix d'un chanteur (une seule fois). */
+export async function submitVoice(id: string, token: string, audio: Blob): Promise<SubmitResult> {
+  if (id === EXAMPLE_GROUP_ID) { try { localStorage.setItem(EXAMPLE_SINGER_KEY, 'true'); } catch { /* rien */ } return 'ok'; }
+  const kind = audioKind(audio);
+  if (!kind) throw new Error('format');
+  const path = `${id}/${token}-${randomCode(6)}.${kind.ext}`;
+  const { error } = await db().storage.from(PRIVATE_BUCKET).upload(path, audio, { contentType: kind.type, upsert: false });
+  if (error) throw error;
+  const { data, error: e2 } = await db().rpc('voice_submit', { p_group: id, p_token: token, p_path: path });
+  if (e2) throw e2;
+  return String(data) as SubmitResult;
+}
+
+export interface AdminGroup { id: string; label: string; pool: string; opensAt: string; closesAt: string; voteHours: number; entries: { slot: number; singerName: string; parish: string; song: string; audioPath: string | null; recordToken: string | null }[] }
 
 export async function listGroupsAdmin(): Promise<AdminGroup[]> {
-  const { data, error } = await db().from('voice_groups').select('id,label,pool,opens_at,closes_at,voice_entries(slot,singer_name,parish,song,audio_path)').order('opens_at', { ascending: false }).limit(300);
+  const { data, error } = await db().from('voice_groups').select('id,label,pool,opens_at,closes_at,vote_hours,voice_entries(slot,singer_name,parish,song,audio_path,record_token)').order('opens_at', { ascending: false }).limit(300);
   if (error) throw error;
-  type R = { id: string; label: string; pool?: string; opens_at: string; closes_at: string; voice_entries: { slot: number; singer_name: string; parish: string; song: string; audio_path: string }[] };
+  type R = { id: string; label: string; pool?: string; opens_at: string; closes_at: string; vote_hours?: number; voice_entries: { slot: number; singer_name: string; parish: string; song: string; audio_path: string | null; record_token?: string | null }[] };
   return ((data ?? []) as R[]).map((g) => ({
-    id: g.id, label: g.label, pool: g.pool ?? '', opensAt: g.opens_at, closesAt: g.closes_at,
-    entries: [...g.voice_entries].sort((a, b) => a.slot - b.slot).map((e) => ({ slot: e.slot, singerName: e.singer_name, parish: e.parish, song: e.song, audioPath: e.audio_path })),
+    id: g.id, label: g.label, pool: g.pool ?? '', opensAt: g.opens_at, closesAt: g.closes_at, voteHours: g.vote_hours ?? 24,
+    entries: [...g.voice_entries].sort((a, b) => a.slot - b.slot).map((e) => ({ slot: e.slot, singerName: e.singer_name, parish: e.parish, song: e.song, audioPath: e.audio_path, recordToken: e.record_token ?? null })),
   }));
 }
 
+/** Administration : ajouter le vocal d'un chanteur qui n'a pas enregistré (ouvre le vote si c'était le dernier). */
+export async function addVoiceAdmin(g: AdminGroup, slot: number, audio: Blob & { name?: string }) {
+  const kind = audioKind(audio);
+  if (!kind) throw new Error('Format audio non pris en charge.');
+  const path = `${g.id}/${randomCode(16)}-${randomCode(6)}.${kind.ext}`;
+  const { error } = await db().storage.from(PRIVATE_BUCKET).upload(path, audio, { contentType: kind.type, upsert: false });
+  if (error) throw new Error(`Envoi du vocal impossible : ${error.message}`);
+  const { error: e2 } = await db().from('voice_entries').update({ audio_path: PRIVATE_PREFIX + path }).eq('group_id', g.id).eq('slot', slot);
+  if (e2) throw e2;
+  if (g.entries.every((e) => e.slot === slot || e.audioPath)) {
+    const now = new Date();
+    const { error: e3 } = await db().from('voice_groups').update({ opens_at: now.toISOString(), closes_at: new Date(now.getTime() + g.voteHours * 3600_000).toISOString() }).eq('id', g.id);
+    if (e3) throw e3;
+  }
+}
+
 export async function deleteGroup(g: AdminGroup) {
-  const files = g.entries.map((e) => e.audioPath);
-  if (files.length) await db().storage.from(BUCKET).remove(files);
+  const old = g.entries.map((e) => e.audioPath).filter((p): p is string => !!p && !p.startsWith(PRIVATE_PREFIX));
+  if (old.length) await db().storage.from(BUCKET).remove(old);
+  // Toutes les voix du duel (même les essais non validés).
+  const { data: files } = await db().storage.from(PRIVATE_BUCKET).list(g.id, { limit: 100 });
+  if (files?.length) await db().storage.from(PRIVATE_BUCKET).remove(files.map((f) => `${g.id}/${f.name}`));
   const { error } = await db().from('voice_groups').delete().eq('id', g.id);
   if (error) throw error;
 }

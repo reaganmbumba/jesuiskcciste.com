@@ -15,11 +15,11 @@ import { audioKind } from '@/features/coffrets/coffrets';
 import { formatWhatsapp, whatsappLink } from '@/lib/whatsappNumber';
 import {
   deleteRegistration, listRegistrations, setRegistrationPaid, type ArtistRegistration,
-  closeGroupNow, createGroup, deleteGroup, deleteVote, groupShareMessage, groupUrl, listGroupsAdmin, listVotesAdmin,
+  addVoiceAdmin, closeGroupNow, createGroup, deleteGroup, isWaiting, singerMessage, singerUrl, deleteVote, groupShareMessage, groupUrl, listGroupsAdmin, listVotesAdmin,
   REGISTRATION, type AdminGroup, type AdminVote,
 } from '@/features/concours/voices';
 
-const MAX_RECORD_S = 300;
+const MAX_RECORD_S = 120;
 const PARISHES = [...DUEL_PARISHES].sort((a, b) => a.value.localeCompare(b.value, 'fr'));
 
 function F({ label, hint, required, children }: { label: string; hint?: string; required?: boolean; children: ReactNode }) {
@@ -112,7 +112,7 @@ function VoiceFields({ n, value, regs, onChange }: { n: number; value: VoiceDraf
         </Select>
       </F>
       <F label="Titre du chant"><Input value={value.song} maxLength={80} onChange={(e) => onChange({ ...value, song: e.target.value })} /></F>
-      <F label="Vocal" required hint="Le vocal reçu sur WhatsApp (mp3, opus, m4a…), ou enregistré ici (5 min au plus).">
+      <F label="Vocal (facultatif)" hint="Laissez vide : le chanteur enregistre lui-même sa voix sur le site avec son lien personnel. Sinon, un vocal reçu (mp3, opus, m4a…) ou enregistré ici.">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <input type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.amr,.aac,.wav,.webm" onChange={(e) => { const f = e.target.files?.[0] ?? null; if (f && !audioKind(f)) { notify('Format audio non pris en charge.', 'error'); return; } onChange({ ...value, audio: f }); }} className="max-w-full text-sm" />
@@ -144,12 +144,11 @@ function NewGroupForm({ regs, onCreated }: { regs: ArtistRegistration[]; onCreat
     for (const [i, x] of voices.entries()) {
       if (!x.name.trim()) return notify(`Écrivez le nom du chanteur ${i + 1}.`, 'error');
       if (!x.parish) return notify(`Choisissez la paroisse du chanteur ${i + 1}.`, 'error');
-      if (!x.audio) return notify(`Ajoutez le vocal du chanteur ${i + 1}.`, 'error');
     }
     setBusy(true);
     try {
-      await createGroup({ label, pool, voices: voices.map((v) => ({ singerName: v.name, parish: v.parish, song: v.song, audio: v.audio! })), opensAt: fromKinshasaInput(opens), hours });
-      notify('Duel créé. Copiez le message WhatsApp ci-dessous.');
+      await createGroup({ label, pool, voices: voices.map((v) => ({ singerName: v.name, parish: v.parish, song: v.song, audio: v.audio })), opensAt: fromKinshasaInput(opens), hours });
+      notify(voices.every((v) => v.audio) ? 'Duel créé avec les vocaux.' : 'Duel créé. Envoyez à chaque chanteur son lien personnel (bouton « Message au chanteur »).');
       setVoices(voices.map(() => emptyVoice()));
       setLabel((l) => l.replace(/(\d+)\s*$/, (m) => String(Number(m) + 1)));
       onCreated();
@@ -164,7 +163,7 @@ function NewGroupForm({ regs, onCreated }: { regs: ArtistRegistration[]; onCreat
     <Card className="mb-6">
       <CardBody className="space-y-4">
         <h2 className="font-display text-lg font-semibold text-night">Nouveau duel</h2>
-        <p className="text-sm text-ink/65">Comme au football : dans un groupe de 4, chacun affronte les 3 autres, soit 6 duels. Victoire 3 points, égalité 1 point ; le classement du groupe se fait tout seul sur /concours. Le nom et la paroisse des chanteurs sont visibles par tous.</p>
+        <p className="text-sm text-ink/65">Comme au football : dans un groupe de 4, chacun affronte les 3 autres, soit 6 duels. Victoire 3 points, égalité 1 point ; le classement du groupe se fait tout seul sur /concours. Le nom et la paroisse des chanteurs sont visibles par tous. Chaque chanteur reçoit un lien personnel pour enregistrer sa voix (2 minutes au plus) ; personne ne peut écouter avant que les 2 voix soient là, puis le vote s’ouvre tout seul.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <F label="Groupe" hint="Même nom pour les 6 duels du groupe (ex. Groupe A). Vide pour les huitièmes, quarts, demi-finales et finale."><Input value={pool} maxLength={40} onChange={(e) => setPool(e.target.value)} /></F>
           <F label="Nom du duel" required hint="Ex. : Groupe A · Duel 3, Quart de finale 2, Finale."><Input value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} /></F>
@@ -177,7 +176,7 @@ function NewGroupForm({ regs, onCreated }: { regs: ArtistRegistration[]; onCreat
           {voices.length > 2 && <Button size="sm" variant="ghost" onClick={() => setVoices(voices.slice(0, -1))}>Retirer le dernier chanteur</Button>}
         </div>
         <div className="grid gap-4 rounded-xl bg-mist p-4 sm:grid-cols-2">
-          <F label="Début du vote (heure de Kinshasa)"><Input type="datetime-local" value={opens} onChange={(e) => setOpens(e.target.value)} /></F>
+          <F label="Début du vote (heure de Kinshasa)" hint="Seulement si vous ajoutez tous les vocaux. Sinon, le vote s’ouvre tout seul quand la dernière voix est enregistrée."><Input type="datetime-local" value={opens} onChange={(e) => setOpens(e.target.value)} /></F>
           <F label="Durée du vote">
             <Select value={hours} onChange={(e) => setHours(Number(e.target.value))}>
               {[3, 6, 12, 24, 36, 48, 72].map((h) => <option key={h} value={h}>{h} heures</option>)}
@@ -225,7 +224,10 @@ function GroupRow({ group, onChange }: { group: AdminGroup; onChange: () => void
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState<'delete' | 'close' | null>(null);
   const now = Date.now();
-  const status = now < new Date(group.opensAt).getTime() ? 'À venir' : now >= new Date(group.closesAt).getTime() ? 'Terminé' : 'Vote ouvert';
+  const recorded = group.entries.filter((e) => e.audioPath).length;
+  const waiting = isWaiting(group) || recorded < group.entries.length;
+  const status = waiting ? `Voix : ${recorded}/${group.entries.length}` : now < new Date(group.opensAt).getTime() ? 'À venir' : now >= new Date(group.closesAt).getTime() ? 'Terminé' : 'Vote ouvert';
+  const [adding, setAdding] = useState<number | null>(null);
   return (
     <Card>
       <CardBody className="space-y-3">
@@ -233,10 +235,28 @@ function GroupRow({ group, onChange }: { group: AdminGroup; onChange: () => void
           <div className="min-w-0 flex-1">
             <p className="font-display text-lg font-semibold text-night">{group.label}</p>
             {group.pool && <p className="text-xs font-semibold text-gold-700">{group.pool}</p>}
-            <ul className="text-sm text-ink/75">{group.entries.map((e) => <li key={e.slot}>{e.singerName} ({e.parish})</li>)}</ul>
-            <p className="text-xs text-ink/55">Vote : {fmtKin(group.opensAt)} → {fmtKin(group.closesAt)}</p>
+            <ul className="mt-1 space-y-2 text-sm text-ink/75">{group.entries.map((e) => (
+              <li key={e.slot} className="rounded-xl bg-mist px-3 py-2">
+                <span>{e.audioPath ? '✅' : '⏳'} <b className="text-night">{e.singerName}</b> ({e.parish}) · {e.audioPath ? 'voix enregistrée' : 'pas encore enregistrée'}</span>
+                {!e.audioPath && (
+                  <span className="mt-1.5 flex flex-wrap items-center gap-2">
+                    {e.recordToken && <Button size="sm" variant="outline" icon={<MessageCircle className="h-4 w-4" />} onClick={() => copyText(singerMessage(group, e, group.entries.filter((o) => o.slot !== e.slot).map((o) => o.singerName)), notify)}>Message au chanteur</Button>}
+                    {e.recordToken && <Button size="sm" variant="ghost" icon={<Copy className="h-4 w-4" />} onClick={() => copyText(singerUrl(group.id, e.recordToken!), notify)}>Son lien</Button>}
+                    <label className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-gold-700">{adding === e.slot ? 'Envoi…' : 'Ajouter son vocal moi-même'}
+                      <input type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.amr,.aac,.wav,.webm" className="hidden" disabled={adding !== null} onChange={async (ev) => {
+                        const f = ev.target.files?.[0]; if (!f) return;
+                        setAdding(e.slot);
+                        try { await addVoiceAdmin(group, e.slot, f); notify('Vocal ajouté.'); onChange(); } catch (err) { notify(errText(err), 'error'); }
+                        setAdding(null);
+                      }} />
+                    </label>
+                  </span>
+                )}
+              </li>
+            ))}</ul>
+            <p className="mt-1 text-xs text-ink/55">{waiting ? `Le vote (${group.voteHours} h) s’ouvrira tout seul quand les ${group.entries.length} voix seront enregistrées.` : `Vote : ${fmtKin(group.opensAt)} → ${fmtKin(group.closesAt)}`}</p>
           </div>
-          <Badge tone={status === 'Vote ouvert' ? 'green' : status === 'À venir' ? 'gold' : 'neutral'}>{status}</Badge>
+          <Badge tone={status === 'Vote ouvert' ? 'green' : status === 'Terminé' ? 'neutral' : 'gold'}>{status}</Badge>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to={`/concours/${group.id}`} target="_blank" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-night/12 px-4 text-sm font-semibold text-night hover:border-gold-400"><ExternalLink className="h-4 w-4" /> Ouvrir</Link>

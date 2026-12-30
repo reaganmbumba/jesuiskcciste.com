@@ -3,24 +3,31 @@ import { PUBLIC_SITE_URL } from '@/config/site';
 import { audioKind } from '@/features/coffrets/coffrets';
 
 /**
- * Concours « La Voix cachée » : on vote pour une voix, pas pour une personne.
- * Tables voice_groups, voice_entries, voice_votes (stockage « concours-artistes »).
- * Le public ne lit que la fonction voice_group_public : le nom, la paroisse et
- * le chant des chanteurs n'arrivent qu'après la fin du vote.
+ * Concours « La Belle Voix KCC » : groupes de 4 chanteurs comme au football.
+ * Dans un groupe, chacun affronte les 3 autres en duel (1 contre 1) : 6 duels.
+ * Un duel = une ligne voice_groups avec 2 voix ; « pool » = le nom du groupe.
+ * Gagner un duel = 3 points, égalité = 1 point. Les 2 premiers passent.
+ * Le nom et la paroisse des chanteurs sont publics, comme ceux des votants.
  */
 
 const BUCKET = 'concours-artistes';
 const ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
 export const EXAMPLE_GROUP_ID = 'exemple';
-/** Nombre de voix qualifiées par groupe. */
+/** Nombre de chanteurs qualifiés par groupe. */
 export const QUALIFIED_PER_GROUP = 2;
+/** Points d'un duel. */
+export const POINTS = { win: 3, draw: 1, loss: 0 };
 
-/** Les 4 soirées (samedi 20 h, heure de Kinshasa). */
-export const EVENINGS = [
-  { date: '2027-01-09', fr: 'Samedi 9 janvier', en: 'Saturday 9 January', pt: 'Sábado, 9 de janeiro', round: { fr: '32 voix, il en reste 16', en: '32 voices, 16 go through', pt: '32 vozes, ficam 16' } },
-  { date: '2027-01-16', fr: 'Samedi 16 janvier', en: 'Saturday 16 January', pt: 'Sábado, 16 de janeiro', round: { fr: '16 voix, il en reste 8', en: '16 voices, 8 go through', pt: '16 vozes, ficam 8' } },
-  { date: '2027-01-23', fr: 'Samedi 23 janvier', en: 'Saturday 23 January', pt: 'Sábado, 23 de janeiro', round: { fr: '8 voix, il en reste 4', en: '8 voices, 4 go through', pt: '8 vozes, ficam 4' } },
-  { date: '2027-01-30', fr: 'Samedi 30 janvier', en: 'Saturday 30 January', pt: 'Sábado, 30 de janeiro', round: { fr: 'La finale : 4 voix, un seul gagnant', en: 'The final: 4 voices, one winner', pt: 'A final: 4 vozes, um só vencedor' } },
+/** Calendrier (proposé, facile à changer). */
+export const PHASES = [
+  { when: { fr: 'Jusqu’au 6 janvier', en: 'Until 6 January', pt: 'Até 6 de janeiro' }, what: { fr: 'Inscriptions (gratuites)', en: 'Sign-ups (free)', pt: 'Inscrições (grátis)' } },
+  { when: { fr: '9 janvier', en: '9 January', pt: '9 de janeiro' }, what: { fr: 'Tirage des groupes de 4', en: 'Draw of the groups of 4', pt: 'Sorteio dos grupos de 4' } },
+  { when: { fr: '11 au 22 janvier', en: '11 to 22 January', pt: '11 a 22 de janeiro' }, what: { fr: 'Phase de groupes : 6 duels par groupe, 2 qualifiés', en: 'Group stage: 6 duels per group, 2 qualify', pt: 'Fase de grupos: 6 duelos por grupo, 2 qualificados' } },
+  { when: { fr: '23 et 24 janvier', en: '23 and 24 January', pt: '23 e 24 de janeiro' }, what: { fr: 'Huitièmes de finale', en: 'Round of 16', pt: 'Oitavos de final' } },
+  { when: { fr: '25 et 26 janvier', en: '25 and 26 January', pt: '25 e 26 de janeiro' }, what: { fr: 'Quarts de finale', en: 'Quarter-finals', pt: 'Quartos de final' } },
+  { when: { fr: '27 janvier', en: '27 January', pt: '27 de janeiro' }, what: { fr: 'Demi-finales', en: 'Semi-finals', pt: 'Meias-finais' } },
+  { when: { fr: '28 janvier', en: '28 January', pt: '28 de janeiro' }, what: { fr: 'Match pour la 3e place', en: 'Third-place match', pt: 'Jogo do 3.º lugar' } },
+  { when: { fr: '29 au 31 janvier', en: '29 to 31 January', pt: '29 a 31 de janeiro' }, what: { fr: 'La grande finale', en: 'The grand final', pt: 'A grande final' } },
 ];
 
 function randomCode(n: number): string {
@@ -41,6 +48,8 @@ export interface VoiceVote { slot: number; voterName: string; voterParish: strin
 export interface VoiceGroup {
   id: string;
   label: string;
+  /** Groupe (« Groupe A »), vide pour un duel hors groupe. */
+  pool: string;
   opensAt: string;
   closesAt: string;
   revealed: boolean;
@@ -48,7 +57,8 @@ export interface VoiceGroup {
   votes: VoiceVote[];
   example?: boolean;
 }
-export interface VoiceGroupSummary { id: string; label: string; opensAt: string; closesAt: string; voices: number }
+export interface DuelEntry { slot: number; singerName: string; parish: string; votes: number }
+export interface VoiceGroupSummary { id: string; label: string; pool: string; opensAt: string; closesAt: string; entries: DuelEntry[] }
 
 export const groupUrl = (id: string, lang = 'fr') => `${PUBLIC_SITE_URL}/concours/${id}?lang=${lang}`;
 
@@ -64,11 +74,21 @@ const EXAMPLE_SINGERS = [
   { singerName: 'Chanteuse exemple D', parish: 'Paroisse de Pika Pende (Kongo Central)', song: 'Chant d’exemple 4' },
 ];
 const exampleBaseVotes: VoiceVote[] = [
-  { slot: 2, voterName: 'Votant exemple 1', voterParish: 'Paroisse de Matete (Kinshasa)', createdAt: '2027-01-09T19:05:00Z' },
-  { slot: 4, voterName: 'Votant exemple 2', voterParish: 'Paroisse de Kimpese (Kongo Central)', createdAt: '2027-01-09T19:12:00Z' },
-  { slot: 2, voterName: 'Votant exemple 3', voterParish: 'Paroisse de Lemba (Kinshasa)', createdAt: '2027-01-09T19:20:00Z' },
-  { slot: 1, voterName: 'Votant exemple 4', voterParish: 'Paroisse de Zango (Angola)', createdAt: '2027-01-09T19:31:00Z' },
+  { slot: 2, voterName: 'Votant exemple 1', voterParish: 'Paroisse de Matete (Kinshasa)', createdAt: '2027-01-11T19:05:00Z' },
+  { slot: 1, voterName: 'Votant exemple 2', voterParish: 'Paroisse de Kimpese (Kongo Central)', createdAt: '2027-01-11T19:12:00Z' },
+  { slot: 2, voterName: 'Votant exemple 3', voterParish: 'Paroisse de Lemba (Kinshasa)', createdAt: '2027-01-11T19:20:00Z' },
 ];
+const EXAMPLE_POOL = 'Groupe A (exemple)';
+
+/** Groupe d'exemple pour le classement : 6 duels inventés. */
+export function examplePool(): VoiceGroupSummary[] {
+  const [a, b, c, d] = EXAMPLE_SINGERS;
+  const duel = (n: number, x: typeof a, vx: number, y: typeof a, vy: number): VoiceGroupSummary => ({
+    id: `ex${n}`, label: `${EXAMPLE_POOL} · Duel ${n}`, pool: EXAMPLE_POOL, opensAt: new Date(Date.now() - 48 * 3600_000).toISOString(), closesAt: new Date(Date.now() - 24 * 3600_000).toISOString(),
+    entries: [{ slot: 1, singerName: x.singerName, parish: x.parish, votes: vx }, { slot: 2, singerName: y.singerName, parish: y.parish, votes: vy }],
+  });
+  return [duel(1, a, 41, b, 58), duel(2, c, 33, d, 33), duel(3, a, 50, c, 27), duel(4, b, 39, d, 44), duel(5, a, 46, d, 31), duel(6, b, 52, c, 30)];
+}
 function readLocal<T>(key: string, fallback: T): T {
   try { const v = localStorage.getItem(key); return v ? (JSON.parse(v) as T) : fallback; } catch { return fallback; }
 }
@@ -78,22 +98,23 @@ export function exampleGroup(): VoiceGroup {
   const revealed = readLocal(EXAMPLE_REVEAL_KEY, false);
   return {
     id: EXAMPLE_GROUP_ID,
-    label: 'Soirée 1 · Groupe 1',
+    label: 'Groupe A · Duel 1',
+    pool: EXAMPLE_POOL,
     opensAt: new Date(now - 4 * 3600_000).toISOString(),
     closesAt: new Date(revealed ? now - 1000 : now + 20 * 3600_000).toISOString(),
     revealed,
-    voices: EXAMPLE_SINGERS.map((s, i) => ({ slot: i + 1, audioUrl: `/audio/concours/exemple-voix-${i + 1}.mp3`, ...(revealed ? s : { singerName: null, parish: null, song: null }) })),
+    voices: EXAMPLE_SINGERS.slice(0, 2).map((s, i) => ({ slot: i + 1, audioUrl: `/audio/concours/exemple-voix-${i + 1}.mp3`, ...s })),
     votes: [...exampleBaseVotes, ...readLocal<VoiceVote[]>(EXAMPLE_VOTES_KEY, [])],
     example: true,
   };
 }
-/** Exemple : montrer la révélation sans attendre la fin du vote. */
+/** Exemple : montrer le résultat sans attendre la fin du vote. */
 export function revealExample() { try { localStorage.setItem(EXAMPLE_REVEAL_KEY, 'true'); } catch { /* rien */ } }
 
 /* ------------------------------------------------------------------ */
 
 interface PublicRow {
-  id: string; label: string; opens_at: string; closes_at: string; revealed: boolean;
+  id: string; label: string; pool?: string; opens_at: string; closes_at: string; revealed: boolean;
   voices: { slot: number; audio_path: string; singer_name: string | null; parish: string | null; song: string | null }[];
   votes: { slot: number; voter_name: string; voter_parish: string; created_at: string }[];
 }
@@ -106,7 +127,7 @@ export async function getGroup(id: string): Promise<VoiceGroup | null> {
   if (!data) return null;
   const r = data as PublicRow;
   return {
-    id: r.id, label: r.label, opensAt: r.opens_at, closesAt: r.closes_at, revealed: !!r.revealed,
+    id: r.id, label: r.label, pool: r.pool ?? '', opensAt: r.opens_at, closesAt: r.closes_at, revealed: !!r.revealed,
     voices: r.voices.map((v) => ({ slot: v.slot, audioUrl: publicUrl(v.audio_path), singerName: v.singer_name, parish: v.parish, song: v.song })),
     votes: r.votes.map((v) => ({ slot: v.slot, voterName: v.voter_name, voterParish: v.voter_parish, createdAt: v.created_at })),
   };
@@ -115,8 +136,37 @@ export async function getGroup(id: string): Promise<VoiceGroup | null> {
 export async function listGroupsPublic(): Promise<VoiceGroupSummary[]> {
   const { data, error } = await db().rpc('voice_groups_list');
   if (error) throw error;
-  return ((data ?? []) as { id: string; label: string; opens_at: string; closes_at: string; voices: number }[])
-    .map((g) => ({ id: g.id, label: g.label, opensAt: g.opens_at, closesAt: g.closes_at, voices: g.voices }));
+  type R = { id: string; label: string; pool?: string; opens_at: string; closes_at: string; voices?: number; entries?: { slot: number; singer_name: string; parish: string; votes: number }[] };
+  // Avant le SQL des duels, la fonction ne renvoyait qu'un tableau sans les chanteurs.
+  return ((Array.isArray(data) ? data : []) as R[]).map((g) => ({
+    id: g.id, label: g.label, pool: g.pool ?? '', opensAt: g.opens_at, closesAt: g.closes_at,
+    entries: (g.entries ?? []).sort((a, b) => a.slot - b.slot).map((e) => ({ slot: e.slot, singerName: e.singer_name, parish: e.parish, votes: e.votes })),
+  }));
+}
+
+export interface StandingRow { key: string; singerName: string; parish: string; played: number; won: number; drawn: number; lost: number; votesFor: number; votesAgainst: number; points: number }
+
+/** Classement d'un groupe comme au football, à partir de ses duels terminés. */
+export function standings(duels: VoiceGroupSummary[], now = Date.now()): StandingRow[] {
+  const rows = new Map<string, StandingRow>();
+  const row = (e: DuelEntry) => {
+    const key = `${e.singerName.trim().toLowerCase()}|${e.parish}`;
+    let r = rows.get(key);
+    if (!r) { r = { key, singerName: e.singerName, parish: e.parish, played: 0, won: 0, drawn: 0, lost: 0, votesFor: 0, votesAgainst: 0, points: 0 }; rows.set(key, r); }
+    return r;
+  };
+  for (const d of duels) {
+    for (const e of d.entries) row(e);
+    if (d.entries.length !== 2 || now < new Date(d.closesAt).getTime()) continue;
+    const [x, y] = d.entries;
+    const rx = row(x), ry = row(y);
+    rx.played++; ry.played++;
+    rx.votesFor += x.votes; rx.votesAgainst += y.votes; ry.votesFor += y.votes; ry.votesAgainst += x.votes;
+    if (x.votes > y.votes) { rx.won++; ry.lost++; rx.points += POINTS.win; }
+    else if (y.votes > x.votes) { ry.won++; rx.lost++; ry.points += POINTS.win; }
+    else { rx.drawn++; ry.drawn++; rx.points += POINTS.draw; ry.points += POINTS.draw; }
+  }
+  return [...rows.values()].sort((a, b) => b.points - a.points || (b.votesFor - b.votesAgainst) - (a.votesFor - a.votesAgainst) || b.votesFor - a.votesFor || a.singerName.localeCompare(b.singerName));
 }
 
 const VOTER_KEY = 'kcc.concours.voter';
@@ -179,16 +229,15 @@ export function ranking(g: VoiceGroup): { slot: number; votes: number }[] {
 /* Administration */
 
 export interface NewVoice { singerName: string; parish: string; song: string; audio: Blob & { name?: string } }
-export interface NewGroup { label: string; voices: NewVoice[]; opensAt: Date; hours: number }
+export interface NewGroup { label: string; pool: string; voices: NewVoice[]; opensAt: Date; hours: number }
 
 export async function createGroup(g: NewGroup): Promise<string> {
   const id = randomCode(8);
   const uploaded: string[] = [];
   try {
-    const { error: e1 } = await db().from('voice_groups').insert({ id, label: g.label.trim(), opens_at: g.opensAt.toISOString(), closes_at: new Date(g.opensAt.getTime() + g.hours * 3600_000).toISOString() });
+    const { error: e1 } = await db().from('voice_groups').insert({ id, label: g.label.trim(), pool: g.pool.trim(), opens_at: g.opensAt.toISOString(), closes_at: new Date(g.opensAt.getTime() + g.hours * 3600_000).toISOString() });
     if (e1) throw e1;
-    // L'ordre des voix est tiré au hasard : le numéro ne dit rien du chanteur.
-    const order = g.voices.map((v) => ({ v, k: Math.random() })).sort((a, b) => a.k - b.k).map((x) => x.v);
+    const order = g.voices;
     const rows = [];
     for (const [i, v] of order.entries()) {
       const kind = audioKind(v.audio);
@@ -210,14 +259,14 @@ export async function createGroup(g: NewGroup): Promise<string> {
   }
 }
 
-export interface AdminGroup { id: string; label: string; opensAt: string; closesAt: string; entries: { slot: number; singerName: string; parish: string; song: string; audioPath: string }[] }
+export interface AdminGroup { id: string; label: string; pool: string; opensAt: string; closesAt: string; entries: { slot: number; singerName: string; parish: string; song: string; audioPath: string }[] }
 
 export async function listGroupsAdmin(): Promise<AdminGroup[]> {
-  const { data, error } = await db().from('voice_groups').select('id,label,opens_at,closes_at,voice_entries(slot,singer_name,parish,song,audio_path)').order('opens_at', { ascending: false }).limit(300);
+  const { data, error } = await db().from('voice_groups').select('id,label,pool,opens_at,closes_at,voice_entries(slot,singer_name,parish,song,audio_path)').order('opens_at', { ascending: false }).limit(300);
   if (error) throw error;
-  type R = { id: string; label: string; opens_at: string; closes_at: string; voice_entries: { slot: number; singer_name: string; parish: string; song: string; audio_path: string }[] };
+  type R = { id: string; label: string; pool?: string; opens_at: string; closes_at: string; voice_entries: { slot: number; singer_name: string; parish: string; song: string; audio_path: string }[] };
   return ((data ?? []) as R[]).map((g) => ({
-    id: g.id, label: g.label, opensAt: g.opens_at, closesAt: g.closes_at,
+    id: g.id, label: g.label, pool: g.pool ?? '', opensAt: g.opens_at, closesAt: g.closes_at,
     entries: [...g.voice_entries].sort((a, b) => a.slot - b.slot).map((e) => ({ slot: e.slot, singerName: e.singer_name, parish: e.parish, song: e.song, audioPath: e.audio_path })),
   }));
 }
@@ -248,16 +297,17 @@ export async function deleteVote(voteId: string) {
 
 const fmtKin = (iso: string) => new Date(iso).toLocaleString('fr-FR', { timeZone: 'Africa/Kinshasa', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
-/** Message WhatsApp pour partager un groupe (sans aucun nom de chanteur). */
-export function groupShareMessage(g: { id: string; label: string; closesAt: string; voices: number }): string {
+/** Message WhatsApp pour partager un duel ou un groupe. */
+export function groupShareMessage(g: { id: string; label: string; closesAt: string; singers: { singerName: string; parish: string }[] }): string {
+  const short = (p: string) => p.replace(/^(Paroisse|Section autonome)\s+(de\s+|du\s+|des\s+|d[’']\s*)?/i, '').replace(/\s*\(.*\)$/, '');
   return [
-    `*La Voix cachée · ${g.label}*`,
-    `${g.voices} voix, aucun nom : votez pour la voix, pas pour la personne.`,
+    `*La Belle Voix KCC · ${g.label}*`,
+    g.singers.map((x) => `${x.singerName} (${short(x.parish)})`).join(g.singers.length === 2 ? ' contre ' : ', '),
     '',
-    'Écoutez les voix, puis votez avec votre nom :',
+    'Écoutez, puis votez avec votre nom et votre paroisse :',
     groupUrl(g.id),
     '',
-    `Vote ouvert jusqu’au ${fmtKin(g.closesAt)} (heure de Kinshasa). Un vote par personne, le nom de chaque votant est affiché. Les chanteurs seront révélés à la fin.`,
+    `Vote ouvert jusqu’au ${fmtKin(g.closesAt)} (heure de Kinshasa). Un vote par personne, le nom de chaque votant est affiché.`,
   ].join('\n');
 }
 
@@ -268,6 +318,8 @@ export function groupShareMessage(g: { id: string; label: string; closesAt: stri
 export const REGISTRATION = {
   /** Prix de l'inscription ; vide = gratuite. */
   fee: '',
+  /** Participation de chaque chanteur à chaque duel ; vide = aucune. */
+  matchFee: '2 $',
   /** Date limite affichée. */
   deadline: { fr: 'mercredi 6 janvier 2027', en: 'Wednesday 6 January 2027', pt: 'quarta-feira, 6 de janeiro de 2027' },
   /** Numéro pour les questions et la preuve de paiement. */

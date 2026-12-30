@@ -191,7 +191,7 @@ const ADMIN_MENU: (SideItem & { permission: Permission })[] = [
   { to: '/admin/notifications', label: 'Notifications', icon: Bell, permission: 'settings.manage' },
   { to: '/admin/memorial', label: 'Mémorial', icon: Flame, permission: 'settings.manage' },
   { to: '/admin/coffrets', label: 'Coffrets de l’alliance', icon: Gift, permission: 'settings.manage' },
-  { to: '/admin/concours', label: 'La Voix cachée (concours)', icon: Mic2, permission: 'settings.manage' },
+  { to: '/admin/concours', label: 'La Belle Voix KCC (concours)', icon: Mic2, permission: 'settings.manage' },
   { to: '/reunions', label: 'Réunions en vidéo', icon: Video, permission: 'moderation' },
   { to: '/admin/journaux', label: 'Journaux d’audit', icon: FileClock, permission: 'audit.read' },
   { to: '/admin/parametres', label: 'Paramètres', icon: ShieldCheck, permission: 'settings.manage' },

@@ -86,7 +86,7 @@ async function giftMeta(id: string, env: Env): Promise<Meta | null> {
   return { title: `${t[0]}${row.recipient}`, description: t[1], image: '/images/coffret-partage.jpg' };
 }
 
-/** Groupe de « La Voix cachée » (/concours/<code>) : seulement le nom du groupe, jamais celui des chanteurs. */
+/** Duel de « La Belle Voix KCC » (/concours/<code>) : « A contre B ». */
 async function voiceGroupMeta(id: string, env: Env): Promise<Meta | null> {
   const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/voice_group_public`, {
     method: 'POST',
@@ -95,11 +95,13 @@ async function voiceGroupMeta(id: string, env: Env): Promise<Meta | null> {
     signal: AbortSignal.timeout(3000),
   });
   if (!res.ok) return null;
-  const r = (await res.json()) as { label?: string; voices?: unknown[] } | null;
+  const r = (await res.json()) as { label?: string; voices?: { singer_name?: string | null; parish?: string | null }[] } | null;
   if (!r?.label) return null;
+  const short = (p: string) => p.replace(/^(Paroisse|Section autonome)\s+(de\s+|du\s+|des\s+|d[’']\s*)?/i, '').replace(/\s*\(.*\)$/, '');
+  const names = (r.voices ?? []).filter((v) => v.singer_name).map((v) => `${v.singer_name} (${short(v.parish ?? '')})`);
   return {
-    title: `🎤 La Voix cachée · ${r.label}`,
-    description: `${r.voices?.length ?? 4} voix, aucun nom : votez pour la voix, pas pour la personne. Écoutez, puis votez avec votre nom. Les chanteurs sont révélés à la fin.`,
+    title: `🎤 La Belle Voix KCC · ${r.label}`,
+    description: names.length ? `${names.join(names.length === 2 ? ' contre ' : ', ')}. Écoutez, puis votez avec votre nom et votre paroisse.` : 'Écoutez les chanteurs, puis votez avec votre nom et votre paroisse.',
     image: '/images/concours-artistes-partage.jpg',
   };
 }

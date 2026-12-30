@@ -1,13 +1,18 @@
 import { Link } from 'react-router-dom';
-import { CalendarDays, ChevronRight, EyeOff, Headphones, Mic2, Sparkles, Users } from 'lucide-react';
+import { CalendarDays, ChevronRight, Coins, Headphones, Mic2, Swords, Trophy } from 'lucide-react';
 import { PageHeader } from '@/components/ui/Misc';
 import { Skeleton } from '@/components/ui/Spinner';
 import { useAsync } from '@/hooks/useAsync';
 import { useI18n } from '@/i18n';
+import { cn } from '@/utils/format';
 import { isSupabaseConfigured } from '@/config/env';
-import { EVENINGS, EXAMPLE_GROUP_ID, REGISTRATION, listGroupsPublic, type VoiceGroupSummary } from '@/features/concours/voices';
+import {
+  EXAMPLE_GROUP_ID, PHASES, POINTS, QUALIFIED_PER_GROUP, REGISTRATION, examplePool, listGroupsPublic, standings, type VoiceGroupSummary,
+} from '@/features/concours/voices';
 
-/** /concours : « La Voix cachée », les soirées, les groupes et le groupe d’exemple. */
+const short = (parish: string) => parish.replace(/^(Paroisse|Section autonome)\s+(de\s+|du\s+|des\s+|d[’']\s*)?/i, '').replace(/\s*\(.*\)$/, '');
+
+/** /concours : « La Belle Voix KCC », groupes de 4 et duels 1 contre 1 comme au football. */
 export default function ArtistContestPage() {
   const { tx, pick } = useI18n();
   const groups = useAsync(() => (isSupabaseConfigured ? listGroupsPublic() : Promise.resolve([] as VoiceGroupSummary[])), []);
@@ -16,14 +21,15 @@ export default function ArtistContestPage() {
   const open = list.filter((d) => now >= new Date(d.opensAt).getTime() && now < new Date(d.closesAt).getTime());
   const soon = list.filter((d) => now < new Date(d.opensAt).getTime()).reverse();
   const closed = list.filter((d) => now >= new Date(d.closesAt).getTime());
+  const pools = [...new Set(list.map((d) => d.pool).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
   const steps = [
-    { icon: EyeOff, text: tx('Aucun nom, aucune paroisse : on vote pour la voix, pas pour la personne.', 'No names, no parishes: you vote for the voice, not the person.', 'Nenhum nome, nenhuma paróquia: vota-se na voz, não na pessoa.') },
-    { icon: Headphones, text: tx('Écoutez les 4 voix du groupe, puis votez avec votre nom et votre paroisse.', 'Listen to the group’s 4 voices, then vote with your name and parish.', 'Ouça as 4 vozes do grupo e depois vote com o seu nome e a sua paróquia.') },
-    { icon: Sparkles, text: tx('À la fin du vote, les chanteurs sont révélés. Les 2 premières voix passent.', 'When voting ends, the singers are revealed. The top 2 voices go through.', 'No fim da votação, os cantores são revelados. As 2 primeiras vozes passam.') },
+    { icon: Swords, text: tx('Groupes de 4 chanteurs, comme au football. Chacun affronte les 3 autres en duel : 1 contre 1.', 'Groups of 4 singers, like in football. Each one faces the other 3 in a duel: 1 on 1.', 'Grupos de 4 cantores, como no futebol. Cada um enfrenta os outros 3 em duelo: 1 contra 1.') },
+    { icon: Headphones, text: tx('Écoutez les 2 chanteurs du duel, leur nom et leur paroisse, puis votez avec votre nom et votre paroisse.', 'Listen to the 2 singers in the duel, with their name and parish, then vote with your name and parish.', 'Ouça os 2 cantores do duelo, com o nome e a paróquia, e depois vote com o seu nome e a sua paróquia.') },
+    { icon: Trophy, text: tx(`Victoire ${POINTS.win} points, égalité ${POINTS.draw} point. Les ${QUALIFIED_PER_GROUP} premiers de chaque groupe passent.`, `A win is ${POINTS.win} points, a draw ${POINTS.draw} point. The top ${QUALIFIED_PER_GROUP} of each group go through.`, `Vitória ${POINTS.win} pontos, empate ${POINTS.draw} ponto. Os ${QUALIFIED_PER_GROUP} primeiros de cada grupo passam.`) },
   ];
 
-  const Section = ({ title, items }: { title: string; items: VoiceGroupSummary[] }) => items.length === 0 ? null : (
+  const Duels = ({ title, items }: { title: string; items: VoiceGroupSummary[] }) => items.length === 0 ? null : (
     <section className="mt-8">
       <h2 className="mb-3 font-display text-xl font-semibold text-night">{title}</h2>
       <div className="space-y-3">
@@ -32,7 +38,9 @@ export default function ArtistContestPage() {
             <Mic2 className="h-6 w-6 shrink-0 text-gold-600" aria-hidden />
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-night">{d.label}</p>
-              <p className="text-xs text-ink/60">{tx(`${d.voices} voix cachées`, `${d.voices} hidden voices`, `${d.voices} vozes escondidas`)}</p>
+              <p className="text-sm text-ink/70">{d.entries.map((e, i) => (
+                <span key={e.slot}>{i > 0 && <span className="text-ink/45">{d.entries.length === 2 ? tx(' contre ', ' vs ', ' contra ') : ', '}</span>}<b className="font-semibold text-night">{e.singerName}</b> ({short(e.parish)}){now >= new Date(d.closesAt).getTime() ? ` ${e.votes}` : ''}</span>
+              ))}</p>
             </div>
             <ChevronRight className="h-5 w-5 text-ink/40" aria-hidden />
           </Link>
@@ -45,8 +53,8 @@ export default function ArtistContestPage() {
     <>
       <PageHeader
         eyebrow={tx('Concours de chant KCC · Janvier 2027', 'KCC singing contest · January 2027', 'Concurso de canto KCC · Janeiro 2027')}
-        title={tx('La Voix cachée', 'The Hidden Voice', 'A Voz escondida')}
-        description={tx('On vote pour la voix, pas pour la personne. Une petite paroisse a les mêmes chances qu’une grande, et tout le monde attend la révélation.', 'You vote for the voice, not the person. A small parish has the same chance as a big one, and everyone waits for the reveal.', 'Vota-se na voz, não na pessoa. Uma paróquia pequena tem as mesmas hipóteses que uma grande, e todos esperam a revelação.')}
+        title="La Belle Voix KCC"
+        description={tx('Des groupes de 4 comme au football, des duels 1 contre 1, et un classement par points. Le nom et la paroisse de chaque chanteur et de chaque votant sont affichés.', 'Groups of 4 like in football, 1-on-1 duels, and a points table. The name and parish of every singer and every voter are shown.', 'Grupos de 4 como no futebol, duelos 1 contra 1 e uma classificação por pontos. O nome e a paróquia de cada cantor e de cada votante são mostrados.')}
         image="/images/concours-artistes-partage.jpg"
       />
       <div className="container-page max-w-2xl pb-16 pt-8">
@@ -55,7 +63,7 @@ export default function ArtistContestPage() {
           <span className="flex-1"><b className="block text-lg">{tx('Tu chantes bien ? Inscris-toi', 'Do you sing well? Sign up', 'Cantas bem? Inscreve-te')}</b>
             <span className="text-sm">{REGISTRATION.fee
               ? tx(`Ouvert à tous · inscription ${REGISTRATION.fee}`, `Open to everyone · sign-up ${REGISTRATION.fee}`, `Aberto a todos · inscrição ${REGISTRATION.fee}`)
-              : tx(`Ouvert à tous · gratuit · jusqu’au ${REGISTRATION.deadline.fr}`, `Open to everyone · free · until ${REGISTRATION.deadline.en}`, `Aberto a todos · grátis · até ${REGISTRATION.deadline.pt}`)}</span></span>
+              : tx(`Ouvert à tous · inscription gratuite · jusqu’au ${REGISTRATION.deadline.fr}`, `Open to everyone · free sign-up · until ${REGISTRATION.deadline.en}`, `Aberto a todos · inscrição grátis · até ${REGISTRATION.deadline.pt}`)}</span></span>
           <ChevronRight className="h-5 w-5" aria-hidden />
         </Link>
         <ol className="grid gap-3 sm:grid-cols-3">
@@ -66,31 +74,88 @@ export default function ArtistContestPage() {
             </li>
           ))}
         </ol>
+        {REGISTRATION.matchFee && (
+          <p className="mt-4 flex items-start gap-2 rounded-2xl bg-gold-50 p-4 text-sm text-gold-900">
+            <Coins className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+            <span>{tx(`L’inscription est gratuite. Chaque chanteur paie ${REGISTRATION.matchFee} par duel : 6 $ pour les 3 duels de groupe, 14 $ en tout pour un finaliste.`, `Sign-up is free. Each singer pays ${REGISTRATION.matchFee} per duel: $6 for the 3 group duels, $14 in all for a finalist.`, `A inscrição é grátis. Cada cantor paga ${REGISTRATION.matchFee} por duelo: 6 $ pelos 3 duelos de grupo, 14 $ ao todo para um finalista.`)}</span>
+          </p>
+        )}
         <section className="mt-8 rounded-2xl bg-white p-5 shadow-soft">
-          <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night"><CalendarDays className="h-5 w-5 text-gold-600" aria-hidden /> {tx('4 grandes soirées, à 20 h (heure de Kinshasa)', '4 big evenings, at 8 pm (Kinshasa time)', '4 grandes serões, às 20 h (hora de Kinshasa)')}</h2>
+          <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night"><CalendarDays className="h-5 w-5 text-gold-600" aria-hidden /> {tx('Le calendrier', 'The calendar', 'O calendário')}</h2>
           <ul className="mt-3 divide-y divide-night/5">
-            {EVENINGS.map((e) => (
-              <li key={e.date} className="flex items-baseline justify-between gap-3 py-2 text-sm">
-                <b className="text-night">{pick({ fr: e.fr, en: e.en, pt: e.pt })}</b>
-                <span className="text-right text-ink/70">{pick(e.round)}</span>
+            {PHASES.map((e, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-3 py-2 text-sm">
+                <b className="shrink-0 text-night">{pick(e.when)}</b>
+                <span className="text-right text-ink/70">{pick(e.what)}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-2 flex items-center gap-2 text-xs text-ink/60"><Users className="h-4 w-4" aria-hidden /> {tx('Groupes de 4 voix, 2 qualifiées par groupe.', 'Groups of 4 voices, 2 qualify per group.', 'Grupos de 4 vozes, 2 qualificadas por grupo.')}</p>
         </section>
+
         {groups.loading ? <Skeleton className="mt-8 h-32" /> : (
           <>
-            <Section title={tx('Vote ouvert', 'Voting open', 'Votação aberta')} items={open} />
-            <Section title={tx('Bientôt', 'Coming soon', 'Em breve')} items={soon} />
-            <Section title={tx('Résultats et révélations', 'Results and reveals', 'Resultados e revelações')} items={closed} />
+            {pools.length > 0
+              ? pools.map((p) => <PoolTable key={p} pool={p} duels={list.filter((d) => d.pool === p)} />)
+              : <PoolTable pool={tx('Groupe A (exemple)', 'Group A (example)', 'Grupo A (exemplo)')} duels={examplePool()} example />}
+            <Duels title={tx('Vote ouvert', 'Voting open', 'Votação aberta')} items={open} />
+            <Duels title={tx('Bientôt', 'Coming soon', 'Em breve')} items={soon} />
+            <Duels title={tx('Résultats', 'Results', 'Resultados')} items={closed} />
           </>
         )}
         <Link to={`/concours/${EXAMPLE_GROUP_ID}`} className="mt-8 flex items-center gap-3 rounded-2xl border-2 border-dashed border-gold-400 bg-gold-50 p-4">
           <Mic2 className="h-6 w-6 text-gold-700" aria-hidden />
-          <span className="flex-1 text-sm"><b className="text-night">{tx('Essayer le groupe d’exemple', 'Try the example group', 'Experimentar o grupo de exemplo')}</b><br /><span className="text-ink/65">{tx('Chanteurs inventés : rien n’est compté.', 'Made-up singers: nothing is counted.', 'Cantores inventados: nada é contado.')}</span></span>
+          <span className="flex-1 text-sm"><b className="text-night">{tx('Essayer le duel d’exemple', 'Try the example duel', 'Experimentar o duelo de exemplo')}</b><br /><span className="text-ink/65">{tx('Chanteurs inventés : rien n’est compté.', 'Made-up singers: nothing is counted.', 'Cantores inventados: nada é contado.')}</span></span>
           <ChevronRight className="h-5 w-5 text-gold-700" aria-hidden />
         </Link>
       </div>
     </>
+  );
+}
+
+/** Classement d’un groupe, comme au football. */
+function PoolTable({ pool, duels, example }: { pool: string; duels: VoiceGroupSummary[]; example?: boolean }) {
+  const { tx } = useI18n();
+  const rows = standings(duels);
+  const played = duels.filter((d) => Date.now() >= new Date(d.closesAt).getTime()).length;
+  return (
+    <section id={example ? undefined : encodeURIComponent(pool)} className="mt-8 scroll-mt-20 rounded-2xl bg-white p-5 shadow-soft">
+      <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night"><Trophy className="h-5 w-5 text-gold-600" aria-hidden /> {tx('Classement', 'Table', 'Classificação')} · {pool}</h2>
+      <p className="mt-1 text-xs text-ink/60">
+        {example
+          ? tx('Exemple avec des chanteurs inventés : le vrai classement apparaîtra ici après le tirage.', 'Example with made-up singers: the real table will appear here after the draw.', 'Exemplo com cantores inventados: a verdadeira classificação aparecerá aqui depois do sorteio.')
+          : tx(`${played} duel(s) joué(s) sur ${duels.length}.`, `${played} of ${duels.length} duel(s) played.`, `${played} de ${duels.length} duelo(s) jogado(s).`)}
+      </p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs uppercase tracking-wide text-ink/50">
+              <th className="py-1 pr-2">#</th>
+              <th className="py-1 pr-2">{tx('Chanteur', 'Singer', 'Cantor')}</th>
+              <th className="px-1 py-1 text-center" title={tx('Joués', 'Played', 'Jogados')}>{tx('J', 'P', 'J')}</th>
+              <th className="px-1 py-1 text-center" title={tx('Gagnés', 'Won', 'Vitórias')}>{tx('G', 'W', 'V')}</th>
+              <th className="px-1 py-1 text-center" title={tx('Nuls', 'Drawn', 'Empates')}>{tx('N', 'D', 'E')}</th>
+              <th className="px-1 py-1 text-center" title={tx('Perdus', 'Lost', 'Derrotas')}>{tx('P', 'L', 'D')}</th>
+              <th className="px-1 py-1 text-center" title={tx('Votes pour et contre', 'Votes for and against', 'Votos a favor e contra')}>{tx('Votes', 'Votes', 'Votos')}</th>
+              <th className="py-1 pl-1 text-right">{tx('Pts', 'Pts', 'Pts')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={r.key} className={cn('border-t border-night/5', i < QUALIFIED_PER_GROUP && played > 0 && 'bg-emerald-50')}>
+                <td className="py-2 pr-2 font-semibold text-night">{i + 1}</td>
+                <td className="py-2 pr-2"><b className="block font-semibold text-night">{r.singerName}</b><span className="text-xs text-ink/60">{short(r.parish)}</span></td>
+                <td className="px-1 py-2 text-center">{r.played}</td>
+                <td className="px-1 py-2 text-center">{r.won}</td>
+                <td className="px-1 py-2 text-center">{r.drawn}</td>
+                <td className="px-1 py-2 text-center">{r.lost}</td>
+                <td className="whitespace-nowrap px-1 py-2 text-center text-ink/70">{r.votesFor}-{r.votesAgainst}</td>
+                <td className="py-2 pl-1 text-right font-display text-base font-semibold text-night">{r.points}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-ink/55">{tx(`En vert : les ${QUALIFIED_PER_GROUP} qualifiés. À égalité de points : la différence de votes, puis le nombre de votes.`, `In green: the ${QUALIFIED_PER_GROUP} who qualify. If points are equal: vote difference, then number of votes.`, `A verde: os ${QUALIFIED_PER_GROUP} qualificados. Em caso de empate em pontos: a diferença de votos, depois o número de votos.`)}</p>
+    </section>
   );
 }

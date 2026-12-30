@@ -26,7 +26,7 @@ export default function CulteReportPage() {
   const F = L.fields;
   usePageMeta({
     title: tx('Compte rendu du culte de clôture 2026', 'Report on the 2026 closing service', 'Relatório do culto de encerramento 2026'),
-    image: '/images/compte-rendu/partage-compte-rendu.jpg',
+    image: '/images/compte-rendu/apercu-compte-rendu-logo-kcc.jpg',
     description: tx('Remplissez le formulaire en 3 minutes et ajoutez vos photos : votre rapport arrive à la Conseillerie.', 'Fill in the form in 3 minutes and add your photos: your report reaches the Office.', 'Preencha o formulário em 3 minutos e junte as suas fotos: o seu relatório chega ao Conselho.'),
   });
 

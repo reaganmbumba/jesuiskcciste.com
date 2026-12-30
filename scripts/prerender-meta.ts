@@ -142,6 +142,7 @@ const PAGE_IMAGES: Record<string, string> = {
   // Aperçu du lien de la radio (WhatsApp, Facebook) : l'image de la Radio Je suis KCCiste.
   '/radio': '/images/radio/partage-radio-kcc.jpg',
   '/radio/animateurs': '/images/radio/partage-radio-kcc.jpg',
+  '/compte-rendu': '/images/compte-rendu/partage-compte-rendu.jpg',
   // La biographie la plus récente illustre la rubrique.
   '/apotres/biographies': APOSTLE_BIOGRAPHIES.find((b) => b.image)?.image ?? '',
   '/memorial': SHIPPED_MEMORIALS[0]?.photoUrl ?? '',

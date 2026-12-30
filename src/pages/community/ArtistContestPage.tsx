@@ -58,8 +58,8 @@ export default function ArtistContestPage() {
       <ContestHero
         eyebrow={tx('Concours de chant KCC · Janvier 2027', 'KCC singing contest · January 2027', 'Concurso de canto KCC · Janeiro 2027')}
         title="La Belle Voix KCC"
-        text={tx('Des groupes de 4 comme au football, des duels 1 contre 1, et un classement par points. Le nom et la paroisse de chaque chanteur et de chaque votant sont affichés.', 'Groups of 4 like in football, 1-on-1 duels, and a points table. The name and parish of every singer and every voter are shown.', 'Grupos de 4 como no futebol, duelos 1 contra 1 e uma classificação por pontos. O nome e a paróquia de cada cantor e de cada votante são mostrados.')}
-        chips={[tx('Inscription gratuite', 'Free sign-up', 'Inscrição grátis'), tx(`${REGISTRATION.matchFee} par duel`, `${REGISTRATION.matchFee} per duel`, `${REGISTRATION.matchFee} por duelo`), tx(`1er prix ${PRIZES.places[0]} $`, `1st prize $${PRIZES.places[0]}`, `1.º prémio ${PRIZES.places[0]} $`)]}
+        text={tx('Ouvert à tous les KCCistes du monde, dans tous les pays. Des groupes de 4 comme au football, des duels 1 contre 1, et un classement par points. Le nom et la paroisse de chaque chanteur et de chaque votant sont affichés.', 'Open to all KCCistes around the world, in every country. Groups of 4 like in football, 1-on-1 duels, and a points table. The name and parish of every singer and every voter are shown.', 'Aberto a todos os KCCistas do mundo, em todos os países. Grupos de 4 como no futebol, duelos 1 contra 1 e uma classificação por pontos. O nome e a paróquia de cada cantor e de cada votante são mostrados.')}
+        chips={[tx('KCCistes du monde entier', 'KCCistes worldwide', 'KCCistas do mundo inteiro'), tx('Inscription gratuite', 'Free sign-up', 'Inscrição grátis'), tx(`${REGISTRATION.matchFee} par duel`, `${REGISTRATION.matchFee} per duel`, `${REGISTRATION.matchFee} por duelo`), tx(`1er prix ${PRIZES.places[0]} $`, `1st prize $${PRIZES.places[0]}`, `1.º prémio ${PRIZES.places[0]} $`)]}
       />
       <div className="container-page max-w-2xl pb-16 pt-8">
         <Link to="/concours/inscription" className="mb-6 flex items-center gap-3 rounded-2xl bg-gradient-to-b from-gold-300 to-gold-500 p-4 text-night shadow-glow">
@@ -67,7 +67,7 @@ export default function ArtistContestPage() {
           <span className="flex-1"><b className="block text-lg">{tx('Tu chantes bien ? Inscris-toi', 'Do you sing well? Sign up', 'Cantas bem? Inscreve-te')}</b>
             <span className="text-sm">{REGISTRATION.fee
               ? tx(`Ouvert à tous · inscription ${REGISTRATION.fee}`, `Open to everyone · sign-up ${REGISTRATION.fee}`, `Aberto a todos · inscrição ${REGISTRATION.fee}`)
-              : tx(`Ouvert à tous · inscription gratuite · jusqu’au ${REGISTRATION.deadline.fr}`, `Open to everyone · free sign-up · until ${REGISTRATION.deadline.en}`, `Aberto a todos · inscrição grátis · até ${REGISTRATION.deadline.pt}`)}</span></span>
+              : tx(`Ouvert à tous les KCCistes du monde · inscription gratuite · jusqu’au ${REGISTRATION.deadline.fr}`, `Open to all KCCistes worldwide · free sign-up · until ${REGISTRATION.deadline.en}`, `Aberto a todos os KCCistas do mundo · inscrição grátis · até ${REGISTRATION.deadline.pt}`)}</span></span>
           <ChevronRight className="h-5 w-5" aria-hidden />
         </Link>
         <ol className="grid gap-3 sm:grid-cols-2">

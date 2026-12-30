@@ -81,9 +81,9 @@ export default function ArtistRegistrationPage() {
         eyebrow={tx('La Belle Voix KCC · Concours de chant', 'La Belle Voix KCC · Singing contest', 'La Belle Voix KCC · Concurso de canto')}
         title={tx('Tu chantes bien ? Inscris-toi et chante pour ta paroisse', 'Do you sing well? Sign up and sing for your parish', 'Cantas bem? Inscreve-te e canta pela tua paróquia')}
         text={free
-            ? tx(`Ouvert à tous, artistes ou non. Inscription gratuite jusqu’au ${deadline}. Groupes de 4 et duels 1 contre 1, comme au football.${fee}`, `Open to everyone, artists or not. Free sign-up until ${deadline}. Groups of 4 and 1-on-1 duels, like in football.${feeEn}`, `Aberto a todos, artistas ou não. Inscrição grátis até ${deadline}. Grupos de 4 e duelos 1 contra 1, como no futebol.${feePt}`)
+            ? tx(`Ouvert à tous les KCCistes du monde, artistes ou non, dans tous les pays. Inscription gratuite jusqu’au ${deadline}. Groupes de 4 et duels 1 contre 1, comme au football.${fee}`, `Open to all KCCistes around the world, artists or not, in every country. Free sign-up until ${deadline}. Groups of 4 and 1-on-1 duels, like in football.${feeEn}`, `Aberto a todos os KCCistas do mundo, artistas ou não, em todos os países. Inscrição grátis até ${deadline}. Grupos de 4 e duelos 1 contra 1, como no futebol.${feePt}`)
             : tx(`Ouvert à tous, artistes ou non. Inscription : ${REGISTRATION.fee}, jusqu’au ${deadline}.`, `Open to everyone, artists or not. Sign-up: ${REGISTRATION.fee}, until ${deadline}.`, `Aberto a todos, artistas ou não. Inscrição: ${REGISTRATION.fee}, até ${deadline}.`)}
-        chips={[tx('Gratuit', 'Free', 'Grátis'), tx('Groupe tout de suite', 'Group right away', 'Grupo logo'), tx('Voix enregistrée en ligne', 'Voice recorded online', 'Voz gravada online')]}
+        chips={[tx('KCCistes du monde entier', 'KCCistes worldwide', 'KCCistas do mundo inteiro'), tx('Gratuit', 'Free', 'Grátis'), tx('Groupe tout de suite', 'Group right away', 'Grupo logo'), tx('Voix enregistrée en ligne', 'Voice recorded online', 'Voz gravada online')]}
       />
 
       <div className="mx-auto max-w-xl px-4 pt-6">
@@ -148,10 +148,11 @@ export default function ArtistRegistrationPage() {
                   placeholder={tx('Ex. : 812 345 678', 'E.g. 812 345 678', 'Ex.: 812 345 678')} aria-label={tx('Numéro WhatsApp', 'WhatsApp number', 'Número WhatsApp')}
                   className="min-w-0 flex-1 rounded-2xl border-2 border-night/20 px-3 py-2.5 text-sm focus:border-gold-500 focus:outline-none" />
               </div>
-              <p className="mt-1 text-xs text-ink/75">{tx('Seule l’organisation voit votre numéro, pour vous contacter. Il n’est jamais publié.', 'Only the organisers see your number, to contact you. It is never published.', 'Só a organização vê o seu número, para o contactar. Nunca é publicado.')}</p>
+              <p className="mt-1 text-xs text-ink/75">{tx('Votre pays n’est pas dans la liste ? Écrivez votre numéro complet avec + et l’indicatif (ex. : +33 6 12 34 56 78). Seule l’organisation voit votre numéro, pour vous contacter. Il n’est jamais publié.', 'Your country is not in the list? Write your full number with + and the country code (e.g. +33 6 12 34 56 78). Only the organisers see your number, to contact you. It is never published.', 'O seu país não está na lista? Escreva o número completo com + e o indicativo (ex.: +33 6 12 34 56 78). Só a organização vê o seu número, para o contactar. Nunca é publicado.')}</p>
             </div>
             <div>
               <p className="text-[15px] font-semibold text-night">{tx('Votre paroisse', 'Your parish', 'A sua paróquia')} <span className="text-rose-600">*</span></p>
+              <p className="mt-0.5 text-xs text-ink/75">{tx('Pas de paroisse dans votre pays ? Choisissez la plus proche, ou votre paroisse d’origine.', 'No parish in your country? Choose the nearest one, or your home parish.', 'Não há paróquia no seu país? Escolha a mais próxima, ou a sua paróquia de origem.')}</p>
               <ParishPicker value={parish} onChange={(p) => { setParish(p); setError(''); const c = p && dialCodeForParish(p.value); if (c && !dialTouched) setDial(c); }} />
             </div>
             <p className="rounded-2xl border border-gold-300 bg-gold-50 px-4 py-3 text-sm leading-relaxed text-night">

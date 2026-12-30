@@ -89,7 +89,7 @@ export function pendingMessages(draw: DrawRow[], groups: AdminGroup[], regs: Map
         push(`d:${g.id}:${reg}`, 'duel', s, [
           T(l, 'Paix à vous !', 'Peace be with you!', 'A paz esteja consigo!'), '',
           T(l, `*La Belle Voix KCC* : votre duel « ${label} »${vs} est ouvert.`, `*La Belle Voix KCC*: your duel “${label}”${vs} is open.`, `*La Belle Voix KCC*: o seu duelo «${label}»${vs} está aberto.`),
-          T(l, `Enregistrez votre voix avant ${fmtKin(g.recordUntil, l)} (heure de Kinshasa), sinon le duel est perdu par forfait :`, `Record your voice before ${fmtKin(g.recordUntil, l)} (Kinshasa time), otherwise the duel is lost by forfeit:`, `Grave a sua voz antes de ${fmtKin(g.recordUntil, l)} (hora de Kinshasa), senão perde o duelo por falta de comparência:`),
+          T(l, `Enregistrez votre voix avant ${fmtKin(g.recordUntil, l)} (heure de Kinshasa ; le temps restant s’affiche aussi dans votre lien), sinon le duel est perdu par forfait :`, `Record your voice before ${fmtKin(g.recordUntil, l)} (Kinshasa time; the time left is also shown in your link), otherwise the duel is lost by forfeit:`, `Grave a sua voz antes de ${fmtKin(g.recordUntil, l)} (hora de Kinshasa; o tempo que falta também aparece no seu link), senão perde o duelo por falta de comparência:`),
           `${myUrl(s.singerKey)}?lang=${l}`,
           payLine(s, l, abroad),
         ], new Date(g.recordUntil).getTime() - RECORD_HOURS * 3600_000);
@@ -187,7 +187,7 @@ export function groupDigest(draw: DrawRow[], groups: AdminGroup[], since: number
     '',
     blocks.join('\n\n'),
     '',
-    T(l, 'Tout le concours, les groupes et l’inscription gratuite :', 'The whole contest, the groups and free sign-up:', 'Todo o concurso, os grupos e a inscrição grátis:'),
+    T(l, 'Ouvert à tous les KCCistes du monde. Le concours, les groupes et l’inscription gratuite :', 'Open to all KCCistes around the world. The contest, the groups and free sign-up:', 'Aberto a todos os KCCistas do mundo. O concurso, os grupos e a inscrição grátis:'),
     `${SITE}/concours?lang=${l}`,
   ].join('\n');
 }

@@ -30,6 +30,7 @@ export default function ArtistRegistrationPage() {
   const fee = m ? ` Participation : ${m} par duel.` : '';
   const feeEn = m ? ` Entry: ${m} per duel.` : '';
   const feePt = m ? ` Participação: ${m} por duelo.` : '';
+  const pay = REGISTRATION.payment.map((x) => `${x.method} ${formatWhatsapp(x.number)} (${x.name})`).join(' / ');
 
   usePageMeta({
     title: tx('🎤 La Belle Voix KCC : tu chantes bien ? Inscris-toi', '🎤 La Belle Voix KCC: do you sing well? Sign up', '🎤 La Belle Voix KCC: cantas bem? Inscreve-te'),
@@ -91,14 +92,14 @@ export default function ArtistRegistrationPage() {
             {free ? (
               <>
               <p className="mt-2 text-sm text-ink/75">
-                {tx(`Merci ${done.name}. Avant chaque duel, vous recevrez sur WhatsApp au ${formatWhatsapp(done.whatsapp)} un lien personnel pour enregistrer votre voix directement sur le site : 2 minutes au plus, sans musique. Personne ne peut écouter votre voix avant que les 2 chanteurs aient enregistré.`,
-                  `Thank you ${done.name}. Before each duel, you will receive on WhatsApp at ${formatWhatsapp(done.whatsapp)} a personal link to record your voice directly on the site: 2 minutes at most, without music. Nobody can listen to your voice before both singers have recorded.`,
-                  `Obrigado ${done.name}. Antes de cada duelo, receberá no WhatsApp no ${formatWhatsapp(done.whatsapp)} um link pessoal para gravar a sua voz diretamente no site: 2 minutos no máximo, sem música. Ninguém pode ouvir a sua voz antes de os 2 cantores gravarem.`)}
+                {tx(`Merci ${done.name}. Avant chaque duel, vous recevrez sur WhatsApp au ${formatWhatsapp(done.whatsapp)} un lien personnel pour enregistrer votre voix directement sur le site : 2 minutes au plus, sans musique, dans les 24 heures (sinon le duel est perdu). Personne ne peut écouter votre voix avant que les 2 chanteurs aient enregistré.`,
+                  `Thank you ${done.name}. Before each duel, you will receive on WhatsApp at ${formatWhatsapp(done.whatsapp)} a personal link to record your voice directly on the site: 2 minutes at most, without music, within 24 hours (otherwise the duel is lost). Nobody can listen to your voice before both singers have recorded.`,
+                  `Obrigado ${done.name}. Antes de cada duelo, receberá no WhatsApp no ${formatWhatsapp(done.whatsapp)} um link pessoal para gravar a sua voz diretamente no site: 2 minutos no máximo, sem música, em 24 horas (senão o duelo está perdido). Ninguém pode ouvir a sua voz antes de os 2 cantores gravarem.`)}
               </p>
               {m && <p className="mt-4 rounded-2xl bg-gold-50 px-3 py-2 text-xs text-gold-900">
-                {tx(`L’inscription est gratuite. Chaque chanteur paie ${m} par duel ; nous vous dirons comment payer avant votre premier duel.`,
-                  `Sign-up is free. Each singer pays ${m} per duel; we will tell you how to pay before your first duel.`,
-                  `A inscrição é grátis. Cada cantor paga ${m} por duelo; diremos como pagar antes do seu primeiro duelo.`)}
+                {tx(`L’inscription est gratuite. Chaque chanteur paie ${m} par duel, par ${pay}.`,
+                  `Sign-up is free. Each singer pays ${m} per duel, by ${pay}.`,
+                  `A inscrição é grátis. Cada cantor paga ${m} por duelo, por ${pay}.`)}
               </p>}
               </>
             ) : (

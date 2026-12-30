@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useI18n } from '@/i18n';
-import { EXAMPLE_GROUP_ID, getSinger, MAX_RECORD_SECONDS, resetExample, submitVoice, type SingerView } from '@/features/concours/voices';
+import { EXAMPLE_GROUP_ID, getGroup, getSinger, MAX_RECORD_SECONDS, RECORD_HOURS, REGISTRATION, resetExample, submitVoice, type SingerView } from '@/features/concours/voices';
 
 const short = (parish: string) => parish.replace(/^(Paroisse|Section autonome)\s+(de\s+|du\s+|des\s+|d[’']\s*)?/i, '').replace(/\s*\(.*\)$/, '');
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -29,7 +29,13 @@ export default function SingerRecordPage() {
     description: tx('Lien personnel du chanteur : ne le partagez pas.', 'Singer’s personal link: do not share it.', 'Link pessoal do cantor: não o partilhe.'),
   });
 
-  const load = () => getSinger(id, token).then((v) => setView(v ?? 'missing')).catch(() => setView('error'));
+  const [until, setUntil] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(t); }, []);
+  const load = () => {
+    getGroup(id).then((g) => setUntil(g?.recordUntil ? new Date(g.recordUntil).getTime() : null)).catch(() => undefined);
+    return getSinger(id, token).then((v) => setView(v ?? 'missing')).catch(() => setView('error'));
+  };
   useEffect(() => { void load(); }, [id, token]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!blob) { setUrl(''); return; } const u = URL.createObjectURL(blob); setUrl(u); return () => URL.revokeObjectURL(u); }, [blob]);
   useEffect(() => () => window.clearInterval(timer.current), []);
@@ -67,6 +73,7 @@ export default function SingerRecordPage() {
     try {
       const r = await submitVoice(id, token, blob);
       if (r === 'ok' || r === 'already') { setBlob(null); await load(); notify(tx('Votre voix est enregistrée. Merci !', 'Your voice is saved. Thank you!', 'A sua voz foi gravada. Obrigado!')); }
+      else if (r === 'late') { await load(); notify(tx('Le délai de 24 heures est dépassé.', 'The 24-hour deadline has passed.', 'O prazo de 24 horas foi ultrapassado.'), 'error'); }
       else notify(tx('Ce lien n’est plus valable.', 'This link is no longer valid.', 'Este link já não é válido.'), 'error');
     } catch {
       notify(tx('L’envoi a échoué. Vérifiez votre connexion et réessayez.', 'Sending failed. Check your connection and try again.', 'O envio falhou. Verifique a sua ligação e tente de novo.'), 'error');
@@ -87,6 +94,9 @@ export default function SingerRecordPage() {
   }
 
   const left = MAX_RECORD_SECONDS - secs;
+  const late = !view.recorded && until !== null && now >= until && id !== EXAMPLE_GROUP_ID;
+  const hLeft = until !== null ? Math.max(0, until - now) : 0;
+  const fmtH = (ms: number) => { const m = Math.floor(ms / 60000); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
   const allDone = view.recorded && view.others.every((o) => o.recorded);
   return (
     <div className="bg-mist pb-16">
@@ -102,7 +112,13 @@ export default function SingerRecordPage() {
       </header>
 
       <div className="mx-auto max-w-xl space-y-5 px-4 pt-6">
-        {view.recorded ? (
+        {late ? (
+          <section className="rounded-3xl bg-white p-6 text-center shadow-soft">
+            <Clock className="mx-auto h-12 w-12 text-rose-600" aria-hidden />
+            <h2 className="mt-3 font-display text-2xl font-semibold text-night">{tx('Le délai est dépassé', 'The deadline has passed', 'O prazo foi ultrapassado')}</h2>
+            <p className="mt-2 text-sm text-ink/70">{tx(`La voix devait être enregistrée dans les ${RECORD_HOURS} heures. Ce duel est perdu par forfait.`, `The voice had to be recorded within ${RECORD_HOURS} hours. This duel is lost by forfeit.`, `A voz devia ser gravada em ${RECORD_HOURS} horas. Este duelo está perdido por falta de comparência.`)}</p>
+          </section>
+        ) : view.recorded ? (
           <section className="rounded-3xl bg-white p-6 text-center shadow-soft">
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" aria-hidden />
             <h2 className="mt-3 font-display text-2xl font-semibold text-night">{tx('Votre voix est enregistrée', 'Your voice is saved', 'A sua voz está gravada')}</h2>
@@ -120,6 +136,7 @@ export default function SingerRecordPage() {
             <ul className="mt-2 space-y-1 text-sm text-ink/75">
               <li>• {tx('2 minutes au plus : l’enregistrement s’arrête tout seul.', '2 minutes at most: the recording stops by itself.', '2 minutos no máximo: a gravação para sozinha.')}</li>
               <li>• {tx('Sans musique, dans un endroit calme.', 'Without music, in a quiet place.', 'Sem música, num lugar calmo.')}</li>
+              <li className="font-semibold text-rose-700">• {tx(`Dans les ${RECORD_HOURS} heures, sinon vous perdez le duel par forfait.`, `Within ${RECORD_HOURS} hours, otherwise you lose the duel by forfeit.`, `Dentro de ${RECORD_HOURS} horas, senão perde o duelo por falta de comparência.`)}{until !== null && hLeft > 0 && tx(` Il reste ${fmtH(hLeft)}.`, ` ${fmtH(hLeft)} left.`, ` Faltam ${fmtH(hLeft)}.`)}</li>
               <li>• {tx('Vous pouvez réécouter et recommencer. Une fois envoyée, la voix ne peut plus être changée.', 'You can listen again and start over. Once sent, the voice cannot be changed.', 'Pode ouvir de novo e recomeçar. Depois de enviada, a voz já não pode ser mudada.')}</li>
             </ul>
             <div className="mt-5 text-center">
@@ -156,6 +173,13 @@ export default function SingerRecordPage() {
             ))}
           </ul>
         </section>
+
+        {REGISTRATION.matchFee && REGISTRATION.payment.length > 0 && (
+          <section className="rounded-3xl bg-white p-5 text-sm text-ink/75 shadow-soft">
+            <p><b className="text-night">{tx(`Participation : ${REGISTRATION.matchFee} pour ce duel`, `Entry: ${REGISTRATION.matchFee} for this duel`, `Participação: ${REGISTRATION.matchFee} por este duelo`)}</b></p>
+            <ul className="mt-1 space-y-0.5">{REGISTRATION.payment.map((m) => <li key={m.number}>{m.method} : <b className="text-night">{m.number}</b> ({m.name})</li>)}</ul>
+          </section>
+        )}
       </div>
     </div>
   );

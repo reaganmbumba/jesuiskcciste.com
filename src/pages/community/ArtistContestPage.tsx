@@ -7,7 +7,7 @@ import { useI18n } from '@/i18n';
 import { cn } from '@/utils/format';
 import { isSupabaseConfigured } from '@/config/env';
 import {
-  EXAMPLE_GROUP_ID, isWaiting, PHASES, POINTS, QUALIFIED_PER_GROUP, REGISTRATION, examplePool, listGroupsPublic, standings, type VoiceGroupSummary,
+  EXAMPLE_GROUP_ID, forfeit, isWaiting, PHASES, POINTS, PRIZES, RECORD_HOURS, QUALIFIED_PER_GROUP, REGISTRATION, examplePool, listGroupsPublic, standings, type VoiceGroupSummary,
 } from '@/features/concours/voices';
 
 const short = (parish: string) => parish.replace(/^(Paroisse|Section autonome)\s+(de\s+|du\s+|des\s+|d[’']\s*)?/i, '').replace(/\s*\(.*\)$/, '');
@@ -25,7 +25,8 @@ export default function ArtistContestPage() {
 
   const steps = [
     { icon: Swords, text: tx('Groupes de 4 chanteurs, comme au football. Chacun affronte les 3 autres en duel : 1 contre 1.', 'Groups of 4 singers, like in football. Each one faces the other 3 in a duel: 1 on 1.', 'Grupos de 4 cantores, como no futebol. Cada um enfrenta os outros 3 em duelo: 1 contra 1.') },
-    { icon: Headphones, text: tx('Écoutez les 2 chanteurs du duel, leur nom et leur paroisse, puis votez avec votre nom et votre paroisse.', 'Listen to the 2 singers in the duel, with their name and parish, then vote with your name and parish.', 'Ouça os 2 cantores do duelo, com o nome e a paróquia, e depois vote com o seu nome e a sua paróquia.') },
+    { icon: Mic2, text: tx(`Chaque chanteur enregistre sa voix sur le site, 2 minutes au plus, dans les ${RECORD_HOURS} heures. Sinon, il perd le duel par forfait.`, `Each singer records their voice on the site, 2 minutes at most, within ${RECORD_HOURS} hours. Otherwise they lose the duel by forfeit.`, `Cada cantor grava a sua voz no site, 2 minutos no máximo, em ${RECORD_HOURS} horas. Senão perde o duelo por falta de comparência.`) },
+    { icon: Headphones, text: tx('Quand les 2 voix sont là, tout le monde écoute et vote avec son nom et sa paroisse pendant 24 heures.', 'Once both voices are in, everyone listens and votes with their name and parish for 24 hours.', 'Quando as 2 vozes estão gravadas, todos ouvem e votam com o nome e a paróquia durante 24 horas.') },
     { icon: Trophy, text: tx(`Victoire ${POINTS.win} points, égalité ${POINTS.draw} point. Les ${QUALIFIED_PER_GROUP} premiers de chaque groupe passent.`, `A win is ${POINTS.win} points, a draw ${POINTS.draw} point. The top ${QUALIFIED_PER_GROUP} of each group go through.`, `Vitória ${POINTS.win} pontos, empate ${POINTS.draw} ponto. Os ${QUALIFIED_PER_GROUP} primeiros de cada grupo passam.`) },
   ];
 
@@ -37,7 +38,7 @@ export default function ArtistContestPage() {
           <Link key={d.id} to={`/concours/${d.id}`} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-soft transition hover:-translate-y-0.5">
             <Mic2 className="h-6 w-6 shrink-0 text-gold-600" aria-hidden />
             <div className="min-w-0 flex-1">
-              <p className="font-semibold text-night">{d.label}{isWaiting(d) && <span className="ml-2 text-xs font-normal text-gold-700">{tx('· en attente des voix', '· waiting for the voices', '· à espera das vozes')}</span>}</p>
+              <p className="font-semibold text-night">{d.label}{forfeit(d) ? <span className="ml-2 text-xs font-normal text-rose-700">{tx('· forfait', '· forfeit', '· falta de comparência')}</span> : isWaiting(d) && <span className="ml-2 text-xs font-normal text-gold-700">{tx('· en attente des voix', '· waiting for the voices', '· à espera das vozes')}</span>}</p>
               <p className="text-sm text-ink/70">{d.entries.map((e, i) => (
                 <span key={e.slot}>{i > 0 && <span className="text-ink/45">{d.entries.length === 2 ? tx(' contre ', ' vs ', ' contra ') : ', '}</span>}<b className="font-semibold text-night">{e.singerName}</b> ({short(e.parish)}){now >= new Date(d.closesAt).getTime() && !isWaiting(d) ? ` ${e.votes}` : ''}</span>
               ))}</p>
@@ -66,7 +67,7 @@ export default function ArtistContestPage() {
               : tx(`Ouvert à tous · inscription gratuite · jusqu’au ${REGISTRATION.deadline.fr}`, `Open to everyone · free sign-up · until ${REGISTRATION.deadline.en}`, `Aberto a todos · inscrição grátis · até ${REGISTRATION.deadline.pt}`)}</span></span>
           <ChevronRight className="h-5 w-5" aria-hidden />
         </Link>
-        <ol className="grid gap-3 sm:grid-cols-3">
+        <ol className="grid gap-3 sm:grid-cols-2">
           {steps.map((s, i) => (
             <li key={i} className="rounded-2xl bg-white p-4 shadow-soft">
               <s.icon className="h-6 w-6 text-gold-600" aria-hidden />
@@ -77,9 +78,22 @@ export default function ArtistContestPage() {
         {REGISTRATION.matchFee && (
           <p className="mt-4 flex items-start gap-2 rounded-2xl bg-gold-50 p-4 text-sm text-gold-900">
             <Coins className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
-            <span>{tx(`L’inscription est gratuite. Chaque chanteur paie ${REGISTRATION.matchFee} par duel : 6 $ pour les 3 duels de groupe, 14 $ en tout pour un finaliste.`, `Sign-up is free. Each singer pays ${REGISTRATION.matchFee} per duel: $6 for the 3 group duels, $14 in all for a finalist.`, `A inscrição é grátis. Cada cantor paga ${REGISTRATION.matchFee} por duelo: 6 $ pelos 3 duelos de grupo, 14 $ ao todo para um finalista.`)}</span>
+            <span>{tx(`L’inscription est gratuite. Chaque chanteur paie ${REGISTRATION.matchFee} par duel : 6 $ pour les 3 duels de groupe, 14 $ en tout pour un finaliste.`, `Sign-up is free. Each singer pays ${REGISTRATION.matchFee} per duel: $6 for the 3 group duels, $14 in all for a finalist.`, `A inscrição é grátis. Cada cantor paga ${REGISTRATION.matchFee} por duelo: 6 $ pelos 3 duelos de grupo, 14 $ ao todo para um finalista.`)}
+              {REGISTRATION.payment.map((m) => <span key={m.number} className="mt-1 block">{tx('Paiement', 'Payment', 'Pagamento')} : {m.method} <b>{m.number}</b> ({m.name})</span>)}</span>
           </p>
         )}
+        <section className="mt-4 rounded-2xl bg-white p-5 shadow-soft">
+          <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night"><Trophy className="h-5 w-5 text-gold-600" aria-hidden /> {tx('Les prix', 'The prizes', 'Os prémios')}</h2>
+          <ol className="mt-3 grid grid-cols-3 gap-2 text-center">
+            {PRIZES.places.map((v, i) => (
+              <li key={i} className={cn('rounded-xl p-3', i === 0 ? 'bg-gold-100' : 'bg-mist')}>
+                <p className="text-xs font-semibold uppercase text-ink/60">{[tx('1er', '1st', '1.º'), tx('2e', '2nd', '2.º'), tx('3e', '3rd', '3.º')][i]}</p>
+                <p className="font-display text-2xl font-semibold text-night">{v} $</p>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-2 text-xs text-ink/60">{tx(`Avec ${PRIZES.singers} chanteurs : ${PRIZES.total} $ de participations, partagés ${PRIZES.shares.join(' / ')} %. Les prix changent avec le nombre d’inscrits.`, `With ${PRIZES.singers} singers: $${PRIZES.total} of entries, shared ${PRIZES.shares.join(' / ')} %. The prizes change with the number of singers.`, `Com ${PRIZES.singers} cantores: ${PRIZES.total} $ de participações, divididos ${PRIZES.shares.join(' / ')} %. Os prémios mudam com o número de inscritos.`)}</p>
+        </section>
         <section className="mt-8 rounded-2xl bg-white p-5 shadow-soft">
           <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night"><CalendarDays className="h-5 w-5 text-gold-600" aria-hidden /> {tx('Le calendrier', 'The calendar', 'O calendário')}</h2>
           <ul className="mt-3 divide-y divide-night/5">
@@ -155,7 +169,7 @@ function PoolTable({ pool, duels, example }: { pool: string; duels: VoiceGroupSu
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs text-ink/55">{tx(`En vert : les ${QUALIFIED_PER_GROUP} qualifiés. À égalité de points : la différence de votes, puis le nombre de votes.`, `In green: the ${QUALIFIED_PER_GROUP} who qualify. If points are equal: vote difference, then number of votes.`, `A verde: os ${QUALIFIED_PER_GROUP} qualificados. Em caso de empate em pontos: a diferença de votos, depois o número de votos.`)}</p>
+      <p className="mt-2 text-xs text-ink/55">{tx(`En vert : les ${QUALIFIED_PER_GROUP} qualifiés. À égalité de points : la différence de votes, puis le nombre de votes. Un forfait compte comme une défaite.`, `In green: the ${QUALIFIED_PER_GROUP} who qualify. If points are equal: vote difference, then number of votes. A forfeit counts as a defeat.`, `A verde: os ${QUALIFIED_PER_GROUP} qualificados. Em caso de empate em pontos: a diferença de votos, depois o número de votos. Uma falta de comparência conta como derrota.`)}</p>
     </section>
   );
 }

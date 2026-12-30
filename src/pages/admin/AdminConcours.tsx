@@ -15,7 +15,7 @@ import { audioKind } from '@/features/coffrets/coffrets';
 import { formatWhatsapp, whatsappLink } from '@/lib/whatsappNumber';
 import {
   deleteRegistration, listRegistrations, setRegistrationPaid, type ArtistRegistration,
-  addVoiceAdmin, closeGroupNow, createGroup, deleteGroup, isWaiting, singerMessage, singerUrl, deleteVote, groupShareMessage, groupUrl, listGroupsAdmin, listVotesAdmin,
+  addVoiceAdmin, getPrivateSetting, setPrivateSetting, closeGroupNow, createGroup, deleteGroup, isWaiting, singerMessage, singerUrl, deleteVote, groupShareMessage, groupUrl, listGroupsAdmin, listVotesAdmin,
   REGISTRATION, type AdminGroup, type AdminVote,
 } from '@/features/concours/voices';
 
@@ -219,14 +219,15 @@ function VotesList({ group }: { group: AdminGroup }) {
   );
 }
 
-function GroupRow({ group, onChange }: { group: AdminGroup; onChange: () => void }) {
+function GroupRow({ group, onChange, abroad }: { group: AdminGroup; onChange: () => void; abroad: string }) {
   const { notify } = useToast();
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState<'delete' | 'close' | null>(null);
   const now = Date.now();
   const recorded = group.entries.filter((e) => e.audioPath).length;
   const waiting = isWaiting(group) || recorded < group.entries.length;
-  const status = waiting ? `Voix : ${recorded}/${group.entries.length}` : now < new Date(group.opensAt).getTime() ? 'À venir' : now >= new Date(group.closesAt).getTime() ? 'Terminé' : 'Vote ouvert';
+  const lost = waiting && now >= new Date(group.recordUntil).getTime();
+  const status = lost ? 'Forfait' : waiting ? `Voix : ${recorded}/${group.entries.length}` : now < new Date(group.opensAt).getTime() ? 'À venir' : now >= new Date(group.closesAt).getTime() ? 'Terminé' : 'Vote ouvert';
   const [adding, setAdding] = useState<number | null>(null);
   return (
     <Card>
@@ -240,7 +241,7 @@ function GroupRow({ group, onChange }: { group: AdminGroup; onChange: () => void
                 <span>{e.audioPath ? '✅' : '⏳'} <b className="text-night">{e.singerName}</b> ({e.parish}) · {e.audioPath ? 'voix enregistrée' : 'pas encore enregistrée'}</span>
                 {!e.audioPath && (
                   <span className="mt-1.5 flex flex-wrap items-center gap-2">
-                    {e.recordToken && <Button size="sm" variant="outline" icon={<MessageCircle className="h-4 w-4" />} onClick={() => copyText(singerMessage(group, e, group.entries.filter((o) => o.slot !== e.slot).map((o) => o.singerName)), notify)}>Message au chanteur</Button>}
+                    {e.recordToken && <Button size="sm" variant="outline" icon={<MessageCircle className="h-4 w-4" />} onClick={() => copyText(singerMessage(group, e, group.entries.filter((o) => o.slot !== e.slot).map((o) => o.singerName), abroad), notify)}>Message au chanteur</Button>}
                     {e.recordToken && <Button size="sm" variant="ghost" icon={<Copy className="h-4 w-4" />} onClick={() => copyText(singerUrl(group.id, e.recordToken!), notify)}>Son lien</Button>}
                     <label className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-gold-700">{adding === e.slot ? 'Envoi…' : 'Ajouter son vocal moi-même'}
                       <input type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.amr,.aac,.wav,.webm" className="hidden" disabled={adding !== null} onChange={async (ev) => {
@@ -254,9 +255,9 @@ function GroupRow({ group, onChange }: { group: AdminGroup; onChange: () => void
                 )}
               </li>
             ))}</ul>
-            <p className="mt-1 text-xs text-ink/55">{waiting ? `Le vote (${group.voteHours} h) s’ouvrira tout seul quand les ${group.entries.length} voix seront enregistrées.` : `Vote : ${fmtKin(group.opensAt)} → ${fmtKin(group.closesAt)}`}</p>
+            <p className="mt-1 text-xs text-ink/55">{lost ? `Délai de 24 h dépassé le ${fmtKin(group.recordUntil)} : ${recorded ? 'le chanteur qui a enregistré gagne par forfait (3 points).' : 'aucune voix, duel perdu pour les deux.'} Vous pouvez encore ajouter un vocal vous-même pour ouvrir le vote.` : waiting ? `Délai pour enregistrer : jusqu’au ${fmtKin(group.recordUntil)}. Le vote (${group.voteHours} h) s’ouvrira tout seul quand les ${group.entries.length} voix seront enregistrées.` : `Vote : ${fmtKin(group.opensAt)} → ${fmtKin(group.closesAt)}`}</p>
           </div>
-          <Badge tone={status === 'Vote ouvert' ? 'green' : status === 'Terminé' ? 'neutral' : 'gold'}>{status}</Badge>
+          <Badge tone={status === 'Vote ouvert' ? 'green' : status === 'Terminé' ? 'neutral' : status === 'Forfait' ? 'red' : 'gold'}>{status}</Badge>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to={`/concours/${group.id}`} target="_blank" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-night/12 px-4 text-sm font-semibold text-night hover:border-gold-400"><ExternalLink className="h-4 w-4" /> Ouvrir</Link>
@@ -327,9 +328,28 @@ function Registrations({ regs }: { regs: ReturnType<typeof useAsync<ArtistRegist
   );
 }
 
+/** Paiement pour les chanteurs hors RDC : gardé dans la base, jamais affiché sur le site. */
+function AbroadPayment({ value, onSaved }: { value: string; onSaved: () => void }) {
+  const { notify } = useToast();
+  const [text, setText] = useState(value);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setText(value), [value]);
+  return (
+    <Card className="mb-6">
+      <CardBody className="space-y-2">
+        <h2 className="font-display text-lg font-semibold text-night">Paiement pour les chanteurs hors RDC (privé)</h2>
+        <p className="text-sm text-ink/65">Ce texte n’apparaît jamais sur le site. Il remplace Orange Money dans le « Message au chanteur » quand la paroisse du chanteur est hors de la RDC (Angola…).</p>
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={2000} className="w-full rounded-2xl border border-night/15 px-3 py-2 text-sm focus:border-gold-500 focus:outline-none" placeholder="Ex. : Angola : nom, téléphone, IBAN…" />
+        <Button size="sm" variant="outline" loading={busy} disabled={text === value} onClick={async () => { setBusy(true); try { await setPrivateSetting('paiement_etranger', text.trim()); notify('Enregistré.'); onSaved(); } catch (e) { notify(errText(e), 'error'); } setBusy(false); }}>Enregistrer</Button>
+      </CardBody>
+    </Card>
+  );
+}
+
 export default function AdminConcours() {
   const groups = useAsync(() => listGroupsAdmin(), []);
   const regs = useAsync(() => listRegistrations(), []);
+  const abroad = useAsync(() => getPrivateSetting('paiement_etranger').catch(() => ''), []);
   const list = useMemo(() => groups.data ?? [], [groups.data]);
   return (
     <div>
@@ -341,12 +361,13 @@ export default function AdminConcours() {
         </p>
       </div>
       <Registrations regs={regs} />
+      <AbroadPayment value={abroad.data ?? ''} onSaved={() => void abroad.reload()} />
       <NewGroupForm regs={regs.data ?? []} onCreated={() => void groups.reload()} />
       <h2 className="mb-3 font-display text-lg font-semibold text-night">Duels ({list.length})</h2>
       {groups.loading ? <Skeleton className="h-32" /> : groups.error ? <ErrorState error={new Error(errText(groups.error))} onRetry={() => void groups.reload()} /> : list.length === 0 ? (
         <EmptyState title="Aucun groupe pour le moment" description="Le premier groupe créé apparaîtra ici." />
       ) : (
-        <div className="space-y-3">{list.map((g) => <GroupRow key={g.id} group={g} onChange={() => void groups.reload()} />)}</div>
+        <div className="space-y-3">{list.map((g) => <GroupRow key={g.id} group={g} abroad={abroad.data ?? ''} onChange={() => void groups.reload()} />)}</div>
       )}
     </div>
   );

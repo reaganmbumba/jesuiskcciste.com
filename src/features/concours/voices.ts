@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { PUBLIC_SITE_URL } from '@/config/site';
 import { audioKind } from '@/features/coffrets/coffrets';
+import { dialCodeForParish } from '@/lib/whatsappNumber';
 
 /**
  * Concours « La Belle Voix KCC » : groupes de 4 chanteurs comme au football.
@@ -17,6 +18,10 @@ import { audioKind } from '@/features/coffrets/coffrets';
 const BUCKET = 'concours-artistes';
 /** Stockage privé des voix enregistrées sur le site. */
 const PRIVATE_BUCKET = 'belle-voix';
+/** Délai pour enregistrer sa voix après la création du duel, en heures. Après : forfait. */
+export const RECORD_HOURS = 24;
+/** Prix pour 32 chanteurs (2 $ × 2 chanteurs × 64 duels = 256 $, partagés 50 / 30 / 20 %). */
+export const PRIZES = { singers: 32, total: 256, places: [128, 77, 51], shares: [50, 30, 20] };
 /** Durée maximale d'un enregistrement, en secondes. */
 export const MAX_RECORD_SECONDS = 120;
 /** Date d'ouverture d'un duel qui attend encore des voix. */
@@ -73,12 +78,25 @@ export interface VoiceGroup {
   revealed: boolean;
   /** Une voix au moins n'est pas encore enregistrée : ni écoute ni vote. */
   waiting: boolean;
+  /** Fin du délai pour enregistrer les voix. */
+  recordUntil?: string;
   voices: Voice[];
   votes: VoiceVote[];
   example?: boolean;
 }
-export interface DuelEntry { slot: number; singerName: string; parish: string; votes: number }
-export interface VoiceGroupSummary { id: string; label: string; pool: string; opensAt: string; closesAt: string; entries: DuelEntry[] }
+export interface DuelEntry { slot: number; singerName: string; parish: string; votes: number; recorded?: boolean }
+export interface VoiceGroupSummary { id: string; label: string; pool: string; opensAt: string; closesAt: string; recordUntil?: string; entries: DuelEntry[] }
+
+/**
+ * Forfait : le délai pour enregistrer est passé et une voix au moins manque.
+ * Ceux qui ont enregistré gagnent (3 points) ; ceux qui n'ont pas enregistré perdent.
+ */
+export function forfeit(g: { recordUntil?: string; entries: { slot: number; recorded?: boolean }[] }, now = Date.now()): { winners: number[]; losers: number[] } | null {
+  if (!g.recordUntil || now < new Date(g.recordUntil).getTime()) return null;
+  const losers = g.entries.filter((e) => e.recorded === false).map((e) => e.slot);
+  if (!losers.length) return null;
+  return { winners: g.entries.filter((e) => e.recorded).map((e) => e.slot), losers };
+}
 /** Un duel qui attend encore l'enregistrement d'une voix. */
 export const isWaiting = (g: { opensAt: string }) => new Date(g.opensAt).getTime() >= new Date(WAITING_OPENS).getTime();
 
@@ -127,6 +145,7 @@ export function exampleGroup(): VoiceGroup {
     closesAt: new Date(revealed ? now - 1000 : now + 20 * 3600_000).toISOString(),
     revealed,
     waiting: false,
+    recordUntil: new Date(now + 20 * 3600_000).toISOString(),
     voices: EXAMPLE_SINGERS.slice(0, 2).map((s, i) => ({ slot: i + 1, audioUrl: `/audio/concours/exemple-voix-${i + 1}.mp3`, recorded: true, ...s })),
     votes: [...exampleBaseVotes, ...readLocal<VoiceVote[]>(EXAMPLE_VOTES_KEY, [])],
     example: true,
@@ -138,7 +157,7 @@ export function revealExample() { try { localStorage.setItem(EXAMPLE_REVEAL_KEY,
 /* ------------------------------------------------------------------ */
 
 interface PublicRow {
-  id: string; label: string; pool?: string; opens_at: string; closes_at: string; revealed: boolean;
+  id: string; label: string; pool?: string; opens_at: string; closes_at: string; revealed: boolean; record_until?: string;
   voices: { slot: number; audio_path: string | null; recorded?: boolean; singer_name: string | null; parish: string | null; song: string | null }[];
   votes: { slot: number; voter_name: string; voter_parish: string; created_at: string }[];
 }
@@ -157,6 +176,7 @@ export async function getGroup(id: string): Promise<VoiceGroup | null> {
   return {
     id: r.id, label: r.label, pool: r.pool ?? '', opensAt: r.opens_at, closesAt: r.closes_at, revealed: !!r.revealed,
     waiting: voices.some((v) => !v.recorded),
+    recordUntil: r.record_until,
     voices,
     votes: r.votes.map((v) => ({ slot: v.slot, voterName: v.voter_name, voterParish: v.voter_parish, createdAt: v.created_at })),
   };
@@ -165,11 +185,11 @@ export async function getGroup(id: string): Promise<VoiceGroup | null> {
 export async function listGroupsPublic(): Promise<VoiceGroupSummary[]> {
   const { data, error } = await db().rpc('voice_groups_list');
   if (error) throw error;
-  type R = { id: string; label: string; pool?: string; opens_at: string; closes_at: string; voices?: number; entries?: { slot: number; singer_name: string; parish: string; votes: number }[] };
+  type R = { id: string; label: string; pool?: string; opens_at: string; closes_at: string; record_until?: string; voices?: number; entries?: { slot: number; singer_name: string; parish: string; votes: number; recorded?: boolean }[] };
   // Avant le SQL des duels, la fonction ne renvoyait qu'un tableau sans les chanteurs.
   return ((Array.isArray(data) ? data : []) as R[]).map((g) => ({
-    id: g.id, label: g.label, pool: g.pool ?? '', opensAt: g.opens_at, closesAt: g.closes_at,
-    entries: (g.entries ?? []).sort((a, b) => a.slot - b.slot).map((e) => ({ slot: e.slot, singerName: e.singer_name, parish: e.parish, votes: e.votes })),
+    id: g.id, label: g.label, pool: g.pool ?? '', opensAt: g.opens_at, closesAt: g.closes_at, recordUntil: g.record_until,
+    entries: (g.entries ?? []).sort((a, b) => a.slot - b.slot).map((e) => ({ slot: e.slot, singerName: e.singer_name, parish: e.parish, votes: e.votes, recorded: e.recorded })),
   }));
 }
 
@@ -186,6 +206,15 @@ export function standings(duels: VoiceGroupSummary[], now = Date.now()): Standin
   };
   for (const d of duels) {
     for (const e of d.entries) row(e);
+    const ff = forfeit(d, now);
+    if (ff && d.entries.length === 2) {
+      for (const e of d.entries) {
+        const r = row(e);
+        r.played++;
+        if (ff.winners.includes(e.slot)) { r.won++; r.points += POINTS.win; } else r.lost++;
+      }
+      continue;
+    }
     if (d.entries.length !== 2 || now < new Date(d.closesAt).getTime()) continue;
     const [x, y] = d.entries;
     const rx = row(x), ry = row(y);
@@ -303,7 +332,9 @@ export async function createGroup(g: NewGroup): Promise<string> {
 export const singerUrl = (id: string, token: string, lang = 'fr') => `${PUBLIC_SITE_URL}/concours/${id}/chanter/${token}?lang=${lang}`;
 
 /** Message WhatsApp à envoyer en privé à un chanteur. */
-export function singerMessage(g: { id: string; label: string }, e: { singerName: string; recordToken: string | null }, others: string[]): string {
+export function singerMessage(g: { id: string; label: string }, e: { singerName: string; parish: string; recordToken: string | null }, others: string[], abroadPayment = ''): string {
+  const dial = dialCodeForParish(e.parish);
+  const abroad = !!abroadPayment.trim() && !!dial && dial !== '+243';
   return [
     `Paix à vous ${e.singerName}.`,
     `*La Belle Voix KCC · ${g.label}*${others.length ? ` : vous êtes face à ${others.join(', ')}.` : ''}`,
@@ -311,7 +342,8 @@ export function singerMessage(g: { id: string; label: string }, e: { singerName:
     'Enregistrez votre voix directement sur le site avec votre lien personnel (ne le donnez à personne) :',
     e.recordToken ? singerUrl(g.id, e.recordToken) : '',
     '',
-    `2 minutes au plus, sans musique. Personne ne peut écouter votre voix avant que les 2 chanteurs aient enregistré ; le vote s’ouvre alors tout seul.`,
+    `2 minutes au plus, sans musique, dans les ${RECORD_HOURS} heures. Sinon, vous perdez le duel par forfait. Personne ne peut écouter votre voix avant que les 2 chanteurs aient enregistré ; le vote s’ouvre alors tout seul.`,
+    ...(REGISTRATION.matchFee ? ['', abroad ? `Participation : ${REGISTRATION.matchFee} pour ce duel. Paiement : ${abroadPayment.trim()}` : `Participation : ${REGISTRATION.matchFee} pour ce duel, par ${REGISTRATION.payment.map((m) => `${m.method} au ${m.number} (${m.name})`).join(' ou ')}.`] : []),
   ].join('\n');
 }
 
@@ -330,7 +362,7 @@ export async function getSinger(id: string, token: string): Promise<SingerView |
   return { label: r.label, singerName: r.singer_name, parish: r.parish, recorded: r.recorded, voteHours: r.vote_hours, others: (r.others ?? []).map((o) => ({ singerName: o.singer_name, parish: o.parish, recorded: o.recorded })) };
 }
 
-export type SubmitResult = 'ok' | 'already' | 'missing' | 'invalid';
+export type SubmitResult = 'ok' | 'already' | 'missing' | 'invalid' | 'late';
 
 /** Envoie la voix d'un chanteur (une seule fois). */
 export async function submitVoice(id: string, token: string, audio: Blob): Promise<SubmitResult> {
@@ -345,14 +377,14 @@ export async function submitVoice(id: string, token: string, audio: Blob): Promi
   return String(data) as SubmitResult;
 }
 
-export interface AdminGroup { id: string; label: string; pool: string; opensAt: string; closesAt: string; voteHours: number; entries: { slot: number; singerName: string; parish: string; song: string; audioPath: string | null; recordToken: string | null }[] }
+export interface AdminGroup { id: string; label: string; pool: string; opensAt: string; closesAt: string; voteHours: number; recordUntil: string; entries: { slot: number; singerName: string; parish: string; song: string; audioPath: string | null; recordToken: string | null }[] }
 
 export async function listGroupsAdmin(): Promise<AdminGroup[]> {
-  const { data, error } = await db().from('voice_groups').select('id,label,pool,opens_at,closes_at,vote_hours,voice_entries(slot,singer_name,parish,song,audio_path,record_token)').order('opens_at', { ascending: false }).limit(300);
+  const { data, error } = await db().from('voice_groups').select('id,label,pool,opens_at,closes_at,vote_hours,created_at,voice_entries(slot,singer_name,parish,song,audio_path,record_token)').order('opens_at', { ascending: false }).limit(300);
   if (error) throw error;
-  type R = { id: string; label: string; pool?: string; opens_at: string; closes_at: string; vote_hours?: number; voice_entries: { slot: number; singer_name: string; parish: string; song: string; audio_path: string | null; record_token?: string | null }[] };
+  type R = { id: string; label: string; pool?: string; opens_at: string; closes_at: string; vote_hours?: number; created_at: string; voice_entries: { slot: number; singer_name: string; parish: string; song: string; audio_path: string | null; record_token?: string | null }[] };
   return ((data ?? []) as R[]).map((g) => ({
-    id: g.id, label: g.label, pool: g.pool ?? '', opensAt: g.opens_at, closesAt: g.closes_at, voteHours: g.vote_hours ?? 24,
+    id: g.id, label: g.label, pool: g.pool ?? '', opensAt: g.opens_at, closesAt: g.closes_at, voteHours: g.vote_hours ?? 24, recordUntil: new Date(new Date(g.created_at).getTime() + RECORD_HOURS * 3600_000).toISOString(),
     entries: [...g.voice_entries].sort((a, b) => a.slot - b.slot).map((e) => ({ slot: e.slot, singerName: e.singer_name, parish: e.parish, song: e.song, audioPath: e.audio_path, recordToken: e.record_token ?? null })),
   }));
 }
@@ -425,11 +457,26 @@ export const REGISTRATION = {
   fee: '',
   /** Participation de chaque chanteur à chaque duel ; vide = aucune. */
   matchFee: '2 $',
+  /** Moyens de paiement de la participation (ajouter une ligne pour l'étranger). */
+  payment: [
+    { method: 'Orange Money (RDC)', number: '+243840238592', name: 'Reagan MBUMBA' },
+  ] as { method: string; number: string; name: string }[],
   /** Date limite affichée. */
   deadline: { fr: 'mercredi 6 janvier 2027', en: 'Wednesday 6 January 2027', pt: 'quarta-feira, 6 de janeiro de 2027' },
   /** Numéro pour les questions et la preuve de paiement. */
   contact: '+243840238592',
 };
+
+/* Réglages privés (table contest_private, lisible par l'administration seulement). */
+export async function getPrivateSetting(key: string): Promise<string> {
+  const { data, error } = await supabase!.from('contest_private').select('value').eq('key', key).maybeSingle();
+  if (error) throw error;
+  return (data as { value: string } | null)?.value ?? '';
+}
+export async function setPrivateSetting(key: string, value: string) {
+  const { error } = await supabase!.from('contest_private').upsert({ key, value });
+  if (error) throw error;
+}
 
 export type RegisterResult = 'ok' | 'already' | 'invalid' | 'whatsapp' | 'parish' | 'busy';
 

@@ -58,6 +58,7 @@ const PagnePage = lazy(() => import('@/pages/public/PagnePage'));
 const MemorialPage = lazy(() => import('@/pages/public/MemorialPage'));
 const CensusPage = lazy(() => import('@/pages/public/CensusPage'));
 const WhatsappCensusPage = lazy(() => import('@/pages/public/WhatsappCensusPage'));
+const CulteReportPage = lazy(() => import('@/pages/public/CulteReportPage'));
 const NotFoundPage = lazy(() => import('@/pages/public/NotFoundPage'));
 const ForbiddenPage = lazy(() => import('@/pages/public/ForbiddenPage'));
 const CommunityPage = lazy(() => import('@/pages/community/CommunityPage'));
@@ -145,6 +146,7 @@ const AdminCoffrets = lazy(() => import('@/pages/admin/AdminCoffrets'));
 const AdminConcours = lazy(() => import('@/pages/admin/AdminConcours'));
 const AdminCensus = lazy(() => import('@/pages/admin/AdminCensus'));
 const AdminWhatsappCensus = lazy(() => import('@/pages/admin/AdminWhatsappCensus'));
+const AdminCulteReports = lazy(() => import('@/pages/admin/AdminCulteReports'));
 const AdminGamePlayers = lazy(() => import('@/pages/admin/AdminGamePlayers'));
 const AdminSettings = lazy(() => import('@/pages/admin/AdminSettings'));
 const AdminAudit = lazy(() => import('@/pages/admin/AdminAudit'));
@@ -175,6 +177,7 @@ const ADMIN_MENU: (SideItem & { permission: Permission })[] = [
   { to: '/admin/membres', label: 'Membres', icon: Users, permission: 'members.read_private' },
   { to: '/admin/recensement', label: 'Recensement des fidèles', icon: ClipboardList, permission: 'members.read_private' },
   { to: '/admin/recensement-whatsapp', label: 'Recensement WhatsApp', icon: ClipboardList, permission: 'members.read_private' },
+  { to: '/admin/comptes-rendus', label: 'Comptes rendus des cultes', icon: ClipboardList, permission: 'members.read_private' },
   { to: '/admin/joueurs-duel', label: 'Joueurs des jeux (WhatsApp)', icon: Swords, permission: 'members.read_private' },
   { to: '/admin/paroisses', label: 'Paroisses et sections', icon: Building2, permission: 'sections.manage' },
   { to: '/admin/annonces', label: 'Annonces', icon: Megaphone, permission: 'announcements.create' },
@@ -318,6 +321,7 @@ export function AppRoutes() {
         <Route path="memorial/:slug" element={<MemorialPage />} />
         <Route path="recensement" element={<CensusPage />} />
         <Route path="recensement-whatsapp" element={<WhatsappCensusPage />} />
+        <Route path="compte-rendu" element={<CulteReportPage />} />
         <Route path="acces-refuse" element={<ForbiddenPage />} />
         <Route element={<RedirectIfAuthenticated />}>
           <Route path="connexion" element={<LoginPage />} />
@@ -348,7 +352,7 @@ export function AppRoutes() {
       <Route element={<RequirePermission permission="admin.access" />}>
         <Route path="admin" element={<AdminShell />}>
           <Route index element={<AdminOverview />} />
-          <Route element={<RequirePermission permission="members.read_private" />}><Route path="membres" element={<AdminMembers />} /><Route path="inscriptions" element={<AdminRegistrations />} /><Route path="recensement" element={<AdminCensus />} /><Route path="recensement-whatsapp" element={<AdminWhatsappCensus />} /><Route path="joueurs-duel" element={<AdminGamePlayers />} /></Route>
+          <Route element={<RequirePermission permission="members.read_private" />}><Route path="membres" element={<AdminMembers />} /><Route path="inscriptions" element={<AdminRegistrations />} /><Route path="recensement" element={<AdminCensus />} /><Route path="recensement-whatsapp" element={<AdminWhatsappCensus />} /><Route path="comptes-rendus" element={<AdminCulteReports />} /><Route path="joueurs-duel" element={<AdminGamePlayers />} /></Route>
           <Route element={<RequirePermission permission="contributions.manage" />}><Route path="cotisations" element={<AdminCotisations />} /></Route>
           <Route element={<RequirePermission permission="sections.manage" />}><Route path="paroisses" element={<AdminParishes />} /></Route>
           <Route path="annonces" element={<AdminAnnouncements />} />

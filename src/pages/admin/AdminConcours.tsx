@@ -293,7 +293,7 @@ function Registrations({ regs }: { regs: ReturnType<typeof useAsync<ArtistRegist
   const list = regs.data ?? [];
   const shown = list.filter((r) => filter === 'all' || (filter === 'paid') === r.paid);
   const paid = list.filter((r) => r.paid).length;
-  const csv = () => ['Nom;WhatsApp;Paroisse;Chant;Payé;Date', ...list.map((r) => [r.artistName, r.whatsapp, r.parish, r.song, r.paid ? 'oui' : 'non', fmtKin(r.createdAt)].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(';'))].join('\n');
+  const csv = () => ['Nom;WhatsApp;Paroisse;Chant;Payé;Date;Photo', ...list.map((r) => [r.artistName, r.whatsapp, r.parish, r.song, r.paid ? 'oui' : 'non', fmtKin(r.createdAt), r.photoUrl].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(';'))].join('\n');
   return (
     <Card className="mb-6">
       <CardBody className="space-y-3">
@@ -311,6 +311,8 @@ function Registrations({ regs }: { regs: ReturnType<typeof useAsync<ArtistRegist
           <ul className="divide-y divide-night/5 rounded-xl border border-night/10 text-sm">
             {shown.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+                {r.photoUrl ? <a href={r.photoUrl} target="_blank" rel="noreferrer" className="shrink-0"><img src={r.photoUrl} alt={`Photo de ${r.artistName}`} loading="lazy" className="h-11 w-11 rounded-full object-cover" /></a>
+                  : <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-night/5 text-[10px] text-ink/50">sans photo</span>}
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-night">{r.artistName} <span className="font-normal text-ink/60">· {r.parish}</span></p>
                   <p className="text-xs text-ink/55">{formatWhatsapp(r.whatsapp)}{r.song ? ` · ${r.song}` : ''} · {fmtKin(r.createdAt)}</p>

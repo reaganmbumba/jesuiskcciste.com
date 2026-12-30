@@ -36,7 +36,7 @@ export const POINTS = { win: 3, draw: 1, loss: 0 };
 /** Calendrier (proposé, facile à changer). */
 export const PHASES = [
   { when: { fr: 'Jusqu’au 6 janvier', en: 'Until 6 January', pt: 'Até 6 de janeiro' }, what: { fr: 'Inscriptions (gratuites)', en: 'Sign-ups (free)', pt: 'Inscrições (grátis)' } },
-  { when: { fr: '9 janvier', en: '9 January', pt: '9 de janeiro' }, what: { fr: 'Tirage des groupes de 4', en: 'Draw of the groups of 4', pt: 'Sorteio dos grupos de 4' } },
+  { when: { fr: '9 janvier', en: '9 January', pt: '9 de janeiro' }, what: { fr: 'Les groupes de 4 sont complets', en: 'The groups of 4 are complete', pt: 'Os grupos de 4 ficam completos' } },
   { when: { fr: '11 au 22 janvier', en: '11 to 22 January', pt: '11 a 22 de janeiro' }, what: { fr: 'Phase de groupes : 6 duels par groupe, 2 qualifiés', en: 'Group stage: 6 duels per group, 2 qualify', pt: 'Fase de grupos: 6 duelos por grupo, 2 qualificados' } },
   { when: { fr: '23 et 24 janvier', en: '23 and 24 January', pt: '23 e 24 de janeiro' }, what: { fr: 'Huitièmes de finale', en: 'Round of 16', pt: 'Oitavos de final' } },
   { when: { fr: '25 et 26 janvier', en: '25 and 26 January', pt: '25 e 26 de janeiro' }, what: { fr: 'Quarts de finale', en: 'Quarter-finals', pt: 'Quartos de final' } },
@@ -570,7 +570,22 @@ export async function setAutoOn(on: boolean) {
   if (on) await autoTick();
 }
 
+/** Les groupes déjà formés (noms et paroisses, publics). */
+export async function listDrawPublic(): Promise<{ pool: string; singers: { singerName: string; parish: string }[] }[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase.rpc('voice_draw_public');
+  if (error || !Array.isArray(data)) return [];
+  return (data as { pool: string; singers: { singer_name: string; parish: string }[] }[]).map((p) => ({ pool: p.pool, singers: p.singers.map((s) => ({ singerName: s.singer_name, parish: s.parish })) }));
+}
+
 export type RegisterResult = 'ok' | 'already' | 'invalid' | 'whatsapp' | 'parish' | 'busy';
+
+/** Résultat de l'inscription ; key = lien personnel, donné dès l'inscription (groupe attribué tout de suite). */
+export async function registerArtistKey(r: { name: string; whatsapp: string; parish: string; song: string }): Promise<{ result: RegisterResult; key: string | null }> {
+  const v = await registerArtist(r);
+  const m = /^ok:([a-z0-9]{16})$/.exec(v);
+  return m ? { result: 'ok', key: m[1] } : { result: v, key: null };
+}
 
 export async function registerArtist(r: { name: string; whatsapp: string; parish: string; song: string }): Promise<RegisterResult> {
   const { data, error } = await db().rpc('register_artist', { p_name: r.name.trim(), p_whatsapp: r.whatsapp, p_parish: r.parish, p_song: r.song.trim() });

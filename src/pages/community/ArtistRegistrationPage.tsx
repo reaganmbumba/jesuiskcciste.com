@@ -69,11 +69,6 @@ export default function ArtistRegistrationPage() {
     `Peace be with you. I am ${done.name} (${parish?.value}), registered for the KCC artists contest. Here is my proof of payment for the sign-up, ${REGISTRATION.fee}.`,
     `Paz convosco. Sou ${done.name} (${parish?.value}), inscrito no concurso de artistas KCC. Eis a minha prova de pagamento da inscrição, ${REGISTRATION.fee}.`,
   )) : '';
-  const vocalMsg = done ? encodeURIComponent(tx(
-    `Paix à vous. Je suis ${done.name} (${parish?.value}), inscrit à « La Belle Voix KCC ». Voici mon vocal.`,
-    `Peace be with you. I am ${done.name} (${parish?.value}), signed up for "La Belle Voix KCC". Here is my recording.`,
-    `Paz convosco. Sou ${done.name} (${parish?.value}), inscrito em «La Belle Voix KCC». Eis o meu áudio.`,
-  )) : '';
 
   return (
     <div className="bg-mist pb-16">
@@ -96,13 +91,10 @@ export default function ArtistRegistrationPage() {
             {free ? (
               <>
               <p className="mt-2 text-sm text-ink/75">
-                {tx(`Merci ${done.name}. Dernière étape : envoyez votre vocal en privé sur WhatsApp au ${formatWhatsapp(REGISTRATION.contact)}, 2 minutes au maximum, sans musique, avant le ${deadline}.`,
-                  `Thank you ${done.name}. Last step: send your voice recording privately on WhatsApp to ${formatWhatsapp(REGISTRATION.contact)}, 2 minutes at most, without music, before ${deadline}.`,
-                  `Obrigado ${done.name}. Último passo: envie o seu áudio em privado pelo WhatsApp para ${formatWhatsapp(REGISTRATION.contact)}, 2 minutos no máximo, sem música, antes de ${deadline}.`)}
+                {tx(`Merci ${done.name}. Avant chaque duel, vous recevrez sur WhatsApp au ${formatWhatsapp(done.whatsapp)} un lien personnel pour enregistrer votre voix directement sur le site : 2 minutes au plus, sans musique. Personne ne peut écouter votre voix avant que les 2 chanteurs aient enregistré.`,
+                  `Thank you ${done.name}. Before each duel, you will receive on WhatsApp at ${formatWhatsapp(done.whatsapp)} a personal link to record your voice directly on the site: 2 minutes at most, without music. Nobody can listen to your voice before both singers have recorded.`,
+                  `Obrigado ${done.name}. Antes de cada duelo, receberá no WhatsApp no ${formatWhatsapp(done.whatsapp)} um link pessoal para gravar a sua voz diretamente no site: 2 minutos no máximo, sem música. Ninguém pode ouvir a sua voz antes de os 2 cantores gravarem.`)}
               </p>
-              <a href={`${whatsappLink(REGISTRATION.contact)}?text=${vocalMsg}`} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-3 font-semibold text-white hover:bg-emerald-700">
-                <MessageCircle className="h-5 w-5" aria-hidden /> {tx('Envoyer mon vocal sur WhatsApp', 'Send my recording on WhatsApp', 'Enviar o meu áudio pelo WhatsApp')}
-              </a>
               {m && <p className="mt-4 rounded-2xl bg-gold-50 px-3 py-2 text-xs text-gold-900">
                 {tx(`L’inscription est gratuite. Chaque chanteur paie ${m} par duel ; nous vous dirons comment payer avant votre premier duel.`,
                   `Sign-up is free. Each singer pays ${m} per duel; we will tell you how to pay before your first duel.`,
@@ -153,9 +145,9 @@ export default function ArtistRegistrationPage() {
             </label>
             <p className="rounded-2xl bg-gold-50 px-3 py-2 text-xs text-gold-900">
               {free
-                ? tx(`Inscription gratuite jusqu’au ${deadline}. Ensuite, envoyez votre vocal en privé sur WhatsApp (2 minutes au maximum, sans musique).${fee} Tirage des groupes le 9 janvier, duels du 11 au 31 janvier.`,
-                  `Free sign-up until ${deadline}. Then send your voice recording privately on WhatsApp (2 minutes at most, without music).${feeEn} Group draw on 9 January, duels from 11 to 31 January.`,
-                  `Inscrição grátis até ${deadline}. Depois envie o seu áudio em privado pelo WhatsApp (2 minutos no máximo, sem música).${feePt} Sorteio dos grupos a 9 de janeiro, duelos de 11 a 31 de janeiro.`)
+                ? tx(`Inscription gratuite jusqu’au ${deadline}. Vous enregistrerez votre voix sur le site, avec un lien personnel (2 minutes au plus, sans musique).${fee} Tirage des groupes le 9 janvier, duels du 11 au 31 janvier.`,
+                  `Free sign-up until ${deadline}. You will record your voice on the site with a personal link (2 minutes at most, without music).${feeEn} Group draw on 9 January, duels from 11 to 31 January.`,
+                  `Inscrição grátis até ${deadline}. Vai gravar a sua voz no site, com um link pessoal (2 minutos no máximo, sem música).${feePt} Sorteio dos grupos a 9 de janeiro, duelos de 11 a 31 de janeiro.`)
                 : tx(`Inscription : ${REGISTRATION.fee}. Après l’inscription, envoyez la preuve de paiement sur WhatsApp au ${formatWhatsapp(REGISTRATION.contact)}.`,
                   `Sign-up: ${REGISTRATION.fee}. After signing up, send the proof of payment on WhatsApp to ${formatWhatsapp(REGISTRATION.contact)}.`,
                   `Inscrição: ${REGISTRATION.fee}. Depois da inscrição, envie a prova de pagamento pelo WhatsApp para ${formatWhatsapp(REGISTRATION.contact)}.`)}

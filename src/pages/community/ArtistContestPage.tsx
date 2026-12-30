@@ -7,7 +7,7 @@ import { useI18n } from '@/i18n';
 import { cn } from '@/utils/format';
 import { isSupabaseConfigured } from '@/config/env';
 import {
-  EXAMPLE_GROUP_ID, PHASES, POINTS, QUALIFIED_PER_GROUP, REGISTRATION, examplePool, listGroupsPublic, standings, type VoiceGroupSummary,
+  EXAMPLE_GROUP_ID, isWaiting, PHASES, POINTS, QUALIFIED_PER_GROUP, REGISTRATION, examplePool, listGroupsPublic, standings, type VoiceGroupSummary,
 } from '@/features/concours/voices';
 
 const short = (parish: string) => parish.replace(/^(Paroisse|Section autonome)\s+(de\s+|du\s+|des\s+|d[’']\s*)?/i, '').replace(/\s*\(.*\)$/, '');
@@ -37,9 +37,9 @@ export default function ArtistContestPage() {
           <Link key={d.id} to={`/concours/${d.id}`} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-soft transition hover:-translate-y-0.5">
             <Mic2 className="h-6 w-6 shrink-0 text-gold-600" aria-hidden />
             <div className="min-w-0 flex-1">
-              <p className="font-semibold text-night">{d.label}</p>
+              <p className="font-semibold text-night">{d.label}{isWaiting(d) && <span className="ml-2 text-xs font-normal text-gold-700">{tx('· en attente des voix', '· waiting for the voices', '· à espera das vozes')}</span>}</p>
               <p className="text-sm text-ink/70">{d.entries.map((e, i) => (
-                <span key={e.slot}>{i > 0 && <span className="text-ink/45">{d.entries.length === 2 ? tx(' contre ', ' vs ', ' contra ') : ', '}</span>}<b className="font-semibold text-night">{e.singerName}</b> ({short(e.parish)}){now >= new Date(d.closesAt).getTime() ? ` ${e.votes}` : ''}</span>
+                <span key={e.slot}>{i > 0 && <span className="text-ink/45">{d.entries.length === 2 ? tx(' contre ', ' vs ', ' contra ') : ', '}</span>}<b className="font-semibold text-night">{e.singerName}</b> ({short(e.parish)}){now >= new Date(d.closesAt).getTime() && !isWaiting(d) ? ` ${e.votes}` : ''}</span>
               ))}</p>
             </div>
             <ChevronRight className="h-5 w-5 text-ink/40" aria-hidden />

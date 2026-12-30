@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarCheck, Download, ExternalLink, FileText, Images, Mail, MailOpen, MapPin, Search, Trash2, Users } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClass } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Form';
 import { StatCard } from '@/components/ui/Misc';
 import { ConfirmDialog, Modal } from '@/components/ui/Modal';
@@ -9,7 +9,7 @@ import { EmptyState, ErrorState } from '@/components/ui/States';
 import { Skeleton } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import {
-  ACTIVITY_IDS, buildReportPdf, deleteReport, listReports, markRead, photoUrls, REPORT_LABELS, reportErrorText, reportFileName, reportsCsv, reportToForm, urlToPhoto,
+  ACTIVITY_IDS, buildReportPdf, deleteReport, reportPdfUrl, listReports, markRead, photoUrls, REPORT_LABELS, reportErrorText, reportFileName, reportsCsv, reportToForm, urlToPhoto,
   downloadUrl, loadReportLogo, type CulteReport,
 } from '@/features/report/culteReports';
 import { useAsync } from '@/hooks/useAsync';
@@ -122,13 +122,16 @@ export default function AdminCulteReports() {
 function ReportModal({ report: r, onClose, onDelete, onToggleRead, isRead }: { report: CulteReport; onClose: () => void; onDelete: () => void; onToggleRead: () => void; isRead: boolean }) {
   const { notify } = useToast();
   const [urls, setUrls] = useState<string[] | null>(null);
+  const [pdfUrl, setPdfUrl] = useState<string | null | undefined>(undefined);
   const [big, setBig] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
     setUrls(null);
+    setPdfUrl(undefined);
     photoUrls(r).then((u) => alive && setUrls(u)).catch(() => alive && setUrls([]));
+    reportPdfUrl(r).then((u) => alive && setPdfUrl(u)).catch(() => alive && setPdfUrl(null));
     return () => { alive = false; };
   }, [r]);
 
@@ -156,7 +159,11 @@ function ReportModal({ report: r, onClose, onDelete, onToggleRead, isRead }: { r
         <Button variant="ghost" size="sm" icon={<Trash2 className="h-4 w-4" />} className="text-red-700" onClick={onDelete}>Supprimer</Button>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" icon={isRead ? <Mail className="h-4 w-4" /> : <MailOpen className="h-4 w-4" />} onClick={onToggleRead}>{isRead ? 'Marquer non lu' : 'Marquer lu'}</Button>
-          <Button variant="gold" size="sm" loading={busy} disabled={urls === null} icon={<Download className="h-4 w-4" />} onClick={() => void pdf()}>Télécharger le PDF</Button>
+          {pdfUrl ? (
+            <a href={pdfUrl} target="_blank" rel="noreferrer" className={buttonClass('gold', 'sm')}><FileText className="h-4 w-4" aria-hidden />Ouvrir le PDF</a>
+          ) : (
+            <Button variant="gold" size="sm" loading={busy || pdfUrl === undefined} disabled={urls === null} icon={<Download className="h-4 w-4" />} onClick={() => void pdf()}>Télécharger le PDF</Button>
+          )}
         </div>
       </div>}>
       <p className="mb-3 text-sm text-ink/60">{r.province} · reçu le {new Date(r.createdAt).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}</p>

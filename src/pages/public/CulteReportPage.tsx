@@ -36,9 +36,8 @@ export default function CulteReportPage() {
   const [tried, setTried] = useState(false);
   const [error, setError] = useState('');
   const [sending, setSending] = useState<{ done: number; total: number } | null>(null);
-  const [sent, setSent] = useState<{ form: ReportForm; photos: ReportPhoto[] } | null>(null);
-  const [pdfBusy, setPdfBusy] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const [sent, setSent] = useState<{ form: ReportForm; photos: ReportPhoto[]; pdf: File; files: File[] } | null>(null);
+    const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
 
   // Plein écran : la page du site derrière ne défile plus.
@@ -93,8 +92,15 @@ export default function CulteReportPage() {
     if (adding > 0) return;
     setSending({ done: 0, total: photos.length });
     try {
-      await submitReport(f, photos, locale, (done, total) => setSending({ done, total }));
-      setSent({ form: f, photos });
+      // Le PDF (en français, avec les photos) est fait tout de suite et part avec le rapport.
+      let pdf: Blob | null = null;
+      try { pdf = buildReportPdf(f, photos, { locale: 'fr', logo: await loadReportLogo() }).output('blob'); } catch { pdf = null; }
+      await submitReport(f, photos, locale, (done, total) => setSending({ done, total }), pdf);
+      // PDF prêt d'avance (dans la langue du responsable) : le partage WhatsApp s'ouvre d'un seul geste.
+      const mine = locale === 'fr' && pdf ? pdf : buildReportPdf(f, photos, { locale, logo: await loadReportLogo() }).output('blob');
+      const pdfFile = new File([mine], reportFileName(f), { type: 'application/pdf' });
+      const files = [pdfFile, ...photos.map((p, i) => new File([dataUrlToBlob(p.dataUrl)], photoFileName(f, i), { type: 'image/jpeg' }))];
+      setSent({ form: f, photos, pdf: pdfFile, files });
       setF(emptyForm()); setPhotos([]); setTried(false);
       try { localStorage.removeItem(DRAFT_KEY); } catch { /* rien */ }
       document.getElementById('cr-plein-ecran')?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -103,32 +109,24 @@ export default function CulteReportPage() {
     } finally { setSending(null); }
   };
 
-  const makePdf = async (form: ReportForm, ph: ReportPhoto[]) => {
-    const doc = buildReportPdf(form, ph, { locale, logo: await loadReportLogo() });
-    return new File([doc.output('blob')], reportFileName(form), { type: 'application/pdf' });
-  };
-  const downloadPdf = async () => {
+  const downloadPdf = () => {
     if (!sent) return;
-    setPdfBusy(true);
-    try { const file = await makePdf(sent.form, sent.photos); const url = URL.createObjectURL(file); downloadUrl(url, file.name); setTimeout(() => URL.revokeObjectURL(url), 30000); }
-    finally { setPdfBusy(false); }
+    const url = URL.createObjectURL(sent.pdf);
+    downloadUrl(url, sent.pdf.name);
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
   };
-  const shareWhatsapp = async () => {
+  const shareWhatsapp = () => {
     if (!sent) return;
-    setPdfBusy(true);
     const text = reportMessage(sent.form, locale, sent.photos.length);
-    try {
-      const pdf = await makePdf(sent.form, sent.photos);
-      const files = [pdf, ...sent.photos.map((p, i) => new File([dataUrlToBlob(p.dataUrl)], photoFileName(sent.form, i), { type: 'image/jpeg' }))];
-      const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-      for (const set of [files, [pdf]]) {
-        if (nav.share && nav.canShare?.({ files: set })) {
-          try { await nav.share({ files: set, title: L.title, text }); } catch { /* annulé */ }
-          return;
-        }
+    const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+    for (const set of [sent.files, [sent.pdf]]) {
+      if (nav.share && nav.canShare?.({ files: set })) {
+        nav.share({ files: set, title: L.title, text }).catch(() => { /* annulé */ });
+        return;
       }
-      window.open(`https://wa.me/${RECEIVER_WA}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-    } finally { setPdfBusy(false); }
+    }
+    downloadPdf();
+    window.open(`https://wa.me/${RECEIVER_WA}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   };
 
   return (
@@ -158,13 +156,13 @@ export default function CulteReportPage() {
             <p className="mt-2 text-[15px] text-[#6b625b]">
               {sent.form.place} · {sent.form.province} · {youthCount(sent.form.youth)} {L.youthBig}{sent.photos.length ? ` · ${sent.photos.length} ${tx('photo(s)', 'photo(s)', 'foto(s)')}` : ''}
             </p>
-            <p className="mt-1 text-sm text-[#6b625b]">{tx('La Conseillerie le lit dans son espace administrateur. Vous pouvez aussi garder le rapport en PDF.', 'The Office reads it in its admin area. You can also keep the report as a PDF.', 'O Conselho lê-o no seu espaço de administração. Também pode guardar o relatório em PDF.')}</p>
+            <p className="mt-1 text-sm text-[#6b625b]">{tx('Votre rapport est arrivé à la Conseillerie en PDF, avec vos photos. Vous pouvez aussi garder ce PDF ou l’envoyer sur WhatsApp.', 'Your report reached the Office as a PDF, with your photos. You can also keep this PDF or send it on WhatsApp.', 'O seu relatório chegou ao Conselho em PDF, com as suas fotos. Também pode guardar este PDF ou enviá-lo pelo WhatsApp.')}</p>
             <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
-              <button type="button" disabled={pdfBusy} onClick={() => void downloadPdf()} className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full border-2 border-[#b8452a] px-5 font-bold text-[#b8452a] transition hover:bg-[#b8452a]/5 disabled:opacity-50">
-                {pdfBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />}{tx('Télécharger le PDF', 'Download the PDF', 'Descarregar o PDF')}
+              <button type="button" onClick={downloadPdf} className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full border-2 border-[#b8452a] px-5 font-bold text-[#b8452a] transition hover:bg-[#b8452a]/5 disabled:opacity-50">
+                <Download className="h-4 w-4" aria-hidden />{tx('Télécharger le PDF', 'Download the PDF', 'Descarregar o PDF')}
               </button>
-              <button type="button" disabled={pdfBusy} onClick={() => void shareWhatsapp()} className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[#25d366] px-5 font-bold text-white transition hover:brightness-95 disabled:opacity-50">
-                <Send className="h-4 w-4" aria-hidden />{tx('Envoyer aussi par WhatsApp', 'Also send on WhatsApp', 'Enviar também pelo WhatsApp')}
+              <button type="button" onClick={shareWhatsapp} className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[#25d366] px-5 font-bold text-white transition hover:brightness-95 disabled:opacity-50">
+                <Send className="h-4 w-4" aria-hidden />{tx('Envoyer le PDF par WhatsApp', 'Send the PDF on WhatsApp', 'Enviar o PDF pelo WhatsApp')}
               </button>
             </div>
             <button type="button" onClick={() => setSent(null)} className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#6b625b] hover:text-[#1b1a17]">

@@ -388,7 +388,7 @@ export function dataUrlToBlob(dataUrl: string): Blob {
 /* ------------------------------------------------------------------ */
 
 const db = () => { if (!supabase) throw new Error('Supabase non configuré'); return supabase; };
-let demoReports: (CulteReport & { photoData: string[] })[] = [];
+let demoReports: (CulteReport & { photoData: string[]; pdfUrl: string | null })[] = [];
 
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
   const r = (Math.random() * 16) | 0;
@@ -396,7 +396,14 @@ const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xx
 }));
 
 /** Enregistre le rapport et ses photos. Renvoie l'identifiant du rapport. */
-export async function submitReport(f: ReportForm, photos: ReportPhoto[], locale: Locale, onProgress?: (done: number, total: number) => void): Promise<string> {
+export const pdfPath = (id: string) => `${id}/rapport.pdf`;
+
+/**
+ * Enregistre le rapport, ses photos et son PDF (fait à l'envoi, en français,
+ * pour l'administration). Renvoie l'identifiant du rapport. Si le PDF ne peut
+ * pas être déposé, le rapport part quand même (l'administration le refait).
+ */
+export async function submitReport(f: ReportForm, photos: ReportPhoto[], locale: Locale, onProgress?: (done: number, total: number) => void, pdf?: Blob | null): Promise<string> {
   const id = uuid();
   const paths = photos.slice(0, MAX_PHOTOS).map((_, i) => `${id}/${String(i + 1).padStart(2, '0')}.jpg`);
   const row = {
@@ -407,7 +414,7 @@ export async function submitReport(f: ReportForm, photos: ReportPhoto[], locale:
     photo_paths: paths, locale,
   };
   if (isDemoMode) {
-    demoReports = [{ ...f, id, culte: CULTE_ID, youth: row.youth, photoPaths: paths, photoData: photos.map((p) => p.dataUrl), locale, isRead: false, createdAt: new Date().toISOString() }, ...demoReports];
+    demoReports = [{ ...f, id, culte: CULTE_ID, youth: row.youth, photoPaths: paths, photoData: photos.map((p) => p.dataUrl), pdfUrl: pdf ? URL.createObjectURL(pdf) : null, locale, isRead: false, createdAt: new Date().toISOString() }, ...demoReports];
     onProgress?.(photos.length, photos.length);
     return id;
   }
@@ -417,6 +424,10 @@ export async function submitReport(f: ReportForm, photos: ReportPhoto[], locale:
     if (error) throw new Error(reportErrorText(error));
     done.push(paths[i]);
     onProgress?.(i + 1, paths.length);
+  }
+  if (pdf) {
+    const { error: e } = await db().storage.from(BUCKET).upload(pdfPath(id), pdf, { contentType: 'application/pdf', upsert: false });
+    if (e) console.warn('PDF du rapport non déposé', e.message);
   }
   const { error } = await db().from('culte_reports').insert({ ...row, photo_paths: done });
   if (error) throw new Error(reportErrorText(error));
@@ -433,7 +444,7 @@ const fromRow = (r: Record<string, unknown>): CulteReport => ({
 });
 
 export async function listReports(): Promise<CulteReport[]> {
-  if (isDemoMode) return demoReports.map(({ photoData: _p, ...r }) => r);
+  if (isDemoMode) return demoReports.map(({ photoData: _p, pdfUrl: _u, ...r }) => r);
   const { data, error } = await db().from('culte_reports').select('*').order('created_at', { ascending: false }).limit(1000);
   if (error) throw error;
   return (data ?? []).map((r) => fromRow(r as Record<string, unknown>));
@@ -448,6 +459,13 @@ export async function photoUrls(r: CulteReport): Promise<string[]> {
   return (data ?? []).map((d) => d.signedUrl ?? '').filter(Boolean);
 }
 
+/** Lien signé (1 h) vers le PDF fait à l'envoi, ou null s'il n'existe pas. */
+export async function reportPdfUrl(r: CulteReport): Promise<string | null> {
+  if (isDemoMode) return demoReports.find((d) => d.id === r.id)?.pdfUrl ?? null;
+  const { data, error } = await db().storage.from(BUCKET).createSignedUrl(pdfPath(r.id), 3600);
+  return error || !data?.signedUrl ? null : data.signedUrl;
+}
+
 export async function markRead(id: string, isRead = true): Promise<void> {
   if (isDemoMode) { demoReports = demoReports.map((r) => (r.id === id ? { ...r, isRead } : r)); return; }
   const { error } = await db().from('culte_reports').update({ is_read: isRead }).eq('id', id);
@@ -456,7 +474,7 @@ export async function markRead(id: string, isRead = true): Promise<void> {
 
 export async function deleteReport(r: CulteReport): Promise<void> {
   if (isDemoMode) { demoReports = demoReports.filter((d) => d.id !== r.id); return; }
-  if (r.photoPaths.length) await db().storage.from(BUCKET).remove(r.photoPaths);
+  await db().storage.from(BUCKET).remove([...r.photoPaths, pdfPath(r.id)]);
   const { error } = await db().from('culte_reports').delete().eq('id', r.id);
   if (error) throw error;
 }

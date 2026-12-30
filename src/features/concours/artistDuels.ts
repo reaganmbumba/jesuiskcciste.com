@@ -253,7 +253,10 @@ export function duelShareMessage(d: ArtistDuel): string {
 
 /** Réglages de l'inscription, faciles à changer. */
 export const REGISTRATION = {
-  fee: '5 $',
+  /** Inscription, payée une fois. */
+  fee: '3 $',
+  /** Participation à chaque match. */
+  matchFee: '1 $',
   /** Numéro pour les questions et la preuve de paiement. */
   contact: '+243840238592',
 };

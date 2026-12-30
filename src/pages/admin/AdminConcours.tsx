@@ -265,7 +265,7 @@ function Registrations() {
     <Card className="mb-6">
       <CardBody className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="flex-1 font-display text-lg font-semibold text-night">Artistes inscrits ({list.length}) · payé : {paid}</h2>
+          <h2 className="flex-1 font-display text-lg font-semibold text-night">Inscrits ({list.length}) · inscription payée : {paid}</h2>
           <a href="/concours/inscription" target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-night/12 px-4 text-sm font-semibold text-night hover:border-gold-400"><ExternalLink className="h-4 w-4" /> Page d’inscription</a>
           <Button size="sm" variant="outline" icon={<Copy className="h-4 w-4" />} onClick={() => copyText(csv(), notify)}>Copier la liste (Excel)</Button>
         </div>
@@ -282,7 +282,7 @@ function Registrations() {
                   <p className="font-semibold text-night">{r.artistName} <span className="font-normal text-ink/60">· {r.parish}</span></p>
                   <p className="text-xs text-ink/55">{formatWhatsapp(r.whatsapp)}{r.song ? ` · ${r.song}` : ''} · {fmtKin(r.createdAt)}</p>
                 </div>
-                <label className="flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={r.paid} onChange={async (e) => { try { await setRegistrationPaid(r.id, e.target.checked); await regs.reload(); } catch (err) { notify(errText(err), 'error'); } }} /> Payé</label>
+                <label className="flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={r.paid} onChange={async (e) => { try { await setRegistrationPaid(r.id, e.target.checked); await regs.reload(); } catch (err) { notify(errText(err), 'error'); } }} /> Inscription payée</label>
                 <a href={whatsappLink(r.whatsapp)} target="_blank" rel="noreferrer" className="text-emerald-700" aria-label="Écrire sur WhatsApp"><MessageCircle className="h-4 w-4" /></a>
                 <button type="button" onClick={() => setConfirm(r)} className="text-red-600" aria-label="Supprimer l’inscription"><Trash2 className="h-4 w-4" /></button>
               </li>

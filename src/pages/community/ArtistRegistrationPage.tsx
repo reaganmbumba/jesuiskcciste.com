@@ -26,8 +26,8 @@ export default function ArtistRegistrationPage() {
   const [done, setDone] = useState<{ name: string; whatsapp: string } | null>(null);
 
   usePageMeta({
-    title: tx('🎤 Inscris-toi au concours des artistes KCC', '🎤 Sign up for the KCC artists contest', '🎤 Inscreve-te no concurso de artistas KCC'),
-    description: tx(`Chante pour ta paroisse ! Inscription ouverte à tous : nom, numéro WhatsApp et paroisse. Participation ${REGISTRATION.fee}.`, `Sing for your parish! Open to everyone: name, WhatsApp number and parish. Entry fee ${REGISTRATION.fee}.`, `Canta pela tua paróquia! Aberto a todos: nome, número WhatsApp e paróquia. Participação ${REGISTRATION.fee}.`),
+    title: tx('🎤 Tu chantes bien ? Inscris-toi au concours KCC', '🎤 Do you sing well? Sign up for the KCC contest', '🎤 Cantas bem? Inscreve-te no concurso KCC'),
+    description: tx(`Artiste ou simple fidèle qui chante bien : chante pour ta paroisse ! Inscription ${REGISTRATION.fee}, puis ${REGISTRATION.matchFee} par match.`, `Artist or simply a believer who sings well: sing for your parish! Sign-up ${REGISTRATION.fee}, then ${REGISTRATION.matchFee} per match.`, `Artista ou simples fiel que canta bem: canta pela tua paróquia! Inscrição ${REGISTRATION.fee}, depois ${REGISTRATION.matchFee} por jogo.`),
     image: '/images/concours-artistes-partage.jpg',
   });
 
@@ -59,9 +59,9 @@ export default function ArtistRegistrationPage() {
   };
 
   const proof = done ? encodeURIComponent(tx(
-    `Paix à vous. Je suis ${done.name} (${parish?.value}), inscrit au concours des artistes KCC. Voici ma preuve de paiement de ${REGISTRATION.fee}.`,
-    `Peace be with you. I am ${done.name} (${parish?.value}), registered for the KCC artists contest. Here is my proof of payment of ${REGISTRATION.fee}.`,
-    `Paz convosco. Sou ${done.name} (${parish?.value}), inscrito no concurso de artistas KCC. Eis a minha prova de pagamento de ${REGISTRATION.fee}.`,
+    `Paix à vous. Je suis ${done.name} (${parish?.value}), inscrit au concours des artistes KCC. Voici ma preuve de paiement de l’inscription, ${REGISTRATION.fee}.`,
+    `Peace be with you. I am ${done.name} (${parish?.value}), registered for the KCC artists contest. Here is my proof of payment for the sign-up, ${REGISTRATION.fee}.`,
+    `Paz convosco. Sou ${done.name} (${parish?.value}), inscrito no concurso de artistas KCC. Eis a minha prova de pagamento da inscrição, ${REGISTRATION.fee}.`,
   )) : '';
 
   return (
@@ -70,8 +70,8 @@ export default function ArtistRegistrationPage() {
         <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-gold/25 blur-[90px]" aria-hidden />
         <div className="relative mx-auto max-w-xl">
           <p className="eyebrow text-gold-300">{tx('Concours des artistes KCC · Janvier 2027', 'KCC artists contest · January 2027', 'Concurso de artistas KCC · Janeiro 2027')}</p>
-          <h1 className="mt-2 font-display text-3xl font-semibold leading-tight">{tx('Inscris-toi et chante pour ta paroisse', 'Sign up and sing for your parish', 'Inscreve-te e canta pela tua paróquia')}</h1>
-          <p className="mt-2 text-sm text-white/80">{tx(`Ouvert à tous. Participation : ${REGISTRATION.fee}.`, `Open to everyone. Entry fee: ${REGISTRATION.fee}.`, `Aberto a todos. Participação: ${REGISTRATION.fee}.`)}</p>
+          <h1 className="mt-2 font-display text-3xl font-semibold leading-tight">{tx('Tu chantes bien ? Inscris-toi et chante pour ta paroisse', 'Do you sing well? Sign up and sing for your parish', 'Cantas bem? Inscreve-te e canta pela tua paróquia')}</h1>
+          <p className="mt-2 text-sm text-white/80">{tx(`Ouvert à tous, artistes ou non. Inscription : ${REGISTRATION.fee}, puis ${REGISTRATION.matchFee} par match.`, `Open to everyone, artists or not. Sign-up: ${REGISTRATION.fee}, then ${REGISTRATION.matchFee} per match.`, `Aberto a todos, artistas ou não. Inscrição: ${REGISTRATION.fee}, depois ${REGISTRATION.matchFee} por jogo.`)}</p>
         </div>
       </header>
 
@@ -81,9 +81,9 @@ export default function ArtistRegistrationPage() {
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" aria-hidden />
             <h2 className="mt-3 font-display text-2xl font-semibold text-night">{tx('Inscription reçue !', 'Sign-up received!', 'Inscrição recebida!')}</h2>
             <p className="mt-2 text-sm text-ink/75">
-              {tx(`Merci ${done.name}. Pour valider votre place, payez la participation de ${REGISTRATION.fee} et envoyez la preuve sur WhatsApp au ${formatWhatsapp(REGISTRATION.contact)}. Nous vous contacterons au ${formatWhatsapp(done.whatsapp)}.`,
-                `Thank you ${done.name}. To confirm your place, pay the ${REGISTRATION.fee} entry fee and send the proof on WhatsApp to ${formatWhatsapp(REGISTRATION.contact)}. We will contact you on ${formatWhatsapp(done.whatsapp)}.`,
-                `Obrigado ${done.name}. Para validar o seu lugar, pague a participação de ${REGISTRATION.fee} e envie a prova pelo WhatsApp para ${formatWhatsapp(REGISTRATION.contact)}. Vamos contactá-lo no ${formatWhatsapp(done.whatsapp)}.`)}
+              {tx(`Merci ${done.name}. Pour valider votre place, payez l’inscription de ${REGISTRATION.fee} et envoyez la preuve sur WhatsApp au ${formatWhatsapp(REGISTRATION.contact)}. Nous vous contacterons au ${formatWhatsapp(done.whatsapp)}.`,
+                `Thank you ${done.name}. To confirm your place, pay the ${REGISTRATION.fee} sign-up fee and send the proof on WhatsApp to ${formatWhatsapp(REGISTRATION.contact)}. We will contact you on ${formatWhatsapp(done.whatsapp)}.`,
+                `Obrigado ${done.name}. Para validar o seu lugar, pague a inscrição de ${REGISTRATION.fee} e envie a prova pelo WhatsApp para ${formatWhatsapp(REGISTRATION.contact)}. Vamos contactá-lo no ${formatWhatsapp(done.whatsapp)}.`)}
             </p>
             <a href={`${whatsappLink(REGISTRATION.contact)}?text=${proof}`} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-3 font-semibold text-white hover:bg-emerald-700">
               <MessageCircle className="h-5 w-5" aria-hidden /> {tx('Envoyer la preuve de paiement', 'Send the proof of payment', 'Enviar a prova de pagamento')}
@@ -94,7 +94,7 @@ export default function ArtistRegistrationPage() {
           <form onSubmit={submit} className="space-y-4 rounded-3xl bg-white p-5 shadow-soft">
             <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night"><Mic2 className="h-5 w-5 text-gold-600" aria-hidden /> {tx('Mon inscription', 'My sign-up', 'A minha inscrição')}</h2>
             <label className="block">
-              <span className="text-sm font-semibold text-night">{tx('Nom de l’artiste', 'Artist name', 'Nome do artista')} <span className="text-rose-600">*</span></span>
+              <span className="text-sm font-semibold text-night">{tx('Votre nom', 'Your name', 'O seu nome')} <span className="text-rose-600">*</span></span>
               <Input className="mt-1" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="name" />
             </label>
             <div>
@@ -119,9 +119,9 @@ export default function ArtistRegistrationPage() {
               <Input className="mt-1" value={song} onChange={(e) => setSong(e.target.value)} maxLength={80} />
             </label>
             <p className="rounded-2xl bg-gold-50 px-3 py-2 text-xs text-gold-900">
-              {tx(`Participation : ${REGISTRATION.fee}. Après l’inscription, envoyez la preuve de paiement sur WhatsApp au ${formatWhatsapp(REGISTRATION.contact)}.`,
-                `Entry fee: ${REGISTRATION.fee}. After signing up, send the proof of payment on WhatsApp to ${formatWhatsapp(REGISTRATION.contact)}.`,
-                `Participação: ${REGISTRATION.fee}. Depois da inscrição, envie a prova de pagamento pelo WhatsApp para ${formatWhatsapp(REGISTRATION.contact)}.`)}
+              {tx(`Inscription : ${REGISTRATION.fee}, puis ${REGISTRATION.matchFee} pour chaque match joué. Après l’inscription, envoyez la preuve de paiement sur WhatsApp au ${formatWhatsapp(REGISTRATION.contact)}.`,
+                `Sign-up: ${REGISTRATION.fee}, then ${REGISTRATION.matchFee} for each match played. After signing up, send the proof of payment on WhatsApp to ${formatWhatsapp(REGISTRATION.contact)}.`,
+                `Inscrição: ${REGISTRATION.fee}, depois ${REGISTRATION.matchFee} por cada jogo. Depois da inscrição, envie a prova de pagamento pelo WhatsApp para ${formatWhatsapp(REGISTRATION.contact)}.`)}
             </p>
             {error && <p className="text-sm text-red-600">{error}</p>}
             <Button type="submit" variant="gold" size="lg" className="w-full" loading={busy}>{tx('Je m’inscris', 'Sign me up', 'Inscrever-me')}</Button>

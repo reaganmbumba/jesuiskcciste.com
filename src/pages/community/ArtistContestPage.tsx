@@ -54,7 +54,7 @@ export default function ArtistContestPage() {
       <div className="container-page max-w-2xl pb-16 pt-8">
         <Link to="/concours/inscription" className="mb-6 flex items-center gap-3 rounded-2xl bg-gradient-to-b from-gold-300 to-gold-500 p-4 text-night shadow-glow">
           <Mic2 className="h-7 w-7" aria-hidden />
-          <span className="flex-1"><b className="block text-lg">{tx('Je m’inscris comme artiste', 'Sign me up as an artist', 'Inscrever-me como artista')}</b><span className="text-sm">{tx(`Ouvert à tous · participation ${REGISTRATION.fee}`, `Open to everyone · entry fee ${REGISTRATION.fee}`, `Aberto a todos · participação ${REGISTRATION.fee}`)}</span></span>
+          <span className="flex-1"><b className="block text-lg">{tx('Tu chantes bien ? Inscris-toi', 'Do you sing well? Sign up', 'Cantas bem? Inscreve-te')}</b><span className="text-sm">{tx(`Ouvert à tous · inscription ${REGISTRATION.fee}, puis ${REGISTRATION.matchFee} par match`, `Open to everyone · sign-up ${REGISTRATION.fee}, then ${REGISTRATION.matchFee} per match`, `Aberto a todos · inscrição ${REGISTRATION.fee}, depois ${REGISTRATION.matchFee} por jogo`)}</span></span>
           <ChevronRight className="h-5 w-5" aria-hidden />
         </Link>
         <ol className="grid gap-3 sm:grid-cols-3">

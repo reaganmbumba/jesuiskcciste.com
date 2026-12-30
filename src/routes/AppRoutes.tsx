@@ -23,6 +23,7 @@ const PlateauPage = lazy(() => import('@/pages/public/PlateauPage'));
 const InviteDirectPage = lazy(() => import('@/pages/public/InviteDirectPage'));
 const HomePage = lazy(() => import('@/pages/public/HomePage'));
 const NewYearPage = lazy(() => import('@/pages/public/NewYearPage'));
+const BestWishesPage = lazy(() => import('@/pages/public/BestWishesPage'));
 const GiftBoxPage = lazy(() => import('@/pages/public/GiftBoxPage'));
 const GiftBoxOfferPage = lazy(() => import('@/pages/public/GiftBoxOfferPage'));
 const AboutPage = lazy(() => import('@/pages/public/AboutPage'));
@@ -289,6 +290,7 @@ export function AppRoutes() {
         <Route path="jeux/face-a-face" element={<FaceAFaceGamePage />} />
         <Route path="jeux" element={<GamesPage />} />
         <Route path="bonne-annee" element={<NewYearPage />} />
+        <Route path="meilleurs-voeux" element={<BestWishesPage />} />
         <Route path="coffret" element={<GiftBoxOfferPage />} />
         <Route path="coffret/:id" element={<GiftBoxPage />} />
         <Route path="actualites" element={<NewsPage />} />

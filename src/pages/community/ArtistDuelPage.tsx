@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Check, Clock, Headphones, Lock, Mic2, Pause, Play, RotateCcw, Search, Trophy, Users } from 'lucide-react';
+import { Check, Clock, Headphones, Lock, Mic2, Pause, Play, RotateCcw, Trophy, Users } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Form';
 import { Skeleton } from '@/components/ui/Spinner';
@@ -10,6 +10,7 @@ import { usePageMeta } from '@/hooks/usePageMeta';
 import { useI18n } from '@/i18n';
 import { cn } from '@/utils/format';
 import { searchParishes, type DuelParish } from '@/features/games/duel';
+import { ParishPicker } from '@/features/concours/ParishPicker';
 import {
   castDuelVote, getDuel, hasListened, listVotes, markListened, myDuelVote, resetExample,
   type ArtistDuel, type DuelVote, type VoteResult,
@@ -296,10 +297,8 @@ function VoteForm({ duel, onVote }: { duel: ArtistDuel; onVote: (choice: Side, n
   const [parish, setParish] = useState<DuelParish | null>(() => {
     try { const v = localStorage.getItem('kcc.concours.paroisse'); return v ? searchParishes('').find((p) => p.value === v) ?? null : null; } catch { return null; }
   });
-  const [query, setQuery] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<Side | null>(null);
-  const results = searchParishes(query).slice(0, 60);
 
   const submit = async (choice: Side) => {
     const n = name.trim().replace(/\s+/g, ' ');
@@ -323,29 +322,7 @@ function VoteForm({ duel, onVote }: { duel: ArtistDuel; onVote: (choice: Side, n
       </label>
       <div>
         <p className="text-sm font-semibold text-night">{tx('Votre paroisse', 'Your parish', 'A sua paróquia')} <span className="text-rose-600">*</span></p>
-        {parish ? (
-          <p className="mt-1 flex items-center gap-2 rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900">
-            <Check className="h-4 w-4 shrink-0" aria-hidden /> <span className="flex-1">{parish.value}</span>
-            <button type="button" onClick={() => setParish(null)} className="text-xs font-semibold text-gold-700 hover:underline">{tx('changer', 'change', 'mudar')}</button>
-          </p>
-        ) : (
-          <>
-            <label className="relative mt-1 block">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40" aria-hidden />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tx('Cherchez : Matete, Pika Pende, Luanda…', 'Search: Matete, Pika Pende, Luanda…', 'Procure: Matete, Pika Pende, Luanda…')} className="w-full rounded-2xl border border-night/15 py-2.5 pl-9 pr-3 text-sm focus:border-gold-500 focus:outline-none" aria-label={tx('Chercher ma paroisse', 'Search my parish', 'Procurar a minha paróquia')} />
-            </label>
-            <ul className="mt-2 max-h-52 overflow-y-auto rounded-2xl border border-night/[0.08]">
-              {results.length === 0 && <li className="p-3 text-sm text-ink/60">{tx('Aucune paroisse trouvée. Essayez un autre mot.', 'No parish found. Try another word.', 'Nenhuma paróquia encontrada. Tente outra palavra.')}</li>}
-              {results.map((p) => (
-                <li key={p.n}>
-                  <button type="button" onClick={() => { setParish(p); setError(''); }} className="flex w-full items-baseline gap-2 border-b border-night/[0.05] px-3 py-2 text-left text-sm hover:bg-gold-50">
-                    <span className="flex-1 font-medium text-night">{p.name}</span><span className="text-xs text-ink/55">{p.place}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        <ParishPicker value={parish} onChange={(p) => { setParish(p); setError(''); }} />
       </div>
       <p className="rounded-2xl bg-gold-50 px-3 py-2 text-xs text-gold-900">{tx('Attention : votre nom et votre paroisse seront affichés publiquement sous l’artiste choisi. Un seul vote par personne.', 'Note: your name and parish will be shown publicly under the artist you choose. One vote per person.', 'Atenção: o seu nome e a sua paróquia serão mostrados publicamente sob o artista escolhido. Um só voto por pessoa.')}</p>
       {error && <p className="text-sm text-red-600">{error}</p>}

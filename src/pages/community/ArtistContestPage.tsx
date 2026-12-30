@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/Spinner';
 import { useAsync } from '@/hooks/useAsync';
 import { useI18n } from '@/i18n';
 import { isSupabaseConfigured } from '@/config/env';
-import { EXAMPLE_DUEL_ID, listDuels, type ArtistDuel } from '@/features/concours/artistDuels';
+import { EXAMPLE_DUEL_ID, REGISTRATION, listDuels, type ArtistDuel } from '@/features/concours/artistDuels';
 
 const short = (parish: string) => parish.replace(/^(Paroisse|Section autonome)\s+(de\s+|du\s+|des\s+|d[’']\s*)?/i, '').replace(/\s*\(.*\)$/, '');
 
@@ -52,6 +52,11 @@ export default function ArtistContestPage() {
         image="/images/concours-artistes-partage.jpg"
       />
       <div className="container-page max-w-2xl pb-16 pt-8">
+        <Link to="/concours/inscription" className="mb-6 flex items-center gap-3 rounded-2xl bg-gradient-to-b from-gold-300 to-gold-500 p-4 text-night shadow-glow">
+          <Mic2 className="h-7 w-7" aria-hidden />
+          <span className="flex-1"><b className="block text-lg">{tx('Je m’inscris comme artiste', 'Sign me up as an artist', 'Inscrever-me como artista')}</b><span className="text-sm">{tx(`Ouvert à tous · participation ${REGISTRATION.fee}`, `Open to everyone · entry fee ${REGISTRATION.fee}`, `Aberto a todos · participação ${REGISTRATION.fee}`)}</span></span>
+          <ChevronRight className="h-5 w-5" aria-hidden />
+        </Link>
         <ol className="grid gap-3 sm:grid-cols-3">
           {steps.map((s, i) => (
             <li key={i} className="rounded-2xl bg-white p-4 shadow-soft">

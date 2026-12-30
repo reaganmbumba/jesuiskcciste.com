@@ -247,3 +247,38 @@ export function duelShareMessage(d: ArtistDuel): string {
     `Vote ouvert jusqu’au ${end} (heure de Kinshasa). Un vote par personne. Le nom de chaque votant est affiché.`,
   ].join('\n');
 }
+
+/* ------------------------------------------------------------------ */
+/* Inscriptions des artistes */
+
+/** Réglages de l'inscription, faciles à changer. */
+export const REGISTRATION = {
+  fee: '5 $',
+  /** Numéro pour les questions et la preuve de paiement. */
+  contact: '+243840238592',
+};
+
+export type RegisterResult = 'ok' | 'already' | 'invalid' | 'whatsapp' | 'parish' | 'busy';
+
+export async function registerArtist(r: { name: string; whatsapp: string; parish: string; song: string }): Promise<RegisterResult> {
+  const { data, error } = await db().rpc('register_artist', { p_name: r.name.trim(), p_whatsapp: r.whatsapp, p_parish: r.parish, p_song: r.song.trim() });
+  if (error) throw error;
+  return String(data) as RegisterResult;
+}
+
+export interface ArtistRegistration { id: string; artistName: string; whatsapp: string; parish: string; song: string; paid: boolean; adminNote: string; createdAt: string }
+
+export async function listRegistrations(): Promise<ArtistRegistration[]> {
+  const { data, error } = await db().from('artist_registrations').select('*').order('created_at', { ascending: false }).limit(1000);
+  if (error) throw error;
+  return ((data ?? []) as { id: string; artist_name: string; whatsapp: string; parish: string; song: string; paid: boolean; admin_note: string; created_at: string }[])
+    .map((r) => ({ id: r.id, artistName: r.artist_name, whatsapp: r.whatsapp, parish: r.parish, song: r.song, paid: r.paid, adminNote: r.admin_note, createdAt: r.created_at }));
+}
+export async function setRegistrationPaid(id: string, paid: boolean) {
+  const { error } = await db().from('artist_registrations').update({ paid }).eq('id', id);
+  if (error) throw error;
+}
+export async function deleteRegistration(id: string) {
+  const { error } = await db().from('artist_registrations').delete().eq('id', id);
+  if (error) throw error;
+}

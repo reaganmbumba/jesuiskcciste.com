@@ -101,3 +101,47 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.artist_duel_votes_public(text) from public;
 grant execute on function public.artist_duel_votes_public(text) to anon, authenticated;
+
+-- ---------------------------------------------------------------------
+-- Inscriptions des artistes (/concours/inscription) : ouvertes à tous.
+-- Le numéro WhatsApp n'est lisible que par l'administration (personne ne
+-- peut lister la table sauf settings.manage) ; l'inscription passe par la
+-- fonction register_artist.
+-- ---------------------------------------------------------------------
+create table if not exists public.artist_registrations (
+  id uuid primary key default gen_random_uuid(),
+  artist_name text not null check (char_length(trim(artist_name)) between 2 and 60),
+  whatsapp text not null check (whatsapp ~ '^\+[0-9]{7,15}$'),
+  parish text not null check (char_length(parish) between 1 and 100),
+  song text not null default '' check (char_length(song) <= 80),
+  paid boolean not null default false,
+  admin_note text not null default '' check (char_length(admin_note) <= 200),
+  created_at timestamptz not null default now()
+);
+create unique index if not exists artist_registrations_whatsapp_uq on public.artist_registrations(whatsapp);
+create index if not exists artist_registrations_created_idx on public.artist_registrations(created_at desc);
+
+alter table public.artist_registrations enable row level security;
+alter table public.artist_registrations force row level security;
+drop policy if exists "administration" on public.artist_registrations;
+create policy "administration" on public.artist_registrations for all
+  using (public.has_permission('settings.manage')) with check (public.has_permission('settings.manage'));
+grant select, update, delete on public.artist_registrations to authenticated;
+
+create or replace function public.register_artist(p_name text, p_whatsapp text, p_parish text, p_song text) returns text
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_name is null or char_length(trim(p_name)) < 2 or char_length(trim(p_name)) > 60 then return 'invalid'; end if;
+  if p_whatsapp is null or p_whatsapp !~ '^\+[0-9]{7,15}$' then return 'whatsapp'; end if;
+  if not public.is_official_parish(p_parish) then return 'parish'; end if;
+  if (select count(*) from artist_registrations where created_at > now() - interval '1 minute') > 30 then return 'busy'; end if;
+  begin
+    insert into artist_registrations(artist_name, whatsapp, parish, song)
+      values (regexp_replace(trim(p_name), '\s+', ' ', 'g'), p_whatsapp, p_parish, left(trim(coalesce(p_song, '')), 80));
+  exception when unique_violation then
+    return 'already';
+  end;
+  return 'ok';
+end $$;
+revoke all on function public.register_artist(text, text, text, text) from public;
+grant execute on function public.register_artist(text, text, text, text) to anon, authenticated;

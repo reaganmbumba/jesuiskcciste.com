@@ -12,7 +12,9 @@ import { useToast } from '@/components/ui/Toast';
 import { useAsync } from '@/hooks/useAsync';
 import { DUEL_PARISHES } from '@/features/games/duel';
 import { audioKind } from '@/features/coffrets/coffrets';
+import { formatWhatsapp, whatsappLink } from '@/lib/whatsappNumber';
 import {
+  deleteRegistration, listRegistrations, setRegistrationPaid, type ArtistRegistration,
   closeDuelNow, createDuel, deleteDuel, deleteVote, duelShareMessage, duelUrl, listDuels, listVotesAdmin,
   type AdminVote, type ArtistDuel,
 } from '@/features/concours/artistDuels';
@@ -32,7 +34,7 @@ function F({ label, hint, required, children }: { label: string; hint?: string; 
 
 const errText = (e: unknown) => {
   const m = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e);
-  if (/artist_duel|schema cache|does not exist|Bucket not found/i.test(m)) return 'La base du concours n’est pas encore installée : collez le fichier SQL du concours dans Supabase (SQL Editor), puis réessayez.';
+  if (/artist_duel|artist_registr|register_artist|schema cache|does not exist|Bucket not found/i.test(m)) return 'La base du concours n’est pas encore installée : collez le fichier SQL du concours dans Supabase (SQL Editor), puis réessayez.';
   return m;
 };
 
@@ -250,6 +252,50 @@ function DuelRow({ duel, onChange }: { duel: ArtistDuel; onChange: () => void })
   );
 }
 
+function Registrations() {
+  const { notify } = useToast();
+  const regs = useAsync(() => listRegistrations(), []);
+  const [confirm, setConfirm] = useState<ArtistRegistration | null>(null);
+  const [filter, setFilter] = useState<'all' | 'paid' | 'unpaid'>('all');
+  const list = regs.data ?? [];
+  const shown = list.filter((r) => filter === 'all' || (filter === 'paid') === r.paid);
+  const paid = list.filter((r) => r.paid).length;
+  const csv = () => ['Nom;WhatsApp;Paroisse;Chant;Payé;Date', ...list.map((r) => [r.artistName, r.whatsapp, r.parish, r.song, r.paid ? 'oui' : 'non', fmtKin(r.createdAt)].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(';'))].join('\n');
+  return (
+    <Card className="mb-6">
+      <CardBody className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="flex-1 font-display text-lg font-semibold text-night">Artistes inscrits ({list.length}) · payé : {paid}</h2>
+          <a href="/concours/inscription" target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-night/12 px-4 text-sm font-semibold text-night hover:border-gold-400"><ExternalLink className="h-4 w-4" /> Page d’inscription</a>
+          <Button size="sm" variant="outline" icon={<Copy className="h-4 w-4" />} onClick={() => copyText(csv(), notify)}>Copier la liste (Excel)</Button>
+        </div>
+        <div className="flex gap-2 text-sm">
+          {(['all', 'unpaid', 'paid'] as const).map((f) => (
+            <button key={f} type="button" onClick={() => setFilter(f)} className={`rounded-full px-3 py-1 ${filter === f ? 'bg-night text-white' : 'bg-mist text-night'}`}>{f === 'all' ? 'Tous' : f === 'paid' ? 'Payé' : 'Pas encore payé'}</button>
+          ))}
+        </div>
+        {regs.loading ? <Skeleton className="h-20" /> : regs.error ? <p className="text-sm text-red-600">{errText(regs.error)}</p> : shown.length === 0 ? <p className="text-sm text-ink/60">Aucune inscription.</p> : (
+          <ul className="divide-y divide-night/5 rounded-xl border border-night/10 text-sm">
+            {shown.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-night">{r.artistName} <span className="font-normal text-ink/60">· {r.parish}</span></p>
+                  <p className="text-xs text-ink/55">{formatWhatsapp(r.whatsapp)}{r.song ? ` · ${r.song}` : ''} · {fmtKin(r.createdAt)}</p>
+                </div>
+                <label className="flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={r.paid} onChange={async (e) => { try { await setRegistrationPaid(r.id, e.target.checked); await regs.reload(); } catch (err) { notify(errText(err), 'error'); } }} /> Payé</label>
+                <a href={whatsappLink(r.whatsapp)} target="_blank" rel="noreferrer" className="text-emerald-700" aria-label="Écrire sur WhatsApp"><MessageCircle className="h-4 w-4" /></a>
+                <button type="button" onClick={() => setConfirm(r)} className="text-red-600" aria-label="Supprimer l’inscription"><Trash2 className="h-4 w-4" /></button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardBody>
+      <ConfirmDialog open={!!confirm} onCancel={() => setConfirm(null)} title="Supprimer cette inscription ?" message={confirm ? `${confirm.artistName} (${confirm.parish})` : ''} confirmLabel="Supprimer" danger
+        onConfirm={async () => { if (!confirm) return; try { await deleteRegistration(confirm.id); notify('Inscription supprimée.'); await regs.reload(); } catch (e) { notify(errText(e), 'error'); } setConfirm(null); }} />
+    </Card>
+  );
+}
+
 export default function AdminConcours() {
   const duels = useAsync(() => listDuels(), []);
   const list = useMemo(() => duels.data ?? [], [duels.data]);
@@ -262,6 +308,7 @@ export default function AdminConcours() {
           <Link to="/concours/exemple" target="_blank" className="font-semibold text-gold-700 hover:underline">Voir le duel d’exemple</Link>
         </p>
       </div>
+      <Registrations />
       <NewDuelForm onCreated={() => void duels.reload()} />
       <h2 className="mb-3 font-display text-lg font-semibold text-night">Duels ({list.length})</h2>
       {duels.loading ? <Skeleton className="h-32" /> : duels.error ? <ErrorState error={new Error(errText(duels.error))} onRetry={() => void duels.reload()} /> : list.length === 0 ? (

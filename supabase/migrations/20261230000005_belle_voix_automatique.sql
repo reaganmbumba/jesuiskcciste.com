@@ -1,3 +1,4 @@
+-- Groupes de 3 à 5 chanteurs jusqu'à 80 inscrits (16 groupes, 16es de finale le 21/01).
 -- Belle Voix automatique : tirage le 9/01 à 8 h (Kinshasa), duels de groupe créés à leur jour,
 -- puis 8es, quarts, demies, 3e place et finale créés tout seuls avec les qualifiés.
 -- Arrêt : contest_private key 'auto' = 'off' (bouton dans /admin/concours).
@@ -75,8 +76,8 @@ end $$;
 create or replace function public.voice_auto_tick() returns text
 language plpgsql security definer set search_path = public as $$
 declare n int; g int; p record; m int; nr int; r int; i int; x int; y int; l int[]; pools text[]; f int; cnt int;
-  names text[] := array['8e', 'quart', 'demi', 'finale']; days int[] := array[23, 25, 27, 29];
-  labels text[] := array['Huitième de finale', 'Quart de finale', 'Demi-finale', 'Finale'];
+  names text[] := array['16e', '8e', 'quart', 'demi', 'finale']; days int[] := array[21, 23, 25, 27, 29];
+  labels text[] := array['Seizième de finale', 'Huitième de finale', 'Quart de finale', 'Demi-finale', 'Finale'];
 begin
   if coalesce((select value from contest_private where key = 'auto'), 'on') = 'off' then return 'off'; end if;
   if now() < bv_at(9) then return 'wait'; end if;
@@ -84,7 +85,7 @@ begin
   if not exists (select 1 from contest_draw) then
     n := (select count(*) from artist_registrations);
     if n < 2 then return 'few'; end if;
-    g := case when n >= 24 then 8 when n >= 12 then 4 when n >= 6 then 2 else 1 end;
+    g := case when n >= 48 then 16 when n >= 24 then 8 when n >= 12 then 4 when n >= 6 then 2 else 1 end;
     insert into contest_draw(reg_id, pool, pos, singer_name, parish, song, singer_key)
       select id, 'Groupe ' || chr(65 + ((rn - 1) % g)::int), ((rn - 1) / g + 1)::int, artist_name, parish, song, substr(md5(gen_random_uuid()::text), 1, 16)
       from (select *, row_number() over (order by random()) rn from artist_registrations) s;
@@ -107,21 +108,21 @@ begin
   -- Élimination directe.
   pools := array(select distinct pool from contest_draw order by 1);
   g := array_length(pools, 1);
-  f := case when g >= 8 then 1 when g >= 4 then 2 when g >= 2 then 3 else 4 end;
+  f := case when g >= 16 then 1 when g >= 8 then 2 when g >= 4 then 3 when g >= 2 then 4 else 5 end;
   if now() >= bv_at(days[f]) and exists (select 1 from voice_groups where round = 'groupe')
      and not exists (select 1 from voice_groups v where v.round = 'groupe' and not (public.bv_result(v.id)).decided) then
     if g = 1 then
       perform bv_make('finale', '', 1, 'Finale', (select reg_id from bv_table(pools[1]) where rnk = 1), (select reg_id from bv_table(pools[1]) where rnk = 2));
     else
-      for i in 1..least(g, 8) / 2 loop
-        perform bv_make(names[f], '', i, labels[f] || case when f < 4 then ' ' || i else '' end,
+      for i in 1..g / 2 loop
+        perform bv_make(names[f], '', i, labels[f] || ' ' || i,
           (select reg_id from bv_table(pools[2 * i - 1]) where rnk = 1), (select reg_id from bv_table(pools[2 * i]) where rnk = 2));
-        perform bv_make(names[f], '', least(g, 8) / 2 + i, labels[f] || ' ' || (least(g, 8) / 2 + i),
+        perform bv_make(names[f], '', g / 2 + i, labels[f] || ' ' || (g / 2 + i),
           (select reg_id from bv_table(pools[2 * i]) where rnk = 1), (select reg_id from bv_table(pools[2 * i - 1]) where rnk = 2));
       end loop;
     end if;
   end if;
-  for r in f + 1..4 loop
+  for r in f + 1..5 loop
     cnt := (select count(*) from voice_groups where round = names[r - 1]);
     exit when cnt = 0 or exists (select 1 from voice_groups v where v.round = names[r - 1] and not (public.bv_result(v.id)).decided);
     if names[r] = 'finale' and cnt = 2 and now() >= bv_at(28) then
@@ -129,7 +130,7 @@ begin
     end if;
     exit when now() < bv_at(days[r]);
     for i in 1..cnt / 2 loop
-      perform bv_make(names[r], '', i, labels[r] || case when r < 4 then ' ' || i else '' end, bv_ko(names[r - 1], 2 * i - 1, true), bv_ko(names[r - 1], 2 * i, true));
+      perform bv_make(names[r], '', i, labels[r] || case when r < 5 then ' ' || i else '' end, bv_ko(names[r - 1], 2 * i - 1, true), bv_ko(names[r - 1], 2 * i, true));
     end loop;
   end loop;
   return 'ok';

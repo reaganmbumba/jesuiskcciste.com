@@ -9,7 +9,8 @@ import { useI18n, type Locale } from '@/i18n';
 
 /**
  * « Meilleurs vœux à vous tous ! » : le logo KCC en 3D, avec des flashs de lumière.
- * Chaque toucher fait tourner le logo, il s’enflamme et révèle un vœu pour 2027.
+ * Sous un ciel en plein écran (les lettres KCC, signes venus du ciel), chaque toucher fait tourner
+ * le logo dans une lumière venue d’en haut et révèle un vœu pour 2027.
  * Après le dernier vœu : la bénédiction (Nombres 6:24-26) et le partage WhatsApp (?de=Nom).
  */
 
@@ -20,13 +21,12 @@ const LOGO = '/images/logo-kcc.svg';
 const MAX_NAME = 40;
 const LAYERS = 7;
 const HALF_DEPTH = 11;
-const GOLD = ['#FFF6D8', '#F6D65E', '#E7B42A', '#FFFFFF', '#F3CF55'];
 
 type Tri = readonly [string, string, string];
 
-/** Les vœux révélés un par un, à chaque flamme. */
+/** Les vœux révélés un par un, à chaque toucher. */
 const WISHES: Tri[] = [
-  ['Que la flamme de la foi en l’Éternel Yawe brûle en vous toute l’année 2027.', 'May the flame of faith in the Eternal Yahweh burn in you all through 2027.', 'Que a chama da fé no Eterno Yawe arda em vós durante todo o ano de 2027.'],
+  ['Que la lumière de l’Éternel Yawe éclaire votre chemin toute l’année 2027.', 'May the light of the Eternal Yahweh shine on your path all through 2027.', 'Que a luz do Eterno Yawe ilumine o vosso caminho durante todo o ano de 2027.'],
   ['La paix dans vos foyers, vos familles et vos paroisses.', 'Peace in your homes, your families and your parishes.', 'Paz nos vossos lares, nas vossas famílias e nas vossas paróquias.'],
   ['La santé et la force pour chacun des 365 jours.', 'Health and strength for each of the 365 days.', 'Saúde e força para cada um dos 365 dias.'],
   ['Que vos projets, vos études et votre travail portent du fruit.', 'May your plans, your studies and your work bear fruit.', 'Que os vossos projetos, estudos e trabalho deem fruto.'],
@@ -34,7 +34,7 @@ const WISHES: Tri[] = [
   ['Une année de joie et de reconnaissance devant l’Éternel.', 'A year of joy and thanksgiving before the Eternal.', 'Um ano de alegria e de gratidão diante do Eterno.'],
 ];
 
-interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; kind: 'flame' | 'spark' | 'burst'; color: string }
+interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; kind: 'glint' | 'comet' | 'burst'; color: string }
 interface Star { x: number; y: number; r: number; t: number }
 
 export function buildWishesUrl(from: string, locale: Locale): string {
@@ -48,7 +48,7 @@ export function buildWishesMessage(from: string, locale: Locale): string {
   const t = { fr: 0, en: 1, pt: 2 }[locale];
   const lines = [
     ['🎉 MEILLEURS VŒUX À VOUS TOUS ! 🎉', '🎉 BEST WISHES TO YOU ALL! 🎉', '🎉 VOTOS DE FELIZ ANO A TODOS! 🎉'][t],
-    [`Touchez le logo KCC : il tourne, il s’enflamme et révèle mes vœux pour ${YEAR}.`, `Tap the KCC logo: it spins, bursts into flames and reveals my wishes for ${YEAR}.`, `Toque no logótipo KCC: ele gira, pega fogo e revela os meus votos para ${YEAR}.`][t],
+    [`Touchez le logo KCC : il tourne dans la lumière du ciel et révèle mes vœux pour ${YEAR}.`, `Tap the KCC logo: it spins in the light from heaven and reveals my wishes for ${YEAR}.`, `Toque no logótipo KCC: ele gira na luz do céu e revela os meus votos para ${YEAR}.`][t],
     buildWishesUrl(from, locale),
     '',
     from ? [`De la part de ${from}`, `From ${from}`, `Da parte de ${from}`][t] : '',
@@ -97,9 +97,9 @@ export default function BestWishesPage() {
   usePageMeta({
     title: from ? tx(`${from} vous souhaite ses meilleurs vœux`, `${from} sends you best wishes`, `${from} deseja-lhe os melhores votos`) : tx('🎉 Meilleurs vœux à vous tous !', '🎉 Best wishes to you all!', '🎉 Votos de feliz ano a todos!'),
     description: tx(
-      `Touchez le logo KCC : il tourne, s’enflamme et révèle des vœux pour ${YEAR}. Puis envoyez-le à vos proches sur WhatsApp.`,
-      `Tap the KCC logo: it spins, bursts into flames and reveals wishes for ${YEAR}. Then send it to your loved ones on WhatsApp.`,
-      `Toque no logótipo KCC: ele gira, pega fogo e revela votos para ${YEAR}. Depois envie-o aos seus no WhatsApp.`,
+      `Touchez le logo KCC : il tourne dans la lumière du ciel et révèle des vœux pour ${YEAR}. Puis envoyez-le à vos proches sur WhatsApp.`,
+      `Tap the KCC logo: it spins in the light from heaven and reveals wishes for ${YEAR}. Then send it to your loved ones on WhatsApp.`,
+      `Toque no logótipo KCC: ele gira na luz do céu e revela votos para ${YEAR}. Depois envie-o aos seus no WhatsApp.`,
     ),
     image: SHARE_IMAGE,
   });
@@ -121,7 +121,7 @@ export default function BestWishesPage() {
     }
   };
 
-  // Ciel étoilé, flammes, étincelles et feux d’artifice ; rotation du logo.
+  // Ciel plein écran : étoiles, nuages, étoiles filantes, lumière d’en haut ; rotation du logo.
   useEffect(() => {
     const canvas = canvasRef.current;
     const wrap = wrapRef.current;
@@ -144,6 +144,7 @@ export default function BestWishesPage() {
 
     let raf = 0;
     let nextShow = performance.now() + 900;
+    const clouds = Array.from({ length: 7 }, (_, i) => ({ x: Math.random() * w, y: h * (i < 4 ? 0.06 + Math.random() * 0.22 : 0.7 + Math.random() * 0.25), r: 90 + Math.random() * 120, v: 0.12 + Math.random() * 0.2, a: 0.05 + Math.random() * 0.05 }));
     const m = motion.current;
     const loop = (now: number) => {
       const dt = Math.min(48, now - (m.last || now)) / 16.67;
@@ -158,40 +159,70 @@ export default function BestWishesPage() {
       }
       if (glowRef.current) {
         const g = 10 + m.heat * 40;
-        glowRef.current.style.filter = `drop-shadow(0 0 ${g.toFixed(0)}px rgba(255,${Math.round(200 - m.heat * 110)},40,${(0.35 + m.heat * 0.6).toFixed(2)}))`;
+        glowRef.current.style.filter = `drop-shadow(0 0 ${g.toFixed(0)}px rgba(255,246,215,${(0.3 + m.heat * 0.6).toFixed(2)}))`;
       }
 
       ctx.clearRect(0, 0, w, h);
-      for (const s of stars.current) {
-        ctx.globalAlpha = 0.35 + 0.35 * Math.sin(now / 900 + s.t);
-        ctx.fillStyle = '#fff';
+
+      // Lumière qui descend du ciel, toujours présente, plus forte quand on touche le logo.
+      const c = logoCenter();
+      const beam = 0.1 + m.heat * 0.55;
+      const bw = c.r * (1.1 + m.heat * 0.5);
+      const bg = ctx.createLinearGradient(0, 0, 0, c.y + c.r);
+      bg.addColorStop(0, `rgba(255,250,232,${(beam * 0.9).toFixed(3)})`);
+      bg.addColorStop(0.7, `rgba(255,236,190,${(beam * 0.45).toFixed(3)})`);
+      bg.addColorStop(1, 'rgba(255,236,190,0)');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.moveTo(c.x - bw * 0.35, 0);
+      ctx.lineTo(c.x + bw * 0.35, 0);
+      ctx.lineTo(c.x + bw, c.y + c.r);
+      ctx.lineTo(c.x - bw, c.y + c.r);
+      ctx.closePath();
+      ctx.fill();
+      const halo = ctx.createRadialGradient(c.x, c.y, c.r * 0.6, c.x, c.y, c.r * (1.6 + m.heat * 0.6));
+      halo.addColorStop(0, `rgba(255,248,225,${(0.18 + m.heat * 0.45).toFixed(3)})`);
+      halo.addColorStop(1, 'rgba(255,248,225,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, c.r * (1.6 + m.heat * 0.6), 0, Math.PI * 2);
+      ctx.fill();
+
+      // Nuages légers qui passent.
+      for (const cl of clouds) {
+        cl.x += cl.v * dt;
+        if (cl.x - cl.r > w) cl.x = -cl.r;
+        const g = ctx.createRadialGradient(cl.x, cl.y, 0, cl.x, cl.y, cl.r);
+        g.addColorStop(0, `rgba(190,210,245,${cl.a})`);
+        g.addColorStop(1, 'rgba(190,210,245,0)');
+        ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.ellipse(cl.x, cl.y, cl.r, cl.r * 0.38, 0, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Feu d’artifice d’ambiance, en haut et sur les côtés.
+      for (const st of stars.current) {
+        ctx.globalAlpha = 0.35 + 0.35 * Math.sin(now / 900 + st.t);
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Étoiles filantes de temps en temps.
       if (now > nextShow) {
-        nextShow = now + 900 + Math.random() * 1300;
-        burst(w * (0.12 + Math.random() * 0.76), h * (0.08 + Math.random() * 0.3), 46, [GOLD[Math.floor(Math.random() * GOLD.length)], '#FFFFFF', '#F2B8A0', '#A9C1EA'], 3.2);
+        nextShow = now + 1600 + Math.random() * 2600;
+        const max = 45;
+        parts.current.push({ x: w * (0.1 + Math.random() * 0.6), y: h * (0.04 + Math.random() * 0.25), vx: 7 + Math.random() * 4, vy: 2.5 + Math.random() * 2, life: max, max, size: 1.8, kind: 'comet', color: '#FFFFFF' });
       }
 
-      // Flammes autour du cercle et sur les lettres pendant que le logo brûle.
-      if (m.heat > 0.01) {
-        const c = logoCenter();
-        const n = Math.round(m.heat * 16 * dt);
+      // Points de lumière qui descendent du ciel sur le logo quand on le touche.
+      if (m.heat > 0.02) {
+        const n = Math.round(m.heat * 6 * dt);
         for (let i = 0; i < n; i++) {
-          const onRing = Math.random() < 0.7;
-          const a = Math.random() * Math.PI * 2;
-          const rr = onRing ? c.r * (0.86 + Math.random() * 0.1) : c.r * Math.random() * 0.55;
-          const x = c.x + Math.cos(a) * rr * (onRing ? 1 : 1.25);
-          const y = c.y + Math.sin(a) * rr * (onRing ? 1 : 0.45);
-          const max = 30 + Math.random() * 35;
-          parts.current.push({ x, y, vx: (Math.random() - 0.5) * 0.9, vy: -(1.2 + Math.random() * 2.4), life: max, max, size: 7 + Math.random() * 12 * (0.5 + m.heat), kind: 'flame', color: '' });
-        }
-        if (Math.random() < m.heat * 0.6) {
-          const max = 40 + Math.random() * 30;
-          parts.current.push({ x: c.x + (Math.random() - 0.5) * c.r * 1.6, y: c.y + (Math.random() - 0.5) * c.r, vx: (Math.random() - 0.5) * 2, vy: -(2 + Math.random() * 3), life: max, max, size: 1.6, kind: 'spark', color: '#FFE9A8' });
+          const max = 60 + Math.random() * 50;
+          parts.current.push({ x: c.x + (Math.random() - 0.5) * bw * 1.4, y: -10 + Math.random() * c.y * 0.6, vx: (Math.random() - 0.5) * 0.3, vy: 1.2 + Math.random() * 2, life: max, max, size: 1.2 + Math.random() * 2, kind: 'glint', color: Math.random() < 0.5 ? '#FFFFFF' : '#FFF0C2' });
         }
       }
 
@@ -203,19 +234,22 @@ export default function BestWishesPage() {
         const k = p.life / p.max;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        if (p.kind === 'flame') {
-          p.vx += (Math.random() - 0.5) * 0.2 * dt;
-          p.vy -= 0.03 * dt;
-          const size = p.size * (0.35 + k * 0.65);
-          const hue = 12 + k * 38;
-          const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, size);
-          grad.addColorStop(0, `hsla(${hue + 10},100%,${62 + k * 30}%,${(0.55 * k).toFixed(3)})`);
-          grad.addColorStop(0.5, `hsla(${hue},100%,50%,${(0.3 * k).toFixed(3)})`);
-          grad.addColorStop(1, 'hsla(0,100%,40%,0)');
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = grad;
+        if (p.kind === 'comet') {
+          ctx.globalAlpha = Math.min(1, k * 1.5);
+          const tail = ctx.createLinearGradient(p.x, p.y, p.x - p.vx * 9, p.y - p.vy * 9);
+          tail.addColorStop(0, 'rgba(255,255,255,.9)');
+          tail.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.strokeStyle = tail;
+          ctx.lineWidth = p.size;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, size, 0, Math.PI * 2);
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - p.vx * 9, p.y - p.vy * 9);
+          ctx.stroke();
+        } else if (p.kind === 'glint') {
+          ctx.globalAlpha = Math.min(1, k * 1.3) * (0.6 + 0.4 * Math.sin(now / 120 + p.x));
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
           ctx.fill();
         } else {
           p.vx *= 0.985;
@@ -255,7 +289,7 @@ export default function BestWishesPage() {
     motion.current.tiltX = ((e.clientY - r.top) / r.height - 0.5) * -30;
   };
 
-  /** Toucher le logo : il tourne, flash, s’enflamme et révèle le vœu suivant. */
+  /** Toucher le logo : il tourne, flash de lumière venue du ciel, et le vœu suivant apparaît. */
   const ignite = useCallback(() => {
     if (!permAsked.current) {
       permAsked.current = true;
@@ -266,13 +300,13 @@ export default function BestWishesPage() {
     m.target = Math.round(m.target / 360) * 360 + 720;
     m.heat = 1;
     const c = logoCenter();
-    burst(c.x, c.y, 110, GOLD, 5.5);
+    burst(c.x, c.y, 70, ['#FFFFFF', '#FFF6D8', '#F6D65E'], 4);
     setFlashKey((k) => k + 1);
     setStep((s) => {
       const next = Math.min(WISHES.length, s + 1);
       const finale = next === WISHES.length && s < WISHES.length;
       playSound(finale ? 'win' : 'crush', s);
-      // Le téléphone vibre avec la flamme (plus fort au dernier vœu), s’il le permet.
+      // Le téléphone vibre avec la lumière (plus fort au dernier vœu), s’il le permet.
       try { navigator.vibrate?.(finale ? [80, 60, 80, 60, 260] : [70, 40, 140]); } catch { /* non pris en charge */ }
       return next;
     });
@@ -313,7 +347,7 @@ export default function BestWishesPage() {
   const layers = Array.from({ length: LAYERS }, (_, i) => i);
 
   return (
-    <div ref={wrapRef} onPointerMove={onMove} className="fixed inset-0 z-[55] h-[100dvh] w-screen overflow-hidden bg-[radial-gradient(ellipse_at_50%_35%,#1b2d55_0%,#0b1427_55%,#050a17_100%)]">
+    <div ref={wrapRef} onPointerMove={onMove} className="fixed inset-0 z-[55] h-[100dvh] w-screen overflow-hidden " style={{ background: 'radial-gradient(ellipse 70% 38% at 50% 0%, rgba(255,240,205,.38), transparent 70%), linear-gradient(180deg, #2b4d8f 0%, #1a3268 32%, #0e1d42 65%, #070f24 100%)' }}>
       <style>{CSS}</style>
       <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 block h-full w-full" aria-hidden />
       {flashKey > 0 && <div key={flashKey} className="mv-flash pointer-events-none absolute inset-0 z-30 bg-[radial-gradient(circle_at_50%_42%,rgba(255,250,230,.95),rgba(255,214,120,.35)_45%,transparent_75%)]" aria-hidden />}
@@ -344,7 +378,7 @@ export default function BestWishesPage() {
             {tx('À tous les membres du groupe « Je suis KCCiste »', 'To all the members of the “Je suis KCCiste” group', 'A todos os membros do grupo «Je suis KCCiste»')}
           </p>
 
-          {/* Le logo KCC en relief : on le touche, il tourne et s’enflamme. */}
+          {/* Le logo KCC en relief : on le touche, il tourne dans la lumière du ciel. */}
           <button
             ref={logoBoxRef}
             type="button"
@@ -367,7 +401,7 @@ export default function BestWishesPage() {
             </div>
           </button>
 
-          {/* Le vœu révélé par la dernière flamme. */}
+          {/* Le vœu révélé par le dernier toucher. */}
           <div className="mt-6 min-h-[8.5rem] w-full">
             {step === 0 ? (
               <p className="mv-hint text-base font-semibold text-gold-100">

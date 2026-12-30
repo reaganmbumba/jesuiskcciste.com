@@ -12,7 +12,7 @@ import { cn } from '@/utils/format';
 import { searchParishes, type DuelParish } from '@/features/games/duel';
 import { ParishPicker } from '@/features/concours/ParishPicker';
 import {
-  castVote, getGroup, hasListened, markListened, myVote, POINTS, QUALIFIED_PER_GROUP, ranking, resetExample, revealExample,
+  castVote, forfeit, getGroup, hasListened, markListened, myVote, POINTS, QUALIFIED_PER_GROUP, ranking, resetExample, revealExample,
   type VoiceGroup, type VoiceVote, type VoteResult,
 } from '@/features/concours/voices';
 
@@ -72,7 +72,8 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
   const now = useNow();
   const opens = new Date(group.opensAt).getTime();
   const closes = new Date(group.closesAt).getTime();
-  const status: 'waiting' | 'soon' | 'open' | 'closed' = group.waiting ? 'waiting' : now < opens ? 'soon' : now >= closes || group.revealed ? 'closed' : 'open';
+  const ff = group.waiting ? forfeit({ recordUntil: group.recordUntil, entries: group.voices }, now) : null;
+  const status: 'forfeit' | 'waiting' | 'soon' | 'open' | 'closed' = ff ? 'forfeit' : group.waiting ? 'waiting' : now < opens ? 'soon' : now >= closes || group.revealed ? 'closed' : 'open';
   const recordedCount = group.voices.filter((v) => v.recorded).length;
   // À la fin du vote, on recharge pour avoir le résultat final.
   useEffect(() => { if (status === 'closed' && !group.revealed) void reload(); }, [status, group.revealed, reload]);
@@ -136,8 +137,13 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
     missing: tx('Ce groupe n’existe plus.', 'This group no longer exists.', 'Este grupo já não existe.'),
   };
 
-  const statusLine = status === 'waiting'
-    ? <>{tx(`En attente des voix : ${recordedCount} sur ${group.voices.length} enregistrées. Le vote s’ouvrira tout seul.`, `Waiting for the voices: ${recordedCount} of ${group.voices.length} recorded. Voting will open by itself.`, `À espera das vozes: ${recordedCount} de ${group.voices.length} gravadas. A votação abrirá sozinha.`)}</>
+  const recLeft = group.recordUntil ? new Date(group.recordUntil).getTime() - now : 0;
+  const statusLine = status === 'forfeit'
+    ? <>{ff!.winners.length
+      ? tx(`Délai dépassé : ${ff!.winners.map(nameOf).join(', ')} gagne par forfait (${POINTS.win} points).`, `Time is up: ${ff!.winners.map(nameOf).join(', ')} wins by forfeit (${POINTS.win} points).`, `Prazo ultrapassado: ${ff!.winners.map(nameOf).join(', ')} ganha por falta de comparência (${POINTS.win} pontos).`)
+      : tx('Délai dépassé : aucun chanteur n’a enregistré, le duel est perdu pour les deux.', 'Time is up: no singer recorded, both lose the duel.', 'Prazo ultrapassado: nenhum cantor gravou, os dois perdem o duelo.')}</>
+    : status === 'waiting'
+    ? <>{tx(`En attente des voix : ${recordedCount} sur ${group.voices.length} enregistrées. Le vote s’ouvrira tout seul.`, `Waiting for the voices: ${recordedCount} of ${group.voices.length} recorded. Voting will open by itself.`, `À espera das vozes: ${recordedCount} de ${group.voices.length} gravadas. A votação abrirá sozinha.`)}{recLeft > 0 && <> {tx('Délai pour enregistrer : encore', 'Time left to record:', 'Prazo para gravar: ainda')} <b className="text-gold-300">{fmtLeft(recLeft)}</b>.</>}</>
     : status === 'soon'
     ? <>{tx('Le vote s’ouvre dans', 'Voting opens in', 'A votação abre dentro de')} <b className="text-gold-300">{fmtLeft(opens - now)}</b></>
     : status === 'open'
@@ -168,7 +174,9 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
       <div className="mx-auto max-w-xl space-y-5 px-4 pt-6">
         <section className="rounded-3xl bg-white p-5 shadow-soft">
           <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night"><Headphones className="h-5 w-5 text-gold-600" aria-hidden /> {tx(`1. Écoutez les ${voices.length} chanteurs`, `1. Listen to the ${voices.length} singers`, `1. Ouça os ${voices.length} cantores`)}</h2>
-          <p className="mt-1 text-sm text-ink/65">{status === 'waiting'
+          <p className="mt-1 text-sm text-ink/65">{status === 'forfeit'
+            ? tx(`Celui qui n’enregistre pas sa voix dans les 24 heures perd le duel.`, `Whoever does not record their voice within 24 hours loses the duel.`, `Quem não gravar a sua voz em 24 horas perde o duelo.`)
+            : status === 'waiting'
             ? tx('Personne ne peut écouter avant que les 2 chanteurs aient enregistré leur voix sur le site.', 'Nobody can listen until both singers have recorded their voice on the site.', 'Ninguém pode ouvir antes de os 2 cantores gravarem a sua voz no site.')
             : status === 'closed'
             ? tx('Vous pouvez réécouter chaque chanteur.', 'You can listen to each singer again.', 'Pode ouvir de novo cada cantor.')
@@ -185,6 +193,9 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
                       <p className="truncate font-display text-lg font-semibold text-night">{v.singerName ?? `${tx('Chanteur n°', 'Singer no.', 'Cantor n.º')} ${v.slot}`}</p>
                       {v.parish && <p className="truncate text-sm font-semibold text-gold-700">{v.parish}</p>}
                       {v.song && <p className="truncate text-sm text-ink/65">{v.song}</p>}
+                      {status === 'forfeit' && (
+                        <p className={cn('mt-1 text-xs font-semibold', v.recorded ? 'text-emerald-700' : 'text-rose-700')}>{v.recorded ? tx(`Vainqueur par forfait · ${POINTS.win} points`, `Winner by forfeit · ${POINTS.win} points`, `Vencedor por falta de comparência · ${POINTS.win} pontos`) : tx('Pas de voix dans les 24 heures · perdu', 'No voice within 24 hours · lost', 'Sem voz em 24 horas · perdeu')}</p>
+                      )}
                       {status === 'waiting' && (
                         <p className={cn('mt-1 text-xs font-semibold', v.recorded ? 'text-emerald-700' : 'text-ink/55')}>{v.recorded ? tx('✓ Voix enregistrée', '✓ Voice recorded', '✓ Voz gravada') : tx('Pas encore enregistrée', 'Not recorded yet', 'Ainda não gravada')}</p>
                       )}
@@ -194,7 +205,7 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
                         </p>
                       )}
                     </div>
-                    {(listened || status !== 'open') && status !== 'waiting' && !!v.audioUrl && !on && !chain && (
+                    {(listened || status !== 'open') && status !== 'waiting' && status !== 'forfeit' && !!v.audioUrl && !on && !chain && (
                       <button type="button" onClick={() => play(v.slot)} className="grid h-10 w-10 place-items-center rounded-full border border-night/15 text-night hover:border-gold-400" aria-label={tx('Écouter', 'Listen', 'Ouvir')}><Play className="h-4 w-4" /></button>
                     )}
                     {on && (
@@ -211,13 +222,13 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
               );
             })}
           </div>
-          {!listened && !chain && status !== 'closed' && status !== 'waiting' && (
+          {!listened && !chain && status !== 'closed' && status !== 'waiting' && status !== 'forfeit' && (
             <Button variant="gold" size="lg" className="mt-4 w-full" onClick={startAll} icon={<Play className="h-5 w-5" />}>{tx(`Écouter les ${voices.length} chanteurs`, `Listen to the ${voices.length} singers`, `Ouvir os ${voices.length} cantores`)}</Button>
           )}
           {chain && playing === null && index !== null && <p className="mt-4 text-center font-semibold text-gold-700">{tx('Chanteur suivant…', 'Next singer…', 'Próximo cantor…')}</p>}
         </section>
 
-        {status !== 'closed' && (
+        {status !== 'closed' && status !== 'forfeit' && (
           <section id="voter" className="scroll-mt-20 rounded-3xl bg-white p-5 shadow-soft">
             <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night"><Check className="h-5 w-5 text-gold-600" aria-hidden /> {tx('2. Votez avec votre nom', '2. Vote with your name', '2. Vote com o seu nome')}</h2>
             {voted ? (

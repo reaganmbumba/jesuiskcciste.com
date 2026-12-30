@@ -92,9 +92,9 @@ export default function ArtistRegistrationPage() {
             {free ? (
               <>
               <p className="mt-2 text-sm text-ink/75">
-                {tx(`Merci ${done.name}. Avant chaque duel, vous recevrez sur WhatsApp au ${formatWhatsapp(done.whatsapp)} un lien personnel pour enregistrer votre voix directement sur le site : 2 minutes au plus, sans musique, dans les 24 heures (sinon le duel est perdu). Personne ne peut écouter votre voix avant que les 2 chanteurs aient enregistré.`,
-                  `Thank you ${done.name}. Before each duel, you will receive on WhatsApp at ${formatWhatsapp(done.whatsapp)} a personal link to record your voice directly on the site: 2 minutes at most, without music, within 24 hours (otherwise the duel is lost). Nobody can listen to your voice before both singers have recorded.`,
-                  `Obrigado ${done.name}. Antes de cada duelo, receberá no WhatsApp no ${formatWhatsapp(done.whatsapp)} um link pessoal para gravar a sua voz diretamente no site: 2 minutos no máximo, sem música, em 24 horas (senão o duelo está perdido). Ninguém pode ouvir a sua voz antes de os 2 cantores gravarem.`)}
+                {tx(`Merci ${done.name}. Après le tirage du 9 janvier, vous recevrez sur WhatsApp au ${formatWhatsapp(done.whatsapp)} votre lien personnel : chaque duel y apparaît tout seul, le jour venu, pour enregistrer votre voix sur le site : 2 minutes au plus, sans musique, dans les 24 heures (sinon le duel est perdu). Personne ne peut écouter votre voix avant que les 2 chanteurs aient enregistré.`,
+                  `Thank you ${done.name}. After the draw on 9 January, you will receive on WhatsApp at ${formatWhatsapp(done.whatsapp)} your personal link: each duel appears there by itself on its day, to record your voice on the site: 2 minutes at most, without music, within 24 hours (otherwise the duel is lost). Nobody can listen to your voice before both singers have recorded.`,
+                  `Obrigado ${done.name}. Depois do sorteio de 9 de janeiro, receberá no WhatsApp no ${formatWhatsapp(done.whatsapp)} o seu link pessoal: cada duelo aparece lá sozinho no seu dia, para gravar a sua voz no site: 2 minutos no máximo, sem música, em 24 horas (senão o duelo está perdido). Ninguém pode ouvir a sua voz antes de os 2 cantores gravarem.`)}
               </p>
               {m && <p className="mt-4 rounded-2xl bg-gold-50 px-3 py-2 text-xs text-gold-900">
                 {tx(`L’inscription est gratuite. Chaque chanteur paie ${m} par duel, par ${pay}.`,

@@ -478,6 +478,97 @@ export async function setPrivateSetting(key: string, value: string) {
   if (error) throw error;
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Concours automatique : tirage le 9/01, duels créés à leur jour,     */
+/* qualifiés envoyés aux tours suivants (fonction voice_auto_tick).    */
+/* ------------------------------------------------------------------ */
+const LABEL_WORDS: [string, string, string][] = [
+  ['Match pour la 3e place', 'Third-place match', 'Jogo do 3.º lugar'],
+  ['Huitième de finale', 'Round of 16', 'Oitavos de final'],
+  ['Quart de finale', 'Quarter-final', 'Quartos de final'],
+  ['Demi-finale', 'Semi-final', 'Meia-final'],
+  ['Finale', 'Final', 'Final'],
+  ['Journée', 'Matchday', 'Jornada'],
+  ['Groupe', 'Group', 'Grupo'],
+];
+/** Nom d'un duel ou d'un groupe dans la langue du site (« Groupe A · Journée 2 » → « Group A · Matchday 2 »). */
+export function duelLabel(label: string, locale: string): string {
+  if (locale !== 'en' && locale !== 'pt') return label;
+  const i = locale === 'en' ? 1 : 2;
+  return LABEL_WORDS.reduce((s, w) => s.split(w[0]).join(w[i]), label);
+}
+
+/** Fait avancer le concours (sans effet avant le 9 janvier ; sans danger si appelé souvent). */
+export async function autoTick(): Promise<void> {
+  if (!supabase) return;
+  await supabase.rpc('voice_auto_tick').then(() => undefined, () => undefined);
+}
+
+export function myUrl(key: string): string {
+  return `${PUBLIC_SITE_URL}/concours/moi/${key}`;
+}
+
+export interface MyDuel { id: string; label: string; opensAt: string; closesAt: string; recordUntil: string; recorded: boolean; opponent: { singerName: string; parish: string; recorded: boolean } | null }
+export interface MySpace { singerName: string; parish: string; pool: string; group: { singerName: string; parish: string }[]; duels: MyDuel[] }
+
+export async function getMySpace(key: string): Promise<MySpace | null> {
+  if (!/^[a-z0-9]{16}$/.test(key)) return null;
+  const { data, error } = await db().rpc('voice_my_duels', { p_key: key });
+  if (error) throw error;
+  if (!data) return null;
+  type R = { singer_name: string; parish: string; pool: string; group: { singer_name: string; parish: string }[] | null; duels: { id: string; label: string; opens_at: string; closes_at: string; record_until: string; recorded: boolean; opponent: { singer_name: string; parish: string; recorded: boolean } | null }[] };
+  const r = data as R;
+  return {
+    singerName: r.singer_name, parish: r.parish, pool: r.pool,
+    group: (r.group ?? []).map((g) => ({ singerName: g.singer_name, parish: g.parish })),
+    duels: r.duels.map((d) => ({ id: d.id, label: d.label, opensAt: d.opens_at, closesAt: d.closes_at, recordUntil: d.record_until, recorded: d.recorded,
+      opponent: d.opponent ? { singerName: d.opponent.singer_name, parish: d.opponent.parish, recorded: d.opponent.recorded } : null })),
+  };
+}
+
+export interface DrawRow { regId: string; pool: string; pos: number; singerName: string; parish: string; singerKey: string; whatsapp: string; paid: boolean }
+
+/** Administration : le tirage, avec le WhatsApp de chaque chanteur. */
+export async function listDraw(): Promise<DrawRow[]> {
+  const { data, error } = await db().from('contest_draw').select('reg_id, pool, pos, singer_name, parish, singer_key').order('pool').order('pos');
+  if (error) throw error;
+  const regs = await listRegistrations().catch(() => [] as ArtistRegistration[]);
+  type R = { reg_id: string; pool: string; pos: number; singer_name: string; parish: string; singer_key: string };
+  return ((data ?? []) as R[]).map((r) => {
+    const reg = regs.find((x) => x.id === r.reg_id);
+    return { regId: r.reg_id, pool: r.pool, pos: r.pos, singerName: r.singer_name, parish: r.parish, singerKey: r.singer_key, whatsapp: reg?.whatsapp ?? '', paid: !!reg?.paid };
+  });
+}
+
+/** Message à envoyer une seule fois à chaque chanteur après le tirage. */
+export function drawMessage(d: DrawRow, abroadPayment = ''): string {
+  const dial = dialCodeForParish(d.parish);
+  const abroad = !!abroadPayment.trim() && !!dial && dial !== '+243';
+  const pay = abroad ? abroadPayment.trim() : REGISTRATION.payment.map((m) => `${m.method} au ${m.number} (${m.name})`).join(' ou ');
+  return [
+    'Paix à vous !',
+    '',
+    `🎤 *La Belle Voix KCC* : ${d.singerName}, vous êtes dans le *${d.pool}*.`,
+    '',
+    'Voici votre lien personnel pour tout le concours. Ouvrez-le chaque jour : chaque nouveau duel y apparaît tout seul, avec le bouton pour enregistrer votre voix.',
+    `${myUrl(d.singerKey)}?lang=fr`,
+    '',
+    `Vous avez ${RECORD_HOURS} heures pour enregistrer chaque duel (2 minutes au plus, sans musique). Sinon, vous perdez le duel par forfait.`,
+    ...(REGISTRATION.matchFee ? ['', `Participation : ${REGISTRATION.matchFee} par duel, par ${pay}`] : []),
+    '',
+    'Ne partagez pas ce lien : il est à vous seul.',
+  ].join('\n');
+}
+
+export async function getAutoOn(): Promise<boolean> {
+  return (await getPrivateSetting('auto').catch(() => '')) !== 'off';
+}
+export async function setAutoOn(on: boolean) {
+  await setPrivateSetting('auto', on ? 'on' : 'off');
+  if (on) await autoTick();
+}
+
 export type RegisterResult = 'ok' | 'already' | 'invalid' | 'whatsapp' | 'parish' | 'busy';
 
 export async function registerArtist(r: { name: string; whatsapp: string; parish: string; song: string }): Promise<RegisterResult> {

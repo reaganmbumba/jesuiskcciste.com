@@ -15,7 +15,7 @@ import { audioKind } from '@/features/coffrets/coffrets';
 import { formatWhatsapp, whatsappLink } from '@/lib/whatsappNumber';
 import {
   deleteRegistration, listRegistrations, setRegistrationPaid, type ArtistRegistration,
-  addVoiceAdmin, getPrivateSetting, setPrivateSetting, closeGroupNow, createGroup, deleteGroup, isWaiting, singerMessage, singerUrl, deleteVote, groupShareMessage, groupUrl, listGroupsAdmin, listVotesAdmin,
+  addVoiceAdmin, autoTick, drawMessage, getAutoOn, listDraw, myUrl, setAutoOn, type DrawRow, getPrivateSetting, setPrivateSetting, closeGroupNow, createGroup, deleteGroup, isWaiting, singerMessage, singerUrl, deleteVote, groupShareMessage, groupUrl, listGroupsAdmin, listVotesAdmin,
   REGISTRATION, type AdminGroup, type AdminVote,
 } from '@/features/concours/voices';
 
@@ -346,6 +346,57 @@ function AbroadPayment({ value, onSaved }: { value: string; onSaved: () => void 
   );
 }
 
+/** Concours automatique : marche/arrêt, tirage et lien personnel de chaque chanteur. */
+function AutoPanel({ abroad, onChange }: { abroad: string; onChange: () => void }) {
+  const { notify } = useToast();
+  const on = useAsync(() => getAutoOn(), []);
+  const draw = useAsync(() => listDraw(), []);
+  const [busy, setBusy] = useState(false);
+  const rows: DrawRow[] = draw.data ?? [];
+  const pools = [...new Set(rows.map((r) => r.pool))];
+  const toggle = async () => {
+    setBusy(true);
+    try { await setAutoOn(!on.data); await on.reload(); await draw.reload(); onChange(); notify(on.data ? 'Concours automatique arrêté.' : 'Concours automatique remis en marche.'); }
+    catch (e) { notify(errText(e), 'error'); }
+    setBusy(false);
+  };
+  return (
+    <Card className="mb-6">
+      <CardBody className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-lg font-semibold text-night">Concours automatique</h2>
+          {on.data !== undefined && <Badge tone={on.data ? 'green' : 'red'}>{on.data ? 'En marche' : 'Arrêté'}</Badge>}
+        </div>
+        <p className="text-sm text-ink/65">Le 9 janvier à 8 h (Kinshasa), le site tire au sort les groupes avec tous les inscrits. Ensuite, chaque duel est créé tout seul à son jour (groupes du 11 au 19 janvier, 8es le 23, quarts le 25, demies le 27, 3e place le 28, finale le 29), et les 2 premiers de chaque groupe passent tout seuls. Égalité dans un duel à élimination : le chanteur qui a le meilleur classement de groupe passe. Vous pouvez toujours ajouter un vocal ou arrêter un vote ci-dessous. Si vous supprimez un duel automatique, il est recréé avec un nouveau délai de 24 heures.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" loading={busy} onClick={() => void toggle()}>{on.data ? 'Arrêter le concours automatique' : 'Remettre en marche'}</Button>
+          <Button size="sm" variant="ghost" onClick={async () => { await autoTick(); await draw.reload(); onChange(); notify('Vérifié.'); }}>Vérifier maintenant</Button>
+        </div>
+        {rows.length === 0 ? <p className="text-sm text-ink/55">Le tirage n’est pas encore fait.</p> : (
+          <div className="space-y-3">
+            <p className="text-sm text-ink/70">Après le tirage, envoyez <b>une seule fois</b> à chaque chanteur son message : il contient son lien personnel, où il trouvera tous ses duels.</p>
+            {pools.map((p) => (
+              <div key={p}>
+                <h3 className="text-sm font-semibold text-night">{p}</h3>
+                <ul className="mt-1 divide-y divide-night/5">
+                  {rows.filter((r) => r.pool === p).map((r) => (
+                    <li key={r.regId} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+                      <span className="min-w-0 flex-1"><b>{r.singerName}</b> <span className="text-ink/55">({r.parish})</span>{!r.paid && <span className="ml-1 text-xs text-gold-700">· pas encore payé</span>}</span>
+                      <Button size="sm" variant="outline" icon={<Copy className="h-4 w-4" />} onClick={() => copyText(drawMessage(r, abroad), notify)}>Message</Button>
+                      {r.whatsapp && <a href={`${whatsappLink(r.whatsapp)}?text=${encodeURIComponent(drawMessage(r, abroad))}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full border border-emerald-600 px-3 py-1 text-xs font-semibold text-emerald-700"><MessageCircle className="h-4 w-4" /> WhatsApp</a>}
+                      <a href={myUrl(r.singerKey)} target="_blank" rel="noreferrer" className="text-xs font-semibold text-gold-700 hover:underline">Son espace</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
 export default function AdminConcours() {
   const groups = useAsync(() => listGroupsAdmin(), []);
   const regs = useAsync(() => listRegistrations(), []);
@@ -362,6 +413,7 @@ export default function AdminConcours() {
       </div>
       <Registrations regs={regs} />
       <AbroadPayment value={abroad.data ?? ''} onSaved={() => void abroad.reload()} />
+      <AutoPanel abroad={abroad.data ?? ''} onChange={() => void groups.reload()} />
       <NewGroupForm regs={regs.data ?? []} onCreated={() => void groups.reload()} />
       <h2 className="mb-3 font-display text-lg font-semibold text-night">Duels ({list.length})</h2>
       {groups.loading ? <Skeleton className="h-32" /> : groups.error ? <ErrorState error={new Error(errText(groups.error))} onRetry={() => void groups.reload()} /> : list.length === 0 ? (

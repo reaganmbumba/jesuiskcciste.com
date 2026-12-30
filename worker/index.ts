@@ -215,5 +215,12 @@ export default {
   /** Toutes les minutes : notifications des directs, communiqués et prédications (worker/notifications.ts). */
   async scheduled(_event: unknown, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
     ctx.waitUntil(runScheduled(env));
+    // La Belle Voix KCC : tirage et duels automatiques (sans effet avant le 9 janvier 2027).
+    if (env.SUPABASE_URL && env.SUPABASE_ANON_KEY && new Date().getUTCMinutes() % 5 === 0) {
+      ctx.waitUntil(fetch(`${env.SUPABASE_URL}/rest/v1/rpc/voice_auto_tick`, {
+        method: 'POST', body: '{}',
+        headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      }).catch(() => undefined));
+    }
   },
 };

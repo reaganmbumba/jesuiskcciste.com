@@ -75,6 +75,7 @@ const ChallengesPage = lazy(() => import('@/pages/community/ChallengesPage'));
 const ArtistContestPage = lazy(() => import('@/pages/community/ArtistContestPage'));
 const VoiceGroupPage = lazy(() => import('@/pages/community/VoiceGroupPage'));
 const SingerRecordPage = lazy(() => import('@/pages/community/SingerRecordPage'));
+const SingerHomePage = lazy(() => import('@/pages/community/SingerHomePage'));
 const ArtistRegistrationPage = lazy(() => import('@/pages/community/ArtistRegistrationPage'));
 const ThreeSignsGamePage = lazy(() => import('@/pages/community/ThreeSignsGamePage'));
 const ThreeBallsGamePage = lazy(() => import('@/pages/community/ThreeBallsGamePage'));
@@ -273,6 +274,7 @@ export function AppRoutes() {
         <Route path="concours/inscription" element={<ArtistRegistrationPage />} />
         <Route path="concours/:id" element={<VoiceGroupPage />} />
         <Route path="concours/:id/chanter/:token" element={<SingerRecordPage />} />
+        <Route path="concours/moi/:key" element={<SingerHomePage />} />
         <Route path="jeux/trois-signes" element={<ThreeSignsGamePage />} />
         <Route path="jeux/trois-balles" element={<ThreeBallsGamePage />} />
         <Route path="jeux/feux-unicite" element={<FireworksGamePage />} />

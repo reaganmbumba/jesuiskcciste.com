@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useI18n } from '@/i18n';
-import { EXAMPLE_GROUP_ID, getGroup, getSinger, MAX_RECORD_SECONDS, RECORD_HOURS, REGISTRATION, resetExample, submitVoice, type SingerView } from '@/features/concours/voices';
+import { duelLabel, EXAMPLE_GROUP_ID, getGroup, getSinger, MAX_RECORD_SECONDS, RECORD_HOURS, REGISTRATION, resetExample, submitVoice, type SingerView } from '@/features/concours/voices';
 
 const short = (parish: string) => parish.replace(/^(Paroisse|Section autonome)\s+(de\s+|du\s+|des\s+|d[’']\s*)?/i, '').replace(/\s*\(.*\)$/, '');
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -14,7 +14,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
 /** /concours/<duel>/chanter/<jeton> : le chanteur enregistre sa voix sur le site, 2 minutes au plus. */
 export default function SingerRecordPage() {
   const { id = '', token = '' } = useParams();
-  const { tx } = useI18n();
+  const { tx, locale } = useI18n();
   const { notify } = useToast();
   const [view, setView] = useState<SingerView | null | 'missing' | 'error'>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
@@ -103,7 +103,7 @@ export default function SingerRecordPage() {
       <header className="relative overflow-hidden bg-night-900 px-4 pb-8 pt-8 text-white">
         <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-gold/25 blur-[90px]" aria-hidden />
         <div className="relative mx-auto max-w-xl">
-          <p className="eyebrow text-gold-300">La Belle Voix KCC · {view.label}</p>
+          <p className="eyebrow text-gold-300">La Belle Voix KCC · {duelLabel(view.label, locale)}</p>
           <h1 className="mt-2 font-display text-3xl font-semibold leading-tight">{tx(`${view.singerName}, enregistrez votre voix`, `${view.singerName}, record your voice`, `${view.singerName}, grave a sua voz`)}</h1>
           <p className="mt-2 text-sm text-white/80">{short(view.parish)}{view.others.length ? tx(` · face à ${view.others.map((o) => `${o.singerName} (${short(o.parish)})`).join(', ')}`, ` · against ${view.others.map((o) => `${o.singerName} (${short(o.parish)})`).join(', ')}`, ` · contra ${view.others.map((o) => `${o.singerName} (${short(o.parish)})`).join(', ')}`) : ''}</p>
           {id === EXAMPLE_GROUP_ID && <p className="mt-3 inline-block rounded-lg bg-rose-600 px-3 py-1 text-xs font-bold uppercase tracking-wide">{tx('Exemple : rien n’est envoyé', 'Example: nothing is sent', 'Exemplo: nada é enviado')}</p>}
@@ -126,6 +126,7 @@ export default function SingerRecordPage() {
               ? tx('Les 2 voix sont là : le vote est ouvert.', 'Both voices are in: voting is open.', 'As 2 vozes estão gravadas: a votação está aberta.')
               : tx(`Le vote s’ouvrira tout seul dès que l’autre chanteur aura enregistré, pour ${view.voteHours} heures.`, `Voting will open by itself as soon as the other singer has recorded, for ${view.voteHours} hours.`, `A votação abrirá sozinha assim que o outro cantor gravar, durante ${view.voteHours} horas.`)}</p>
             <Link to={`/concours/${id}`} className="mt-5 inline-block font-semibold text-gold-700 hover:underline">{tx('Voir la page du duel', 'See the duel page', 'Ver a página do duelo')}</Link>
+            {id !== EXAMPLE_GROUP_ID && <Link to={`/concours/moi/${token}`} className="mt-2 block font-semibold text-gold-700 hover:underline">{tx('Tous mes duels', 'All my duels', 'Todos os meus duelos')}</Link>}
             {id === EXAMPLE_GROUP_ID && (
               <button type="button" onClick={() => { resetExample(); void load(); }} className="mx-auto mt-3 flex items-center gap-2 text-sm font-semibold text-gold-700 hover:underline"><RotateCcw className="h-4 w-4" aria-hidden /> {tx('Recommencer l’exemple', 'Restart the example', 'Recomeçar o exemplo')}</button>
             )}

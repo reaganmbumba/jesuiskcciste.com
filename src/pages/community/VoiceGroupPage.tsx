@@ -12,7 +12,7 @@ import { cn } from '@/utils/format';
 import { searchParishes, type DuelParish } from '@/features/games/duel';
 import { ParishPicker } from '@/features/concours/ParishPicker';
 import {
-  castVote, forfeit, getGroup, hasListened, markListened, myVote, POINTS, QUALIFIED_PER_GROUP, ranking, resetExample, revealExample,
+  castVote, duelLabel, forfeit, getGroup, hasListened, markListened, myVote, POINTS, QUALIFIED_PER_GROUP, ranking, resetExample, revealExample,
   type VoiceGroup, type VoiceVote, type VoteResult,
 } from '@/features/concours/voices';
 
@@ -34,14 +34,14 @@ const fmtTime = (t: number) => (Number.isFinite(t) ? `${Math.floor(t / 60)}:${St
 /** /concours/<code> : « La Belle Voix KCC », un groupe de 2 à 4 chanteurs. */
 export default function VoiceGroupPage() {
   const { id = '' } = useParams();
-  const { tx } = useI18n();
+  const { tx, locale } = useI18n();
   const [group, setGroup] = useState<VoiceGroup | null | 'missing' | 'error'>(null);
   const reload = useCallback(() => getGroup(id).then((g) => setGroup(g ?? 'missing')).catch(() => setGroup((x) => (x && typeof x === 'object' ? x : 'error'))), [id]);
 
   useEffect(() => { void reload(); const t = window.setInterval(() => void reload(), 20000); return () => window.clearInterval(t); }, [reload]);
 
   const title = group && typeof group === 'object'
-    ? `🎤 La Belle Voix KCC · ${group.label}${group.example ? tx(' (exemple)', ' (example)', ' (exemplo)') : ''}`
+    ? `🎤 La Belle Voix KCC · ${duelLabel(group.label, locale)}${group.example ? tx(' (exemple)', ' (example)', ' (exemplo)') : ''}`
     : '🎤 La Belle Voix KCC';
   usePageMeta({ title, description: tx('Écoutez les chanteurs du groupe, puis votez avec votre nom.', 'Listen to the singers in the group, then vote with your name.', 'Ouça os cantores do grupo e depois vote com o seu nome.'), image: SHARE_IMAGE });
 
@@ -67,7 +67,7 @@ export default function VoiceGroupPage() {
 }
 
 function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise<unknown> }) {
-  const { tx } = useI18n();
+  const { tx, locale } = useI18n();
   const { notify } = useToast();
   const now = useNow();
   const opens = new Date(group.opensAt).getTime();
@@ -162,11 +162,11 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
             </p>
           )}
           <p className="eyebrow text-gold-300">{tx('La Belle Voix KCC · Concours de chant', 'La Belle Voix KCC · Singing contest', 'La Belle Voix KCC · Concurso de canto')}</p>
-          <h1 className="mt-2 font-display text-3xl font-semibold leading-tight">{group.label}</h1>
+          <h1 className="mt-2 font-display text-3xl font-semibold leading-tight">{duelLabel(group.label, locale)}</h1>
           <p className="mt-2 text-sm text-white/80">{duel
             ? tx(`Duel 1 contre 1, comme au football : victoire ${POINTS.win} points, égalité ${POINTS.draw} point.`, `1-on-1 duel, like in football: a win is ${POINTS.win} points, a draw ${POINTS.draw} point.`, `Duelo 1 contra 1, como no futebol: vitória ${POINTS.win} pontos, empate ${POINTS.draw} ponto.`)
             : tx(`${voices.length} chanteurs, ${QUALIFIED_PER_GROUP} passent au tour suivant.`, `${voices.length} singers, ${QUALIFIED_PER_GROUP} go through to the next round.`, `${voices.length} cantores, ${QUALIFIED_PER_GROUP} passam à ronda seguinte.`)}</p>
-          {group.pool && <p className="mt-1 text-sm"><Link to={`/concours#${encodeURIComponent(group.pool)}`} className="font-semibold text-gold-300 hover:underline">{tx(`Voir le classement du ${group.pool}`, `See the ${group.pool} table`, `Ver a classificação do ${group.pool}`)}</Link></p>}
+          {group.pool && <p className="mt-1 text-sm"><Link to={`/concours#${encodeURIComponent(group.pool)}`} className="font-semibold text-gold-300 hover:underline">{tx(`Voir le classement du ${group.pool}`, `See the ${duelLabel(group.pool, locale)} table`, `Ver a classificação do ${duelLabel(group.pool, locale)}`)}</Link></p>}
           <p className="mt-2 flex items-start gap-2 text-sm text-white/80"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-gold-300" aria-hidden /> <span>{statusLine}</span></p>
         </div>
       </header>
@@ -285,7 +285,7 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
           <p className="mt-4 text-xs text-ink/55">{tx('Un vote par personne. Le nom et la paroisse de chaque votant sont affichés, pour que le vote soit transparent.', 'One vote per person. Each voter’s name and parish are shown, so that the vote is transparent.', 'Um voto por pessoa. O nome e a paróquia de cada votante são mostrados, para que a votação seja transparente.')}</p>
         </section>
 
-        <ShareButtons title={`🎤 La Belle Voix KCC · ${group.label}`} text={tx('Écoutez les chanteurs du groupe, puis votez avec votre nom.', 'Listen to the singers in the group, then vote with your name.', 'Ouça os cantores do grupo e depois vote com o seu nome.')} image={SHARE_IMAGE} />
+        <ShareButtons title={`🎤 La Belle Voix KCC · ${duelLabel(group.label, locale)}`} text={tx('Écoutez les chanteurs du groupe, puis votez avec votre nom.', 'Listen to the singers in the group, then vote with your name.', 'Ouça os cantores do grupo e depois vote com o seu nome.')} image={SHARE_IMAGE} />
 
         {group.example && (
           <button type="button" onClick={() => { resetExample(); window.location.reload(); }} className="mx-auto flex items-center gap-2 text-sm font-semibold text-gold-700 hover:underline">

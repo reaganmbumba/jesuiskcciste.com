@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CalendarDays, ChevronRight, Coins, Headphones, Mic2, Swords, Trophy } from 'lucide-react';
+import { CalendarDays, ChevronRight, Coins, Headphones, Mic2, Swords, Trophy, Users } from 'lucide-react';
 import { PageHeader } from '@/components/ui/Misc';
 import { Skeleton } from '@/components/ui/Spinner';
 import { useAsync } from '@/hooks/useAsync';
@@ -7,15 +7,15 @@ import { useI18n } from '@/i18n';
 import { cn } from '@/utils/format';
 import { isSupabaseConfigured } from '@/config/env';
 import {
-  EXAMPLE_GROUP_ID, forfeit, isWaiting, PHASES, POINTS, PRIZES, RECORD_HOURS, QUALIFIED_PER_GROUP, REGISTRATION, examplePool, listGroupsPublic, standings, type VoiceGroupSummary,
+  autoTick, duelLabel, EXAMPLE_GROUP_ID, forfeit, isWaiting, PHASES, POINTS, PRIZES, RECORD_HOURS, QUALIFIED_PER_GROUP, REGISTRATION, examplePool, listGroupsPublic, standings, type VoiceGroupSummary,
 } from '@/features/concours/voices';
 
 const short = (parish: string) => parish.replace(/^(Paroisse|Section autonome)\s+(de\s+|du\s+|des\s+|d[’']\s*)?/i, '').replace(/\s*\(.*\)$/, '');
 
 /** /concours : « La Belle Voix KCC », groupes de 4 et duels 1 contre 1 comme au football. */
 export default function ArtistContestPage() {
-  const { tx, pick } = useI18n();
-  const groups = useAsync(() => (isSupabaseConfigured ? listGroupsPublic() : Promise.resolve([] as VoiceGroupSummary[])), []);
+  const { tx, pick, locale } = useI18n();
+  const groups = useAsync(() => (isSupabaseConfigured ? autoTick().then(() => listGroupsPublic()) : Promise.resolve([] as VoiceGroupSummary[])), []);
   const now = Date.now();
   const list = groups.data ?? [];
   const open = list.filter((d) => now >= new Date(d.opensAt).getTime() && now < new Date(d.closesAt).getTime());
@@ -27,6 +27,7 @@ export default function ArtistContestPage() {
     { icon: Swords, text: tx('Groupes de 4 chanteurs, comme au football. Chacun affronte les 3 autres en duel : 1 contre 1.', 'Groups of 4 singers, like in football. Each one faces the other 3 in a duel: 1 on 1.', 'Grupos de 4 cantores, como no futebol. Cada um enfrenta os outros 3 em duelo: 1 contra 1.') },
     { icon: Mic2, text: tx(`Chaque chanteur enregistre sa voix sur le site, 2 minutes au plus, dans les ${RECORD_HOURS} heures. Sinon, il perd le duel par forfait.`, `Each singer records their voice on the site, 2 minutes at most, within ${RECORD_HOURS} hours. Otherwise they lose the duel by forfeit.`, `Cada cantor grava a sua voz no site, 2 minutos no máximo, em ${RECORD_HOURS} horas. Senão perde o duelo por falta de comparência.`) },
     { icon: Headphones, text: tx('Quand les 2 voix sont là, tout le monde écoute et vote avec son nom et sa paroisse pendant 24 heures.', 'Once both voices are in, everyone listens and votes with their name and parish for 24 hours.', 'Quando as 2 vozes estão gravadas, todos ouvem e votam com o nome e a paróquia durante 24 horas.') },
+    { icon: Users, text: tx('Tout est automatique : le tirage se fait le 9 janvier, chaque duel s’ouvre tout seul à son jour, et les qualifiés passent tout seuls au tour suivant. Chaque chanteur reçoit un lien personnel où il retrouve tous ses duels.', 'Everything is automatic: the draw is on 9 January, each duel opens by itself on its day, and the qualified singers move on by themselves. Each singer gets a personal link with all their duels.', 'Tudo é automático: o sorteio é a 9 de janeiro, cada duelo abre sozinho no seu dia e os qualificados passam sozinhos à ronda seguinte. Cada cantor recebe um link pessoal com todos os seus duelos.') },
     { icon: Trophy, text: tx(`Victoire ${POINTS.win} points, égalité ${POINTS.draw} point. Les ${QUALIFIED_PER_GROUP} premiers de chaque groupe passent.`, `A win is ${POINTS.win} points, a draw ${POINTS.draw} point. The top ${QUALIFIED_PER_GROUP} of each group go through.`, `Vitória ${POINTS.win} pontos, empate ${POINTS.draw} ponto. Os ${QUALIFIED_PER_GROUP} primeiros de cada grupo passam.`) },
   ];
 
@@ -38,7 +39,7 @@ export default function ArtistContestPage() {
           <Link key={d.id} to={`/concours/${d.id}`} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-soft transition hover:-translate-y-0.5">
             <Mic2 className="h-6 w-6 shrink-0 text-gold-600" aria-hidden />
             <div className="min-w-0 flex-1">
-              <p className="font-semibold text-night">{d.label}{forfeit(d) ? <span className="ml-2 text-xs font-normal text-rose-700">{tx('· forfait', '· forfeit', '· falta de comparência')}</span> : isWaiting(d) && <span className="ml-2 text-xs font-normal text-gold-700">{tx('· en attente des voix', '· waiting for the voices', '· à espera das vozes')}</span>}</p>
+              <p className="font-semibold text-night">{duelLabel(d.label, locale)}{forfeit(d) ? <span className="ml-2 text-xs font-normal text-rose-700">{tx('· forfait', '· forfeit', '· falta de comparência')}</span> : isWaiting(d) && <span className="ml-2 text-xs font-normal text-gold-700">{tx('· en attente des voix', '· waiting for the voices', '· à espera das vozes')}</span>}</p>
               <p className="text-sm text-ink/70">{d.entries.map((e, i) => (
                 <span key={e.slot}>{i > 0 && <span className="text-ink/45">{d.entries.length === 2 ? tx(' contre ', ' vs ', ' contra ') : ', '}</span>}<b className="font-semibold text-night">{e.singerName}</b> ({short(e.parish)}){now >= new Date(d.closesAt).getTime() && !isWaiting(d) ? ` ${e.votes}` : ''}</span>
               ))}</p>
@@ -128,12 +129,12 @@ export default function ArtistContestPage() {
 
 /** Classement d’un groupe, comme au football. */
 function PoolTable({ pool, duels, example }: { pool: string; duels: VoiceGroupSummary[]; example?: boolean }) {
-  const { tx } = useI18n();
+  const { tx, locale } = useI18n();
   const rows = standings(duels);
   const played = duels.filter((d) => Date.now() >= new Date(d.closesAt).getTime()).length;
   return (
     <section id={example ? undefined : encodeURIComponent(pool)} className="mt-8 scroll-mt-20 rounded-2xl bg-white p-5 shadow-soft">
-      <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night"><Trophy className="h-5 w-5 text-gold-600" aria-hidden /> {tx('Classement', 'Table', 'Classificação')} · {pool}</h2>
+      <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night"><Trophy className="h-5 w-5 text-gold-600" aria-hidden /> {tx('Classement', 'Table', 'Classificação')} · {duelLabel(pool, locale)}</h2>
       <p className="mt-1 text-xs text-ink/60">
         {example
           ? tx('Exemple avec des chanteurs inventés : le vrai classement apparaîtra ici après le tirage.', 'Example with made-up singers: the real table will appear here after the draw.', 'Exemplo com cantores inventados: a verdadeira classificação aparecerá aqui depois do sorteio.')

@@ -100,7 +100,7 @@ function VoiceFields({ n, value, regs, onChange }: { n: number; value: VoiceDraf
         <F label="Choisir parmi les inscrits" hint="Remplit le nom, la paroisse et le chant.">
           <Select value={value.regId} onChange={(e) => { const r = regs.find((x) => x.id === e.target.value); onChange(r ? { ...value, regId: r.id, name: r.artistName, parish: r.parish, song: r.song } : { ...value, regId: '' }); }}>
             <option value="">—</option>
-            {regs.map((r) => <option key={r.id} value={r.id}>{r.artistName} · {r.parish}{REGISTRATION.fee && !r.paid ? ' (pas encore payé)' : ''}</option>)}
+            {regs.map((r) => <option key={r.id} value={r.id}>{r.artistName} · {r.parish}{(REGISTRATION.fee || REGISTRATION.matchFee) && !r.paid ? ' (pas encore payé)' : ''}</option>)}
           </Select>
         </F>
       )}
@@ -112,7 +112,7 @@ function VoiceFields({ n, value, regs, onChange }: { n: number; value: VoiceDraf
         </Select>
       </F>
       <F label="Titre du chant"><Input value={value.song} maxLength={80} onChange={(e) => onChange({ ...value, song: e.target.value })} /></F>
-      <F label="Vocal" required hint="Le vocal reçu sur WhatsApp (mp3, opus, m4a…), ou enregistré ici (5 min au plus). Le nom du fichier n’est jamais montré.">
+      <F label="Vocal" required hint="Le vocal reçu sur WhatsApp (mp3, opus, m4a…), ou enregistré ici (5 min au plus).">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <input type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.amr,.aac,.wav,.webm" onChange={(e) => { const f = e.target.files?.[0] ?? null; if (f && !audioKind(f)) { notify('Format audio non pris en charge.', 'error'); return; } onChange({ ...value, audio: f }); }} className="max-w-full text-sm" />
@@ -131,15 +131,16 @@ const fmtKin = (iso: string) => new Date(iso).toLocaleString('fr-FR', { timeZone
 
 function NewGroupForm({ regs, onCreated }: { regs: ArtistRegistration[]; onCreated: () => void }) {
   const { notify } = useToast();
-  const [label, setLabel] = useState('Soirée 1 · Groupe 1');
-  const [voices, setVoices] = useState<VoiceDraft[]>(() => [emptyVoice(), emptyVoice(), emptyVoice(), emptyVoice()]);
-  const [opens, setOpens] = useState('2027-01-09T20:00');
+  const [pool, setPool] = useState('Groupe A');
+  const [label, setLabel] = useState('Groupe A · Duel 1');
+  const [voices, setVoices] = useState<VoiceDraft[]>(() => [emptyVoice(), emptyVoice()]);
+  const [opens, setOpens] = useState('2027-01-11T20:00');
   const [hours, setHours] = useState(24);
   const [busy, setBusy] = useState(false);
   const setVoice = (i: number, v: VoiceDraft) => setVoices((all) => all.map((x, k) => (k === i ? v : x)));
 
   const submit = async () => {
-    if (!label.trim()) return notify('Écrivez le nom du groupe (ex. Soirée 1 · Groupe 1).', 'error');
+    if (!label.trim()) return notify('Écrivez le nom du duel (ex. Groupe A · Duel 1).', 'error');
     for (const [i, x] of voices.entries()) {
       if (!x.name.trim()) return notify(`Écrivez le nom du chanteur ${i + 1}.`, 'error');
       if (!x.parish) return notify(`Choisissez la paroisse du chanteur ${i + 1}.`, 'error');
@@ -147,8 +148,8 @@ function NewGroupForm({ regs, onCreated }: { regs: ArtistRegistration[]; onCreat
     }
     setBusy(true);
     try {
-      await createGroup({ label, voices: voices.map((v) => ({ singerName: v.name, parish: v.parish, song: v.song, audio: v.audio! })), opensAt: fromKinshasaInput(opens), hours });
-      notify('Groupe créé. Copiez le message WhatsApp ci-dessous.');
+      await createGroup({ label, pool, voices: voices.map((v) => ({ singerName: v.name, parish: v.parish, song: v.song, audio: v.audio! })), opensAt: fromKinshasaInput(opens), hours });
+      notify('Duel créé. Copiez le message WhatsApp ci-dessous.');
       setVoices(voices.map(() => emptyVoice()));
       setLabel((l) => l.replace(/(\d+)\s*$/, (m) => String(Number(m) + 1)));
       onCreated();
@@ -162,15 +163,18 @@ function NewGroupForm({ regs, onCreated }: { regs: ArtistRegistration[]; onCreat
   return (
     <Card className="mb-6">
       <CardBody className="space-y-4">
-        <h2 className="font-display text-lg font-semibold text-night">Nouveau groupe de voix</h2>
-        <p className="text-sm text-ink/65">Le public ne verra que « Voix n° 1, 2, 3, 4 » (dans un ordre tiré au hasard). Les noms, paroisses et chants sont révélés à la fin du vote.</p>
-        <F label="Nom du groupe" required hint="Ex. : Soirée 1 · Groupe 3, Finale."><Input value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} /></F>
+        <h2 className="font-display text-lg font-semibold text-night">Nouveau duel</h2>
+        <p className="text-sm text-ink/65">Comme au football : dans un groupe de 4, chacun affronte les 3 autres, soit 6 duels. Victoire 3 points, égalité 1 point ; le classement du groupe se fait tout seul sur /concours. Le nom et la paroisse des chanteurs sont visibles par tous.</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <F label="Groupe" hint="Même nom pour les 6 duels du groupe (ex. Groupe A). Vide pour les huitièmes, quarts, demi-finales et finale."><Input value={pool} maxLength={40} onChange={(e) => setPool(e.target.value)} /></F>
+          <F label="Nom du duel" required hint="Ex. : Groupe A · Duel 3, Quart de finale 2, Finale."><Input value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} /></F>
+        </div>
         <div className="grid gap-4 md:grid-cols-2">
           {voices.map((v, i) => <VoiceFields key={i} n={i + 1} value={v} regs={regs} onChange={(x) => setVoice(i, x)} />)}
         </div>
         <div className="flex flex-wrap gap-2">
-          {voices.length < 4 && <Button size="sm" variant="outline" onClick={() => setVoices([...voices, emptyVoice()])}>+ Ajouter une voix</Button>}
-          {voices.length > 2 && <Button size="sm" variant="ghost" onClick={() => setVoices(voices.slice(0, -1))}>Retirer la dernière voix</Button>}
+          {voices.length < 4 && <Button size="sm" variant="outline" onClick={() => setVoices([...voices, emptyVoice()])}>+ Ajouter un chanteur</Button>}
+          {voices.length > 2 && <Button size="sm" variant="ghost" onClick={() => setVoices(voices.slice(0, -1))}>Retirer le dernier chanteur</Button>}
         </div>
         <div className="grid gap-4 rounded-xl bg-mist p-4 sm:grid-cols-2">
           <F label="Début du vote (heure de Kinshasa)"><Input type="datetime-local" value={opens} onChange={(e) => setOpens(e.target.value)} /></F>
@@ -180,7 +184,7 @@ function NewGroupForm({ regs, onCreated }: { regs: ArtistRegistration[]; onCreat
             </Select>
           </F>
         </div>
-        <Button variant="gold" loading={busy} onClick={() => void submit()} icon={<Mic2 className="h-4 w-4" />}>Créer le groupe</Button>
+        <Button variant="gold" loading={busy} onClick={() => void submit()} icon={<Mic2 className="h-4 w-4" />}>Créer le duel</Button>
       </CardBody>
     </Card>
   );
@@ -198,12 +202,12 @@ function VotesList({ group }: { group: AdminGroup }) {
   return (
     <>
       <ol className="space-y-1 text-sm">
-        {counts.map(({ e, n }, i) => <li key={e.slot}><b>{i + 1}.</b> Voix n° {e.slot} · {e.singerName} ({e.parish}) : <b>{n}</b></li>)}
+        {counts.map(({ e, n }, i) => <li key={e.slot}><b>{i + 1}.</b> {e.singerName} ({e.parish}) : <b>{n}</b></li>)}
       </ol>
       <ul className="max-h-72 divide-y divide-night/5 overflow-y-auto rounded-xl border border-night/10 text-sm">
         {list.map((v) => (
           <li key={v.id} className="flex items-center gap-2 px-3 py-1.5">
-            <Badge tone="gold">Voix {v.slot}</Badge>
+            <Badge tone="gold">{group.entries.find((e) => e.slot === v.slot)?.singerName ?? v.slot}</Badge>
             <span className="flex-1"><b>{v.voterName}</b> · {v.voterParish}</span>
             <span className="text-xs text-ink/50">{fmtKin(v.createdAt)}</span>
             <button type="button" onClick={() => setConfirm(v)} className="text-red-600" aria-label="Retirer ce vote"><Trash2 className="h-4 w-4" /></button>
@@ -221,14 +225,15 @@ function GroupRow({ group, onChange }: { group: AdminGroup; onChange: () => void
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState<'delete' | 'close' | null>(null);
   const now = Date.now();
-  const status = now < new Date(group.opensAt).getTime() ? 'À venir' : now >= new Date(group.closesAt).getTime() ? 'Fermé, révélé' : 'Vote ouvert';
+  const status = now < new Date(group.opensAt).getTime() ? 'À venir' : now >= new Date(group.closesAt).getTime() ? 'Terminé' : 'Vote ouvert';
   return (
     <Card>
       <CardBody className="space-y-3">
         <div className="flex flex-wrap items-start gap-2">
           <div className="min-w-0 flex-1">
             <p className="font-display text-lg font-semibold text-night">{group.label}</p>
-            <ul className="text-sm text-ink/75">{group.entries.map((e) => <li key={e.slot}>Voix n° {e.slot} : {e.singerName} ({e.parish})</li>)}</ul>
+            {group.pool && <p className="text-xs font-semibold text-gold-700">{group.pool}</p>}
+            <ul className="text-sm text-ink/75">{group.entries.map((e) => <li key={e.slot}>{e.singerName} ({e.parish})</li>)}</ul>
             <p className="text-xs text-ink/55">Vote : {fmtKin(group.opensAt)} → {fmtKin(group.closesAt)}</p>
           </div>
           <Badge tone={status === 'Vote ouvert' ? 'green' : status === 'À venir' ? 'gold' : 'neutral'}>{status}</Badge>
@@ -236,21 +241,21 @@ function GroupRow({ group, onChange }: { group: AdminGroup; onChange: () => void
         <div className="flex flex-wrap gap-2">
           <Link to={`/concours/${group.id}`} target="_blank" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-night/12 px-4 text-sm font-semibold text-night hover:border-gold-400"><ExternalLink className="h-4 w-4" /> Ouvrir</Link>
           <Button size="sm" variant="outline" icon={<Copy className="h-4 w-4" />} onClick={() => copyText(groupUrl(group.id), notify)}>Lien</Button>
-          <Button size="sm" variant="outline" icon={<MessageCircle className="h-4 w-4" />} onClick={() => copyText(groupShareMessage({ id: group.id, label: group.label, closesAt: group.closesAt, voices: group.entries.length }), notify)}>Message WhatsApp</Button>
+          <Button size="sm" variant="outline" icon={<MessageCircle className="h-4 w-4" />} onClick={() => copyText(groupShareMessage({ id: group.id, label: group.label, closesAt: group.closesAt, singers: group.entries }), notify)}>Message WhatsApp</Button>
           <Button size="sm" variant="ghost" icon={<Users className="h-4 w-4" />} onClick={() => setOpen(!open)}>{open ? 'Cacher les votes' : 'Voir les votes'}</Button>
-          {status === 'Vote ouvert' && <Button size="sm" variant="ghost" icon={<StopCircle className="h-4 w-4" />} onClick={() => setConfirm('close')}>Fermer et révéler</Button>}
+          {status === 'Vote ouvert' && <Button size="sm" variant="ghost" icon={<StopCircle className="h-4 w-4" />} onClick={() => setConfirm('close')}>Fermer le vote</Button>}
           <Button size="sm" variant="ghost" className="text-red-600" icon={<Trash2 className="h-4 w-4" />} onClick={() => setConfirm('delete')}>Supprimer</Button>
         </div>
         {open && <VotesList group={group} />}
       </CardBody>
       <ConfirmDialog open={!!confirm} onCancel={() => setConfirm(null)}
-        title={confirm === 'delete' ? 'Supprimer ce groupe ?' : 'Fermer le vote et révéler les noms ?'}
-        message={confirm === 'delete' ? 'Le groupe, ses vocaux et tous ses votes seront effacés.' : 'Plus personne ne pourra voter ; les noms des chanteurs apparaissent sur la page.'}
-        confirmLabel={confirm === 'delete' ? 'Supprimer' : 'Fermer et révéler'} danger
+        title={confirm === 'delete' ? 'Supprimer ce duel ?' : 'Fermer le vote maintenant ?'}
+        message={confirm === 'delete' ? 'Le duel, ses vocaux et tous ses votes seront effacés.' : 'Plus personne ne pourra voter ; le résultat compte pour le classement.'}
+        confirmLabel={confirm === 'delete' ? 'Supprimer' : 'Fermer le vote'} danger
         onConfirm={async () => {
           try {
             if (confirm === 'delete') await deleteGroup(group); else await closeGroupNow(group.id);
-            notify(confirm === 'delete' ? 'Groupe supprimé.' : 'Vote fermé, noms révélés.');
+            notify(confirm === 'delete' ? 'Duel supprimé.' : 'Vote fermé.');
             onChange();
           } catch (e) { notify(errText(e), 'error'); }
           setConfirm(null);
@@ -271,11 +276,11 @@ function Registrations({ regs }: { regs: ReturnType<typeof useAsync<ArtistRegist
     <Card className="mb-6">
       <CardBody className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="flex-1 font-display text-lg font-semibold text-night">Inscrits ({list.length}){REGISTRATION.fee ? ` · inscription payée : ${paid}` : ''}</h2>
+          <h2 className="flex-1 font-display text-lg font-semibold text-night">Inscrits ({list.length}){REGISTRATION.fee || REGISTRATION.matchFee ? ` · à jour : ${paid}` : ''}</h2>
           <a href="/concours/inscription" target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-night/12 px-4 text-sm font-semibold text-night hover:border-gold-400"><ExternalLink className="h-4 w-4" /> Page d’inscription</a>
           <Button size="sm" variant="outline" icon={<Copy className="h-4 w-4" />} onClick={() => copyText(csv(), notify)}>Copier la liste (Excel)</Button>
         </div>
-        {REGISTRATION.fee && <div className="flex gap-2 text-sm">
+        {(REGISTRATION.fee || REGISTRATION.matchFee) && <div className="flex gap-2 text-sm">
           {(['all', 'unpaid', 'paid'] as const).map((f) => (
             <button key={f} type="button" onClick={() => setFilter(f)} className={`rounded-full px-3 py-1 ${filter === f ? 'bg-night text-white' : 'bg-mist text-night'}`}>{f === 'all' ? 'Tous' : f === 'paid' ? 'Payé' : 'Pas encore payé'}</button>
           ))}
@@ -288,7 +293,7 @@ function Registrations({ regs }: { regs: ReturnType<typeof useAsync<ArtistRegist
                   <p className="font-semibold text-night">{r.artistName} <span className="font-normal text-ink/60">· {r.parish}</span></p>
                   <p className="text-xs text-ink/55">{formatWhatsapp(r.whatsapp)}{r.song ? ` · ${r.song}` : ''} · {fmtKin(r.createdAt)}</p>
                 </div>
-                {REGISTRATION.fee && <label className="flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={r.paid} onChange={async (e) => { try { await setRegistrationPaid(r.id, e.target.checked); await regs.reload(); } catch (err) { notify(errText(err), 'error'); } }} /> Inscription payée</label>}
+                {(REGISTRATION.fee || REGISTRATION.matchFee) && <label className="flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={r.paid} onChange={async (e) => { try { await setRegistrationPaid(r.id, e.target.checked); await regs.reload(); } catch (err) { notify(errText(err), 'error'); } }} /> {REGISTRATION.matchFee ? `Participation payée (${REGISTRATION.matchFee} par duel)` : 'Inscription payée'}</label>}
                 <a href={whatsappLink(r.whatsapp)} target="_blank" rel="noreferrer" className="text-emerald-700" aria-label="Écrire sur WhatsApp"><MessageCircle className="h-4 w-4" /></a>
                 <button type="button" onClick={() => setConfirm(r)} className="text-red-600" aria-label="Supprimer l’inscription"><Trash2 className="h-4 w-4" /></button>
               </li>
@@ -309,15 +314,15 @@ export default function AdminConcours() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="font-display text-2xl font-semibold text-night">La Voix cachée (concours de chant)</h1>
+        <h1 className="font-display text-2xl font-semibold text-night">La Belle Voix KCC (concours de chant)</h1>
         <p className="mt-1 text-sm text-ink/65">
-          Créez un groupe de 4 voix, puis envoyez le lien dans le groupe. Le public écoute les voix sans savoir qui chante, puis vote avec son nom et sa paroisse (affichés publiquement). Les chanteurs sont révélés à la fin du vote.{' '}
-          <Link to="/concours/exemple" target="_blank" className="font-semibold text-gold-700 hover:underline">Voir le groupe d’exemple</Link>
+          Créez chaque duel (1 contre 1), puis envoyez le lien dans le groupe WhatsApp. Le public écoute les 2 chanteurs, puis vote avec son nom et sa paroisse (affichés publiquement). Le classement de chaque groupe se calcule tout seul.{' '}
+          <Link to="/concours/exemple" target="_blank" className="font-semibold text-gold-700 hover:underline">Voir le duel d’exemple</Link>
         </p>
       </div>
       <Registrations regs={regs} />
       <NewGroupForm regs={regs.data ?? []} onCreated={() => void groups.reload()} />
-      <h2 className="mb-3 font-display text-lg font-semibold text-night">Groupes ({list.length})</h2>
+      <h2 className="mb-3 font-display text-lg font-semibold text-night">Duels ({list.length})</h2>
       {groups.loading ? <Skeleton className="h-32" /> : groups.error ? <ErrorState error={new Error(errText(groups.error))} onRetry={() => void groups.reload()} /> : list.length === 0 ? (
         <EmptyState title="Aucun groupe pour le moment" description="Le premier groupe créé apparaîtra ici." />
       ) : (

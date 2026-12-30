@@ -12,7 +12,7 @@ import { cn } from '@/utils/format';
 import { searchParishes, type DuelParish } from '@/features/games/duel';
 import { ParishPicker } from '@/features/concours/ParishPicker';
 import {
-  castVote, getGroup, hasListened, markListened, myVote, QUALIFIED_PER_GROUP, ranking, resetExample, revealExample,
+  castVote, getGroup, hasListened, markListened, myVote, POINTS, QUALIFIED_PER_GROUP, ranking, resetExample, revealExample,
   type VoiceGroup, type VoiceVote, type VoteResult,
 } from '@/features/concours/voices';
 
@@ -31,7 +31,7 @@ function fmtLeft(ms: number) {
 }
 const fmtTime = (t: number) => (Number.isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '0:00');
 
-/** /concours/<code> : « La Voix cachée », un groupe de voix sans nom. */
+/** /concours/<code> : « La Belle Voix KCC », un groupe de 2 à 4 chanteurs. */
 export default function VoiceGroupPage() {
   const { id = '' } = useParams();
   const { tx } = useI18n();
@@ -41,9 +41,9 @@ export default function VoiceGroupPage() {
   useEffect(() => { void reload(); const t = window.setInterval(() => void reload(), 20000); return () => window.clearInterval(t); }, [reload]);
 
   const title = group && typeof group === 'object'
-    ? `🎤 La Voix cachée · ${group.label}${group.example ? tx(' (exemple)', ' (example)', ' (exemplo)') : ''}`
-    : tx('🎤 La Voix cachée', '🎤 The Hidden Voice', '🎤 A Voz escondida');
-  usePageMeta({ title, description: tx('Votez pour la voix, pas pour la personne : écoutez les voix, puis votez avec votre nom.', 'Vote for the voice, not the person: listen to the voices, then vote with your name.', 'Vote na voz, não na pessoa: ouça as vozes e depois vote com o seu nome.'), image: SHARE_IMAGE });
+    ? `🎤 La Belle Voix KCC · ${group.label}${group.example ? tx(' (exemple)', ' (example)', ' (exemplo)') : ''}`
+    : '🎤 La Belle Voix KCC';
+  usePageMeta({ title, description: tx('Écoutez les chanteurs du groupe, puis votez avec votre nom.', 'Listen to the singers in the group, then vote with your name.', 'Ouça os cantores do grupo e depois vote com o seu nome.'), image: SHARE_IMAGE });
 
   if (group && typeof group === 'object') return <GroupView key={group.id} group={group} reload={reload} />;
   return (
@@ -73,7 +73,7 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
   const opens = new Date(group.opensAt).getTime();
   const closes = new Date(group.closesAt).getTime();
   const status: 'soon' | 'open' | 'closed' = now < opens ? 'soon' : now >= closes || group.revealed ? 'closed' : 'open';
-  // À la fin du vote, on recharge pour recevoir les noms.
+  // À la fin du vote, on recharge pour avoir le résultat final.
   useEffect(() => { if (status === 'closed' && !group.revealed) void reload(); }, [status, group.revealed, reload]);
 
   const voices = group.voices;
@@ -117,7 +117,13 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
   const [voted, setVoted] = useState<number | null>(() => myVote(group.id));
   const rank = ranking(group);
   const total = group.votes.length;
-  const qualified = new Set(status === 'closed' && total > 0 ? rank.slice(0, QUALIFIED_PER_GROUP).filter((r) => r.votes > 0).map((r) => r.slot) : []);
+  const duel = voices.length === 2;
+  const tie = duel && rank[0]?.votes === rank[1]?.votes;
+  const qualified = new Set(status === 'closed' && total > 0 ? rank.slice(0, duel ? (tie ? 0 : 1) : QUALIFIED_PER_GROUP).filter((r) => r.votes > 0).map((r) => r.slot) : []);
+  const duelOutcome = (slot: number) => (tie
+    ? tx(`Égalité · ${POINTS.draw} point`, `Draw · ${POINTS.draw} point`, `Empate · ${POINTS.draw} ponto`)
+    : qualified.has(slot) ? tx(`Vainqueur · ${POINTS.win} points`, `Winner · ${POINTS.win} points`, `Vencedor · ${POINTS.win} pontos`) : tx('Perdu · 0 point', 'Lost · 0 points', 'Perdeu · 0 pontos'));
+  const nameOf = (slot: number) => voices.find((v) => v.slot === slot)?.singerName ?? `${tx('Chanteur n°', 'Singer no.', 'Cantor n.º')} ${slot}`;
   const place = (slot: number) => rank.findIndex((r) => r.slot === slot) + 1;
 
   const messages: Record<Exclude<VoteResult, 'ok'>, string> = {
@@ -132,8 +138,8 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
   const statusLine = status === 'soon'
     ? <>{tx('Le vote s’ouvre dans', 'Voting opens in', 'A votação abre dentro de')} <b className="text-gold-300">{fmtLeft(opens - now)}</b></>
     : status === 'open'
-      ? <>{tx('Vote ouvert : encore', 'Voting open: still', 'Votação aberta: ainda')} <b className="text-gold-300">{fmtLeft(closes - now)}</b>{tx(', puis les voix seront révélées', ', then the voices will be revealed', ', depois as vozes serão reveladas')}</>
-      : <>{tx('Le vote est fermé : voici les voix révélées.', 'Voting is closed: here are the revealed voices.', 'A votação está fechada: eis as vozes reveladas.')}</>;
+      ? <>{tx('Vote ouvert : encore', 'Voting open: still', 'Votação aberta: ainda')} <b className="text-gold-300">{fmtLeft(closes - now)}</b></>
+      : <>{tx('Le vote est fermé : voici le résultat.', 'Voting is closed: here is the result.', 'A votação está fechada: eis o resultado.')}</>;
 
   return (
     <div className="bg-mist pb-16">
@@ -146,19 +152,22 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
               {tx('Exemple : chanteurs inventés, les votes restent sur ce téléphone', 'Example: made-up singers, votes stay on this phone', 'Exemplo: cantores inventados, os votos ficam neste telefone')}
             </p>
           )}
-          <p className="eyebrow text-gold-300">{tx('La Voix cachée · Concours KCC', 'The Hidden Voice · KCC contest', 'A Voz escondida · Concurso KCC')}</p>
+          <p className="eyebrow text-gold-300">{tx('La Belle Voix KCC · Concours de chant', 'La Belle Voix KCC · Singing contest', 'La Belle Voix KCC · Concurso de canto')}</p>
           <h1 className="mt-2 font-display text-3xl font-semibold leading-tight">{group.label}</h1>
-          <p className="mt-2 text-sm text-white/80">{tx('Votez pour la voix, pas pour la personne.', 'Vote for the voice, not the person.', 'Vote na voz, não na pessoa.')}</p>
+          <p className="mt-2 text-sm text-white/80">{duel
+            ? tx(`Duel 1 contre 1, comme au football : victoire ${POINTS.win} points, égalité ${POINTS.draw} point.`, `1-on-1 duel, like in football: a win is ${POINTS.win} points, a draw ${POINTS.draw} point.`, `Duelo 1 contra 1, como no futebol: vitória ${POINTS.win} pontos, empate ${POINTS.draw} ponto.`)
+            : tx(`${voices.length} chanteurs, ${QUALIFIED_PER_GROUP} passent au tour suivant.`, `${voices.length} singers, ${QUALIFIED_PER_GROUP} go through to the next round.`, `${voices.length} cantores, ${QUALIFIED_PER_GROUP} passam à ronda seguinte.`)}</p>
+          {group.pool && <p className="mt-1 text-sm"><Link to={`/concours#${encodeURIComponent(group.pool)}`} className="font-semibold text-gold-300 hover:underline">{tx(`Voir le classement du ${group.pool}`, `See the ${group.pool} table`, `Ver a classificação do ${group.pool}`)}</Link></p>}
           <p className="mt-2 flex items-start gap-2 text-sm text-white/80"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-gold-300" aria-hidden /> <span>{statusLine}</span></p>
         </div>
       </header>
 
       <div className="mx-auto max-w-xl space-y-5 px-4 pt-6">
         <section className="rounded-3xl bg-white p-5 shadow-soft">
-          <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night"><Headphones className="h-5 w-5 text-gold-600" aria-hidden /> {tx(`1. Écoutez les ${voices.length} voix`, `1. Listen to the ${voices.length} voices`, `1. Ouça as ${voices.length} vozes`)}</h2>
+          <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night"><Headphones className="h-5 w-5 text-gold-600" aria-hidden /> {tx(`1. Écoutez les ${voices.length} chanteurs`, `1. Listen to the ${voices.length} singers`, `1. Ouça os ${voices.length} cantores`)}</h2>
           <p className="mt-1 text-sm text-ink/65">{status === 'closed'
-            ? tx('Les noms sont maintenant révélés.', 'The names are now revealed.', 'Os nomes estão agora revelados.')
-            : tx('Aucun nom, aucune paroisse : seulement la voix. Elles passent l’une après l’autre.', 'No names, no parishes: only the voice. They play one after the other.', 'Nenhum nome, nenhuma paróquia: só a voz. Passam uma após a outra.')}</p>
+            ? tx('Vous pouvez réécouter chaque chanteur.', 'You can listen to each singer again.', 'Pode ouvir de novo cada cantor.')
+            : tx('Ils passent l’un après l’autre, puis le vote s’ouvre.', 'They play one after the other, then voting opens.', 'Passam um após o outro e depois a votação abre-se.')}</p>
           <div className="mt-4 space-y-3">
             {voices.map((v) => {
               const on = playing === v.slot;
@@ -168,16 +177,12 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
                   <div className="flex items-center gap-3">
                     <span className={cn('grid h-12 w-12 shrink-0 place-items-center rounded-full font-display text-lg font-semibold', on ? 'bg-gold-400 text-night' : 'bg-night text-white')}>{v.slot}</span>
                     <div className="min-w-0 flex-1">
-                      <p className="font-display text-lg font-semibold text-night">{tx('Voix n°', 'Voice no.', 'Voz n.º')} {v.slot}</p>
-                      {v.singerName ? (
-                        <>
-                          <p className="truncate font-semibold text-gold-700">{v.singerName}</p>
-                          <p className="truncate text-sm text-ink/65">{v.parish}{v.song ? ` · ${v.song}` : ''}</p>
-                        </>
-                      ) : <p className="text-sm text-ink/50">{tx('Identité cachée jusqu’à la fin du vote', 'Identity hidden until voting ends', 'Identidade escondida até ao fim da votação')}</p>}
+                      <p className="truncate font-display text-lg font-semibold text-night">{v.singerName ?? `${tx('Chanteur n°', 'Singer no.', 'Cantor n.º')} ${v.slot}`}</p>
+                      {v.parish && <p className="truncate text-sm font-semibold text-gold-700">{v.parish}</p>}
+                      {v.song && <p className="truncate text-sm text-ink/65">{v.song}</p>}
                       {status === 'closed' && total > 0 && (
                         <p className={cn('mt-1 text-xs font-semibold', q ? 'text-emerald-700' : 'text-ink/55')}>
-                          {place(v.slot)}{place(v.slot) === 1 ? tx('re place', 'st place', '.º lugar') : tx('e place', 'th place', '.º lugar')}{q ? tx(' · qualifiée', ' · qualified', ' · qualificada') : ''}
+                          {duel ? duelOutcome(v.slot) : <>{place(v.slot)}{place(v.slot) === 1 ? tx('re place', 'st place', '.º lugar') : tx('e place', 'th place', '.º lugar')}{q ? tx(' · qualifié(e)', ' · qualified', ' · qualificado(a)') : ''}</>}
                         </p>
                       )}
                     </div>
@@ -199,20 +204,20 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
             })}
           </div>
           {!listened && !chain && status !== 'closed' && (
-            <Button variant="gold" size="lg" className="mt-4 w-full" onClick={startAll} icon={<Play className="h-5 w-5" />}>{tx(`Écouter les ${voices.length} voix`, `Listen to the ${voices.length} voices`, `Ouvir as ${voices.length} vozes`)}</Button>
+            <Button variant="gold" size="lg" className="mt-4 w-full" onClick={startAll} icon={<Play className="h-5 w-5" />}>{tx(`Écouter les ${voices.length} chanteurs`, `Listen to the ${voices.length} singers`, `Ouvir os ${voices.length} cantores`)}</Button>
           )}
-          {chain && playing === null && index !== null && <p className="mt-4 text-center font-semibold text-gold-700">{tx('Voix suivante…', 'Next voice…', 'Próxima voz…')}</p>}
+          {chain && playing === null && index !== null && <p className="mt-4 text-center font-semibold text-gold-700">{tx('Chanteur suivant…', 'Next singer…', 'Próximo cantor…')}</p>}
         </section>
 
         {status !== 'closed' && (
           <section id="voter" className="scroll-mt-20 rounded-3xl bg-white p-5 shadow-soft">
             <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-night"><Check className="h-5 w-5 text-gold-600" aria-hidden /> {tx('2. Votez avec votre nom', '2. Vote with your name', '2. Vote com o seu nome')}</h2>
             {voted ? (
-              <p className="mt-3 rounded-2xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">{tx(`Merci ! Vous avez voté pour la voix n° ${voted}. Les noms seront révélés à la fin du vote.`, `Thank you! You voted for voice no. ${voted}. The names will be revealed when voting ends.`, `Obrigado! Votou na voz n.º ${voted}. Os nomes serão revelados no fim da votação.`)}</p>
+              <p className="mt-3 rounded-2xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">{tx(`Merci ! Vous avez voté pour ${nameOf(voted)}.`, `Thank you! You voted for ${nameOf(voted)}.`, `Obrigado! Votou em ${nameOf(voted)}.`)}</p>
             ) : status === 'soon' ? (
-              <p className="mt-3 text-sm text-ink/65">{tx('Le vote n’est pas encore ouvert. Vous pouvez déjà écouter les voix.', 'Voting is not open yet. You can already listen to the voices.', 'A votação ainda não está aberta. Já pode ouvir as vozes.')}</p>
+              <p className="mt-3 text-sm text-ink/65">{tx('Le vote n’est pas encore ouvert. Vous pouvez déjà écouter les chanteurs.', 'Voting is not open yet. You can already listen to the singers.', 'A votação ainda não está aberta. Já pode ouvir os cantores.')}</p>
             ) : !listened ? (
-              <p className="mt-3 flex items-start gap-2 rounded-2xl bg-night/[0.04] p-4 text-sm text-ink/75"><Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {tx('Écoutez d’abord toutes les voix jusqu’au bout : le vote s’ouvre ensuite ici.', 'First listen to all the voices to the end: voting then opens here.', 'Ouça primeiro todas as vozes até ao fim: a votação abre-se depois aqui.')}</p>
+              <p className="mt-3 flex items-start gap-2 rounded-2xl bg-night/[0.04] p-4 text-sm text-ink/75"><Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {tx('Écoutez d’abord tous les chanteurs jusqu’au bout : le vote s’ouvre ensuite ici.', 'First listen to all the singers to the end: voting then opens here.', 'Ouça primeiro todos os cantores até ao fim: a votação abre-se depois aqui.')}</p>
             ) : (
               <VoteForm group={group} onVote={async (slot, name, parish) => {
                 try {
@@ -226,7 +231,7 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
             )}
             {group.example && (
               <button type="button" onClick={() => { revealExample(); window.location.reload(); }} className="mt-4 flex items-center gap-2 text-sm font-semibold text-gold-700 hover:underline">
-                <Eye className="h-4 w-4" aria-hidden /> {tx('Exemple : voir la révélation sans attendre', 'Example: see the reveal now', 'Exemplo: ver a revelação já')}
+                <Eye className="h-4 w-4" aria-hidden /> {tx('Exemple : voir le résultat sans attendre', 'Example: see the result now', 'Exemplo: ver o resultado já')}
               </button>
             )}
           </section>
@@ -237,7 +242,9 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
             {status === 'closed' ? <Sparkles className="h-5 w-5 text-gold-600" aria-hidden /> : <Users className="h-5 w-5 text-gold-600" aria-hidden />}
             {status === 'closed' ? tx('Résultat', 'Result', 'Resultado') : tx('Les votes en direct', 'Live votes', 'Votos em direto')} ({total})
           </h2>
-          {status === 'closed' && total > 0 && <p className="mt-1 text-sm text-ink/65">{tx(`Les ${QUALIFIED_PER_GROUP} premières voix passent à la soirée suivante.`, `The top ${QUALIFIED_PER_GROUP} voices go through to the next evening.`, `As ${QUALIFIED_PER_GROUP} primeiras vozes passam ao serão seguinte.`)}</p>}
+          {status === 'closed' && total > 0 && <p className="mt-1 text-sm text-ink/65">{duel
+            ? tx('Les points comptent pour le classement du groupe.', 'The points count for the group table.', 'Os pontos contam para a classificação do grupo.')
+            : tx(`Les ${QUALIFIED_PER_GROUP} premiers passent au tour suivant.`, `The top ${QUALIFIED_PER_GROUP} go through to the next round.`, `Os ${QUALIFIED_PER_GROUP} primeiros passam à ronda seguinte.`)}</p>}
           <div className="mt-3 space-y-5">
             {(status === 'closed' ? rank.map((r) => voices.find((v) => v.slot === r.slot)!) : voices).map((v) => {
               const list = group.votes.filter((x) => x.slot === v.slot);
@@ -245,7 +252,7 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
               return (
                 <div key={v.slot}>
                   <div className="flex items-baseline justify-between gap-2 font-semibold text-night">
-                    <span className="truncate">{tx('Voix n°', 'Voice no.', 'Voz n.º')} {v.slot}{v.singerName ? ` · ${v.singerName} (${short(v.parish ?? '')})` : ''}</span>
+                    <span className="truncate">{nameOf(v.slot)}{v.parish ? ` (${short(v.parish)})` : ''}</span>
                     <span>{list.length} <span className="text-xs font-normal text-ink/55">({pct} %)</span></span>
                   </div>
                   <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-night/10"><div className={cn('h-full rounded-full', qualified.has(v.slot) ? 'bg-emerald-500' : 'bg-gold-500')} style={{ width: `${pct}%` }} /></div>
@@ -257,7 +264,7 @@ function GroupView({ group, reload }: { group: VoiceGroup; reload: () => Promise
           <p className="mt-4 text-xs text-ink/55">{tx('Un vote par personne. Le nom et la paroisse de chaque votant sont affichés, pour que le vote soit transparent.', 'One vote per person. Each voter’s name and parish are shown, so that the vote is transparent.', 'Um voto por pessoa. O nome e a paróquia de cada votante são mostrados, para que a votação seja transparente.')}</p>
         </section>
 
-        <ShareButtons title={`🎤 La Voix cachée · ${group.label}`} text={tx('Votez pour la voix, pas pour la personne : écoutez les voix, puis votez avec votre nom.', 'Vote for the voice, not the person: listen to the voices, then vote with your name.', 'Vote na voz, não na pessoa: ouça as vozes e depois vote com o seu nome.')} image={SHARE_IMAGE} />
+        <ShareButtons title={`🎤 La Belle Voix KCC · ${group.label}`} text={tx('Écoutez les chanteurs du groupe, puis votez avec votre nom.', 'Listen to the singers in the group, then vote with your name.', 'Ouça os cantores do grupo e depois vote com o seu nome.')} image={SHARE_IMAGE} />
 
         {group.example && (
           <button type="button" onClick={() => { resetExample(); window.location.reload(); }} className="mx-auto flex items-center gap-2 text-sm font-semibold text-gold-700 hover:underline">
@@ -317,13 +324,13 @@ function VoteForm({ group, onVote }: { group: VoiceGroup; onVote: (slot: number,
         <p className="text-sm font-semibold text-night">{tx('Votre paroisse', 'Your parish', 'A sua paróquia')} <span className="text-rose-600">*</span></p>
         <ParishPicker value={parish} onChange={(p) => { setParish(p); setError(''); }} />
       </div>
-      <p className="rounded-2xl bg-gold-50 px-3 py-2 text-xs text-gold-900">{tx('Attention : votre nom et votre paroisse seront affichés publiquement sous la voix choisie. Un seul vote par personne.', 'Note: your name and parish will be shown publicly under the voice you choose. One vote per person.', 'Atenção: o seu nome e a sua paróquia serão mostrados publicamente sob a voz escolhida. Um só voto por pessoa.')}</p>
+      <p className="rounded-2xl bg-gold-50 px-3 py-2 text-xs text-gold-900">{tx('Attention : votre nom et votre paroisse seront affichés publiquement sous le chanteur choisi. Un seul vote par personne.', 'Note: your name and parish will be shown publicly under the singer you choose. One vote per person.', 'Atenção: o seu nome e a sua paróquia serão mostrados publicamente sob o cantor escolhido. Um só voto por pessoa.')}</p>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="grid grid-cols-2 gap-3">
         {group.voices.map((v) => (
           <Button key={v.slot} variant={v.slot % 2 ? 'primary' : 'gold'} className="h-auto min-h-[3.5rem] flex-col gap-0 py-2" loading={busy === v.slot} disabled={busy !== null} onClick={() => void submit(v.slot)}>
-            <span className="text-xs font-normal opacity-80">{tx('Je vote pour la', 'I vote for', 'Voto na')}</span>
-            <span>{tx('Voix n°', 'Voice no.', 'Voz n.º')} {v.slot}</span>
+            <span className="text-xs font-normal opacity-80">{tx('Je vote pour', 'I vote for', 'Voto em')}</span>
+            <span className="max-w-full truncate">{v.singerName ?? `n° ${v.slot}`}</span>
           </Button>
         ))}
       </div>

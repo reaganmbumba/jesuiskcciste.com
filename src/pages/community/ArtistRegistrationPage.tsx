@@ -90,6 +90,7 @@ export default function ArtistRegistrationPage() {
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" aria-hidden />
             <h2 className="mt-3 font-display text-2xl font-semibold text-night">{tx('Inscription reçue !', 'Sign-up received!', 'Inscrição recebida!')}</h2>
             {free ? (
+              <>
               <p className="mt-2 text-sm text-ink/75">
                 {tx(`Merci ${done.name}. Dernière étape : envoyez votre vocal en privé sur WhatsApp au ${formatWhatsapp(REGISTRATION.contact)}, 2 minutes au maximum, sans musique, avant le ${deadline}.`,
                   `Thank you ${done.name}. Last step: send your voice recording privately on WhatsApp to ${formatWhatsapp(REGISTRATION.contact)}, 2 minutes at most, without music, before ${deadline}.`,
@@ -103,6 +104,7 @@ export default function ArtistRegistrationPage() {
                   'Important: do not send your recording in the group and do not tell anyone you are taking part. Your voice must stay hidden!',
                   'Importante: não envie o seu áudio no grupo e não diga a ninguém que participa. A sua voz deve ficar escondida!')}
               </p>
+              </>
             ) : (
               <>
                 <p className="mt-2 text-sm text-ink/75">

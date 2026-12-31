@@ -3,7 +3,6 @@ import { Check, Copy, Maximize2, RotateCcw, Share2, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { ViewCount } from '@/features/views/ViewCount';
-import { playSound } from '@/features/games/sounds';
 import { PUBLIC_SITE_URL, WHATSAPP_GROUP_URL } from '@/config/site';
 import { useI18n, type Locale } from '@/i18n';
 
@@ -448,7 +447,6 @@ export default function BestWishesPage() {
       const next = Math.min(WISHES.length, s + 1);
       const finale = next === WISHES.length && s < WISHES.length;
       if (finale) m.rain = 1;
-      playSound(finale ? 'win' : 'crush', s);
       // Le téléphone vibre avec la lumière (plus fort au dernier vœu), s’il le permet.
       try { navigator.vibrate?.(finale ? [80, 60, 80, 60, 260] : [70, 40, 140]); } catch { /* non pris en charge */ }
       return next;
@@ -464,7 +462,6 @@ export default function BestWishesPage() {
       if (D?.requestPermission) void D.requestPermission().catch(() => undefined);
     }
     setEnv('opening');
-    playSound('combo', 2);
     try { navigator.vibrate?.([60, 40, 120]); } catch { /* non pris en charge */ }
     window.setTimeout(() => {
       const m = motion.current;

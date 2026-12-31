@@ -35,7 +35,7 @@ const WISHES: Tri[] = [
 ];
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; kind: 'glint' | 'comet' | 'burst'; color: string }
-interface Star { x: number; y: number; r: number; t: number }
+interface Star { x: number; y: number; z: number; t: number }
 
 export function buildWishesUrl(from: string, locale: Locale): string {
   const q = new URLSearchParams();
@@ -70,6 +70,16 @@ const CSS = `
 .mv-pop { animation: mv-pop .6s cubic-bezier(.2,.9,.3,1.3) both; }
 .mv-hint { animation: mv-hint 1.4s ease-in-out infinite; }
 .mv-ring { animation: mv-ring .9s ease-out forwards; }
+@keyframes mv-orbit { from { transform: rotateX(74deg) rotateZ(0deg) } to { transform: rotateX(74deg) rotateZ(360deg) } }
+@keyframes mv-orbit2 { from { transform: rotateY(64deg) rotateZ(0deg) } to { transform: rotateY(64deg) rotateZ(-360deg) } }
+.mv-orbit { position: absolute; inset: -12%; border-radius: 9999px; border: 2px dotted rgba(255,236,190,.75); animation: mv-orbit 12s linear infinite; }
+.mv-orbit2 { position: absolute; inset: -20%; border-radius: 9999px; border: 1.5px dashed rgba(190,215,255,.45); animation: mv-orbit2 18s linear infinite; }
+.mv-card { border: 1px solid transparent; background: linear-gradient(rgba(24,42,92,.62), rgba(10,20,48,.62)) padding-box, linear-gradient(135deg, rgba(246,214,94,.8), rgba(255,255,255,.18) 45%, rgba(246,214,94,.7)) border-box; box-shadow: 0 12px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+@keyframes mv-flipin { 0% { opacity: 0; transform: rotateX(-100deg) translateZ(-60px) } 60% { opacity: 1; transform: rotateX(12deg) } 100% { opacity: 1; transform: none } }
+.mv-flipin { transform-origin: 50% 0%; animation: mv-flipin .8s cubic-bezier(.2,.8,.3,1) both; }
+.mv-orb { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 9999px; background: radial-gradient(circle closest-side, #ffffff 0%, #fff6dc 22%, rgba(255,232,170,.55) 45%, rgba(255,226,150,0) 100%); }
+.mv-year { color: #F6D65E; text-shadow: 0 1px 0 #d9a92c, 0 2px 0 #c99a24, 0 3px 0 #b8891d, 0 4px 0 #a37817, 0 5px 0 #8d6611, 0 6px 10px rgba(0,0,0,.45), 0 0 24px rgba(255,220,140,.45); }
+.mv-title-wrap { filter: drop-shadow(0 2px 14px rgba(255,220,140,.35)); }
 `;
 
 export default function BestWishesPage() {
@@ -82,7 +92,10 @@ export default function BestWishesPage() {
   const logoBoxRef = useRef<HTMLButtonElement>(null);
   const coinRef = useRef<HTMLDivElement>(null);
   const glowRef = useRef<HTMLDivElement>(null);
-  const motion = useRef({ rot: 0, target: 0, tiltX: 0, tiltY: 0, heat: 0, last: 0 });
+  const stageRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLDivElement>(null);
+  const orbRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const motion = useRef({ rot: 0, target: 0, tiltX: 0, tiltY: 0, heat: 0, rain: 0, last: 0 });
   const parts = useRef<Particle[]>([]);
   const stars = useRef<Star[]>([]);
   const permAsked = useRef(false);
@@ -133,17 +146,56 @@ export default function BestWishesPage() {
     const resize = () => {
       w = wrap.clientWidth;
       h = wrap.clientHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = w * dpr;
       canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      stars.current = Array.from({ length: Math.round((w * h) / 5000) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.3 + 0.3, t: Math.random() * 6 }));
+      // Étoiles en 3D : x, y entre -1 et 1, profondeur z entre 0 et 1.
+      stars.current = Array.from({ length: Math.min(170, Math.round((w * h) / 2200)) }, () => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random(), t: Math.random() * 6 }));
     };
     resize();
     window.addEventListener('resize', resize);
 
     let raf = 0;
     let nextShow = performance.now() + 900;
+    const dust = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), v: 0.15 + Math.random() * 0.35, r: 0.6 + Math.random() * 1.6, t: Math.random() * 6 }));
+    // Images dessinées une seule fois (plus léger pour les téléphones) : nuage et rayons.
+    const cloudImg = document.createElement('canvas');
+    cloudImg.width = 128;
+    cloudImg.height = 128;
+    {
+      const g2 = cloudImg.getContext('2d');
+      if (g2) {
+        const g = g2.createRadialGradient(64, 64, 0, 64, 64, 64);
+        g.addColorStop(0, 'rgba(190,210,245,1)');
+        g.addColorStop(1, 'rgba(190,210,245,0)');
+        g2.fillStyle = g;
+        g2.fillRect(0, 0, 128, 128);
+      }
+    }
+    const raysImg = document.createElement('canvas');
+    raysImg.width = 512;
+    raysImg.height = 512;
+    {
+      const g2 = raysImg.getContext('2d');
+      if (g2) {
+        g2.translate(256, 256);
+        for (let i = 0; i < 14; i++) {
+          g2.rotate((Math.PI * 2) / 14);
+          const rg = g2.createLinearGradient(0, 0, 256, 0);
+          rg.addColorStop(0, 'rgba(255,246,215,1)');
+          rg.addColorStop(1, 'rgba(255,246,215,0)');
+          g2.fillStyle = rg;
+          g2.beginPath();
+          g2.moveTo(50, -4);
+          g2.lineTo(256, -24);
+          g2.lineTo(256, 24);
+          g2.lineTo(50, 4);
+          g2.closePath();
+          g2.fill();
+        }
+      }
+    }
     const clouds = Array.from({ length: 7 }, (_, i) => ({ x: Math.random() * w, y: h * (i < 4 ? 0.06 + Math.random() * 0.22 : 0.7 + Math.random() * 0.25), r: 90 + Math.random() * 120, v: 0.12 + Math.random() * 0.2, a: 0.05 + Math.random() * 0.05 }));
     const m = motion.current;
     const loop = (now: number) => {
@@ -154,15 +206,37 @@ export default function BestWishesPage() {
       m.rot += (m.target - m.rot) * 0.055 * dt;
       m.heat = Math.max(0, m.heat - 0.006 * dt);
       const sway = Math.sin(now / 1400) * 14;
-      if (coinRef.current) {
-        coinRef.current.style.transform = `rotateX(${(m.tiltX * 0.6).toFixed(2)}deg) rotateY(${(m.rot + sway + m.tiltY).toFixed(2)}deg)`;
-      }
-      if (glowRef.current) {
-        const g = 10 + m.heat * 40;
-        glowRef.current.style.filter = `drop-shadow(0 0 ${g.toFixed(0)}px rgba(255,246,215,${(0.3 + m.heat * 0.6).toFixed(2)}))`;
-      }
+      if (coinRef.current) coinRef.current.style.transform = `rotateY(${(m.rot + sway).toFixed(2)}deg)`;
+      if (stageRef.current) stageRef.current.style.transform = `rotateX(${(m.tiltX * 0.6 - 8).toFixed(2)}deg) rotateY(${m.tiltY.toFixed(2)}deg)`;
+      if (titleRef.current) titleRef.current.style.transform = `rotateX(${(m.tiltX * 0.35).toFixed(2)}deg) rotateY(${(m.tiltY * 0.35).toFixed(2)}deg)`;
+      // Trois sphères de lumière en orbite autour du logo (devant puis derrière).
+      const R = (logoBoxRef.current?.clientWidth ?? 220) * 0.6;
+      orbRefs.current.forEach((o, k) => {
+        if (!o) return;
+        const a = now / (1500 - m.heat * 700) + (k * Math.PI * 2) / 3;
+        o.style.transform = `translate3d(${(Math.cos(a) * R).toFixed(1)}px, ${(Math.sin(a) * R * 0.3 - R * 0.05).toFixed(1)}px, ${(Math.sin(a) * R).toFixed(1)}px)`;
+      });
 
       ctx.clearRect(0, 0, w, h);
+      m.rain = Math.max(0, m.rain - 0.0035 * dt);
+
+      // Aurore douce qui ondule en haut du ciel.
+      const aur: [string, number, number][] = [['127,179,255', 0.1, 0], ['181,156,255', 0.08, 2.1], ['255,231,168', 0.07, 4.2]];
+      for (const [rgb, a, ph] of aur) {
+        const base = h * (0.1 + ph * 0.012);
+        const ag = ctx.createLinearGradient(0, base - 60, 0, base + 90);
+        ag.addColorStop(0, `rgba(${rgb},0)`);
+        ag.addColorStop(0.5, `rgba(${rgb},${a})`);
+        ag.addColorStop(1, `rgba(${rgb},0)`);
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.moveTo(0, base - 60);
+        for (let x = 0; x <= w + 40; x += 40) ctx.lineTo(x, base + Math.sin(x / 90 + now / 2600 + ph) * 26 + Math.sin(x / 37 + now / 1700) * 8);
+        ctx.lineTo(w, base + 90);
+        ctx.lineTo(0, base + 90);
+        ctx.closePath();
+        ctx.fill();
+      }
 
       // Lumière qui descend du ciel, toujours présente, plus forte quand on touche le logo.
       const c = logoCenter();
@@ -188,27 +262,76 @@ export default function BestWishesPage() {
       ctx.arc(c.x, c.y, c.r * (1.6 + m.heat * 0.6), 0, Math.PI * 2);
       ctx.fill();
 
+      // Rayons de lumière qui tournent lentement derrière le logo.
+      const rl = c.r * (2.4 + m.heat * 0.8);
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(now / 9000);
+      ctx.globalAlpha = 0.1 + m.heat * 0.22;
+      ctx.drawImage(raysImg, -rl, -rl, rl * 2, rl * 2);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+
+      // Poussière d’or qui monte doucement.
+      for (const d of dust) {
+        d.y -= (d.v * dt) / h;
+        if (d.y < -0.02) { d.y = 1.02; d.x = Math.random(); }
+        ctx.globalAlpha = 0.35 + 0.35 * Math.sin(now / 700 + d.t);
+        ctx.fillStyle = '#FFE7A8';
+        ctx.beginPath();
+        ctx.arc(d.x * w + Math.sin(now / 1800 + d.t) * 8, d.y * h, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
       // Nuages légers qui passent.
       for (const cl of clouds) {
         cl.x += cl.v * dt;
         if (cl.x - cl.r > w) cl.x = -cl.r;
-        const g = ctx.createRadialGradient(cl.x, cl.y, 0, cl.x, cl.y, cl.r);
-        g.addColorStop(0, `rgba(190,210,245,${cl.a})`);
-        g.addColorStop(1, 'rgba(190,210,245,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.ellipse(cl.x, cl.y, cl.r, cl.r * 0.38, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      for (const st of stars.current) {
-        ctx.globalAlpha = 0.35 + 0.35 * Math.sin(now / 900 + st.t);
-        ctx.fillStyle = '#fff';
-        ctx.beginPath();
-        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = cl.a;
+        ctx.drawImage(cloudImg, cl.x - cl.r, cl.y - cl.r * 0.38, cl.r * 2, cl.r * 0.76);
       }
       ctx.globalAlpha = 1;
+
+      // Champ d’étoiles en profondeur : elles viennent lentement vers nous, et filent au toucher.
+      const speed = (0.0009 + m.heat * 0.016) * dt;
+      const fx = w * 0.55;
+      const cx0 = w / 2 + m.tiltY * 3;
+      const cy0 = h * 0.42 - m.tiltX * 3;
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = '#fff';
+      for (const st of stars.current) {
+        const z0 = st.z;
+        st.z -= speed;
+        if (st.z <= 0.03) { st.z = 1; st.x = Math.random() * 2 - 1; st.y = Math.random() * 2 - 1; continue; }
+        const sx = cx0 + (st.x / st.z) * fx;
+        const sy = cy0 + (st.y / st.z) * fx;
+        if (sx < -20 || sx > w + 20 || sy < -20 || sy > h + 20) { st.z = 1; st.x = Math.random() * 2 - 1; st.y = Math.random() * 2 - 1; continue; }
+        const size = Math.min(2.6, 0.35 + (1 - st.z) * 2.2);
+        ctx.globalAlpha = Math.min(1, (1 - st.z) * 1.4) * (0.65 + 0.35 * Math.sin(now / 700 + st.t));
+        if (m.heat > 0.25) {
+          const px = cx0 + (st.x / z0) * fx;
+          const py = cy0 + (st.y / z0) * fx;
+          ctx.lineWidth = size;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+        } else {
+          ctx.fillRect(sx - size / 2, sy - size / 2, size, size);
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // Pluie d’étoiles filantes au dernier vœu.
+      if (m.rain > 0.02 && Math.random() < m.rain * 0.5 * dt) {
+        const max = 50;
+        parts.current.push({ x: Math.random() * w * 0.9, y: -10 + Math.random() * h * 0.4, vx: 6 + Math.random() * 4, vy: 3 + Math.random() * 2.5, life: max, max, size: 1.6 + Math.random(), kind: 'comet', color: '#FFFFFF' });
+      }
+      if (m.rain > 0.02 && Math.random() < m.rain * dt) {
+        const max = 90 + Math.random() * 60;
+        parts.current.push({ x: Math.random() * w, y: -10, vx: (Math.random() - 0.5) * 0.4, vy: 1 + Math.random() * 1.6, life: max, max, size: 1 + Math.random() * 2, kind: 'glint', color: Math.random() < 0.5 ? '#FFFFFF' : '#FFE7A8' });
+      }
 
       // Étoiles filantes de temps en temps.
       if (now > nextShow) {
@@ -305,6 +428,7 @@ export default function BestWishesPage() {
     setStep((s) => {
       const next = Math.min(WISHES.length, s + 1);
       const finale = next === WISHES.length && s < WISHES.length;
+      if (finale) m.rain = 1;
       playSound(finale ? 'win' : 'crush', s);
       // Le téléphone vibre avec la lumière (plus fort au dernier vœu), s’il le permet.
       try { navigator.vibrate?.(finale ? [80, 60, 80, 60, 260] : [70, 40, 140]); } catch { /* non pris en charge */ }
@@ -315,6 +439,7 @@ export default function BestWishesPage() {
   const replay = () => {
     setStep(0);
     motion.current.target += 360;
+    motion.current.rain = 0;
     wrapRef.current?.querySelector('[data-mv-top]')?.scrollIntoView({ behavior: 'smooth' });
   };
 
@@ -362,18 +487,26 @@ export default function BestWishesPage() {
       </div>
 
       <div className="relative z-20 h-full overflow-y-auto overscroll-contain">
-        <div data-mv-top className="mx-auto flex min-h-full max-w-md flex-col items-center px-5 pb-10 pt-16 text-center text-white">
+        <div data-mv-top className="mx-auto flex min-h-full max-w-md flex-col items-center px-5 pb-10 pt-16 text-center text-white" style={{ perspective: '800px' }}>
           {from && (
             <p className="mv-pop text-xs font-semibold uppercase tracking-[0.2em] text-gold-200/90">
               {tx(`${from} vous souhaite`, `${from} wishes you`, `${from} deseja-vos`)}
             </p>
           )}
-          <h1 className="mt-1 font-display text-[2.15rem] font-bold leading-[1.1] sm:text-5xl">
+          <div ref={titleRef} style={{ transformStyle: 'preserve-3d' }}>
+          <h1 className="mv-title-wrap mt-1 font-display text-[2.15rem] font-bold leading-[1.1] sm:text-5xl">
             <span aria-hidden>🎉 </span>
             <span className="mv-title">{tx('MEILLEURS VŒUX À VOUS TOUS !', 'BEST WISHES TO YOU ALL!', 'VOTOS DE FELIZ ANO A TODOS!')}</span>
             <span aria-hidden> 🎉</span>
           </h1>
-          <p className="mt-2 font-display text-xl font-semibold tracking-[0.3em] text-gold-200">{YEAR}</p>
+          <p className="mt-2 flex items-center justify-center gap-3 font-display font-semibold">
+            <span className="h-px w-10 bg-gradient-to-r from-transparent to-gold-300/80" aria-hidden />
+            <span aria-hidden className="text-sm text-gold-100">✦</span>
+            <span className="mv-year text-5xl tracking-[0.12em]">{YEAR}</span>
+            <span aria-hidden className="text-sm text-gold-100">✦</span>
+            <span className="h-px w-10 bg-gradient-to-l from-transparent to-gold-300/80" aria-hidden />
+          </p>
+          </div>
           <p className="mv-pop mt-2 text-sm font-semibold text-white/85" style={{ animationDelay: '.3s' }}>
             {tx('À tous les membres du groupe « Je suis KCCiste »', 'To all the members of the “Je suis KCCiste” group', 'A todos os membros do grupo «Je suis KCCiste»')}
           </p>
@@ -388,7 +521,13 @@ export default function BestWishesPage() {
           >
             {flashKey > 0 && <span key={`r${flashKey}`} className="mv-ring pointer-events-none absolute left-1/2 top-1/2 h-full w-full rounded-full border-4 border-gold-200/80" aria-hidden />}
             <div ref={glowRef} className="h-full w-full" style={{ perspective: '900px' }}>
-            <div ref={coinRef} className="relative h-full w-full" style={{ transformStyle: 'preserve-3d' }}>
+            <div ref={stageRef} className="relative h-full w-full" style={{ transformStyle: 'preserve-3d' }}>
+              <span className="mv-orbit pointer-events-none" aria-hidden />
+              <span className="mv-orbit2 pointer-events-none" aria-hidden />
+              {[0, 1, 2].map((k) => (
+                <span key={k} ref={(el) => { orbRefs.current[k] = el; }} className="mv-orb pointer-events-none" aria-hidden />
+              ))}
+            <div ref={coinRef} className="absolute inset-0" style={{ transformStyle: 'preserve-3d' }}>
               <div className="absolute inset-[6%] rounded-full bg-[radial-gradient(circle,#1d3366_0%,#0d1a36_70%)]" style={{ transform: 'translateZ(0px)' }} />
               <div className="absolute inset-[6%] rounded-full bg-[radial-gradient(circle,#1d3366_0%,#0d1a36_70%)]" style={{ transform: 'rotateY(180deg)' }} />
               {layers.map((i) => (
@@ -397,6 +536,7 @@ export default function BestWishesPage() {
               {layers.map((i) => (
                 <img key={`b${i}`} src={LOGO} alt="" draggable={false} className="absolute inset-0 h-full w-full" style={{ transform: `rotateY(180deg) translateZ(${HALF_DEPTH - i * 1.5}px)`, filter: i ? `brightness(${0.75 - i * 0.05})` : 'none' }} />
               ))}
+            </div>
             </div>
             </div>
           </button>
@@ -409,7 +549,7 @@ export default function BestWishesPage() {
                 {tx('Touchez le logo KCC…', 'Tap the KCC logo…', 'Toque no logótipo KCC…')}
               </p>
             ) : (
-              <div key={step} className="mv-pop rounded-3xl border border-gold-300/30 bg-white/[0.07] px-5 py-4 backdrop-blur">
+              <div key={step} className="mv-flipin mv-card rounded-3xl px-5 py-4">
                 <p className="font-display text-lg leading-snug text-white">{tx(...WISHES[step - 1])}</p>
                 {!done && (
                   <p className="mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-gold-200/80">
@@ -426,7 +566,7 @@ export default function BestWishesPage() {
           </div>
 
           {done && (
-            <div className="mv-pop mt-4 w-full rounded-3xl border border-gold-300/40 bg-gradient-to-b from-white/[0.12] to-white/[0.04] px-5 py-5 backdrop-blur" style={{ animationDelay: '.4s' }}>
+            <div className="mv-pop mv-card mt-4 w-full rounded-3xl px-5 py-5" style={{ animationDelay: '.4s' }}>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-200">{tx('Paix à vous', 'Peace be with you', 'A paz esteja convosco')}</p>
               <p className="mt-3 text-[15px] leading-relaxed text-white/90">
                 {tx(
@@ -449,7 +589,7 @@ export default function BestWishesPage() {
           )}
 
           {/* Envoyer ses vœux à son tour. */}
-          <form onSubmit={onPrepare} className="mt-8 w-full rounded-3xl bg-white/[0.06] p-4 text-left backdrop-blur">
+          <form onSubmit={onPrepare} className="mv-card mt-8 w-full rounded-3xl p-4 text-left">
             <p className="text-center text-sm font-semibold text-gold-100">{tx('Envoyez ces vœux à vos proches', 'Send these wishes to your loved ones', 'Envie estes votos aos seus')}</p>
             <label className="mt-3 block text-xs font-semibold text-white/70" htmlFor="mv-name">{tx('Votre nom', 'Your name', 'O seu nome')}</label>
             <div className="mt-1 flex gap-2">

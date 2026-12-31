@@ -23,6 +23,7 @@ import { CHALLENGES } from '@/content/challenges';
 import { APOSTLE_BIOGRAPHIES } from '@/content/apotres-biographies';
 import { NEOPHYTE_LESSONS } from '@/content/parcours-neophyte';
 import { SHIPPED_MEMORIALS } from '@/content/memorial';
+import { OFFICIAL_PARISHES } from '@/content/paroisses';
 import { featuredLivestream, liveThumbUrl, PINNED_LIVESTREAMS } from '@/features/livestreams/livestreams';
 import { buildNotificationFeed } from '@/features/notifications/feed';
 
@@ -168,6 +169,12 @@ render('/jeux/photo-cachee', { title: '🖼️ La photo cachée', description: '
 render('/bonne-annee', { title: '🎁 Un cadeau surprise pour 2027 !', description: 'Un cadeau en 3D vous attend : ouvrez-le (s’il veut bien…), feux d’artifice, compte à rebours jusqu’à minuit et bénédiction pour 2027. Puis envoyez le vôtre à vos proches sur WhatsApp.', image: '/images/bonne-annee-2027-partage.jpg' });
 render('/meilleurs-voeux', { title: '💌 Vous avez reçu un message surprise. Ouvrez-le !', description: 'Meilleurs vœux 2027 à tous les membres du groupe « Je suis KCCiste ». Touchez l’enveloppe : le logo KCC en sort avec nos vœux.', image: '/images/meilleurs-voeux-2027-enveloppe.jpg' });
 render('/meilleurs-voeux/paroisses', { title: '🎁 Un cadeau de vœux pour chaque paroisse', description: 'Cherchez votre paroisse et ouvrez son enveloppe KCC : une parole pour 2027, une bénédiction et une image pour votre statut.', image: '/images/meilleurs-voeux-2027-enveloppe.jpg' });
+// Liens courts des vœux par paroisse (/v/41, /v/41e, /v/41p) : aperçu WhatsApp « message surprise ».
+for (const p of OFFICIAL_PARISHES) {
+  for (const sfx of ['', 'e', 'p']) {
+    render(`/v/${p.n}${sfx}`, { title: `💌 ${p.name} : vous avez reçu un message surprise. Ouvrez-le !`, description: 'Meilleurs vœux 2027 : touchez l’enveloppe KCC pour une parole pour 2027, une bénédiction et une image pour votre statut.', image: '/images/meilleurs-voeux-2027-enveloppe.jpg' });
+  }
+}
 render('/concours', { title: '🎤 La Belle Voix KCC : le concours de chant comme au football', description: 'Concours de chant KCC en janvier 2027 : groupes de 4, duels 1 contre 1, classement par points. Nom et paroisse de chaque chanteur et de chaque votant affichés. Inscription gratuite.', image: '/images/concours-artistes-partage.jpg' });
 render('/concours/inscription', { title: '🎤 La Belle Voix KCC : tu chantes bien ? Inscris-toi', description: 'Artiste ou simple fidèle : inscription gratuite jusqu’au mercredi 6 janvier 2027, puis 2 $ par duel. Nom, numéro WhatsApp et paroisse.', image: '/images/concours-artistes-partage.jpg' });
 render('/concours/exemple', { title: '🎤 La Belle Voix KCC · Groupe A · Duel 1 (exemple)', description: 'Essayez le duel d’exemple : écoutez les 2 chanteurs, votez avec votre nom et votre paroisse, puis voyez le résultat.', image: '/images/concours-artistes-partage.jpg' });

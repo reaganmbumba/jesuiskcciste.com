@@ -5,6 +5,9 @@ import { usePageMeta } from '@/hooks/usePageMeta';
 import { ViewCount } from '@/features/views/ViewCount';
 import { PUBLIC_SITE_URL, WHATSAPP_GROUP_URL } from '@/config/site';
 import { useI18n, type Locale } from '@/i18n';
+import { OFFICIAL_PARISHES } from '@/content/paroisses';
+import { findVerse, type GiftVerse } from '@/content/coffrets';
+import { Download } from 'lucide-react';
 
 /**
  * « Meilleurs vœux à vous tous ! » : le logo KCC en 3D, avec des flashs de lumière.
@@ -33,30 +36,115 @@ const WISHES: Tri[] = [
   ['Une année de joie et de reconnaissance devant l’Éternel.', 'A year of joy and thanksgiving before the Eternal.', 'Um ano de alegria e de gratidão diante do Eterno.'],
 ];
 
+/** Versets (Bible Torah (Tanakh)) pour l’année nouvelle : un par paroisse, selon son numéro. */
+const PARISH_VERSES = ['psa 65:12', 'nom 6:24-26', 'lam 3:22-23', 'psa 121:7-8', 'gen 28:15', 'jos 1:9', 'pro 3:5-6', 'psa 128:2', 'esa 41:10', '1ch 16:34', '1sa 7:12', 'psa 116:12-13', 'psa 90:12', 'psa 103:2-3']
+  .map((ref) => findVerse(ref))
+  .filter((x): x is GiftVerse => !!x);
+export const parishVerse = (n: number) => PARISH_VERSES[n % PARISH_VERSES.length];
+
+/** Image 1080×1920 pour le statut WhatsApp : ciel, logo KCC, paroisse, verset. */
+async function drawStatusImage(parishName: string, verse: GiftVerse, l: 0 | 1 | 2, from: string): Promise<Blob | null> {
+  const W = 1080;
+  const H = 1920;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  const sky = g.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#2b4d8f');
+  sky.addColorStop(0.35, '#1a3268');
+  sky.addColorStop(0.7, '#0e1d42');
+  sky.addColorStop(1, '#070f24');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, W, H);
+  const glow = g.createRadialGradient(W / 2, 0, 0, W / 2, 0, 900);
+  glow.addColorStop(0, 'rgba(255,240,205,.45)');
+  glow.addColorStop(1, 'rgba(255,240,205,0)');
+  g.fillStyle = glow;
+  g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 260; i++) {
+    g.globalAlpha = Math.random() * 0.8;
+    g.fillStyle = Math.random() < 0.3 ? '#FFE7A8' : '#fff';
+    g.beginPath();
+    g.arc(Math.random() * W, Math.random() * H, Math.random() * 2.4 + 0.4, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+  const img = new Image();
+  img.src = LOGO;
+  await new Promise((res) => { img.onload = res; img.onerror = res; });
+  const halo = g.createRadialGradient(W / 2, 520, 120, W / 2, 520, 460);
+  halo.addColorStop(0, 'rgba(255,248,225,.45)');
+  halo.addColorStop(1, 'rgba(255,248,225,0)');
+  g.fillStyle = halo;
+  g.fillRect(0, 0, W, 1100);
+  g.fillStyle = '#12285e';
+  g.beginPath();
+  g.arc(W / 2, 520, 250, 0, Math.PI * 2);
+  g.fill();
+  if (img.complete && img.naturalWidth) g.drawImage(img, W / 2 - 280, 240, 560, 560);
+  g.textAlign = 'center';
+  const wrap = (text: string, x: number, y: number, maxW: number, lh: number) => {
+    const words = text.split(' ');
+    let line = '';
+    let yy = y;
+    for (const w of words) {
+      const t = line ? `${line} ${w}` : w;
+      if (g.measureText(t).width > maxW && line) { g.fillText(line, x, yy); line = w; yy += lh; } else line = t;
+    }
+    if (line) g.fillText(line, x, yy);
+    return yy;
+  };
+  g.fillStyle = '#F6D65E';
+  g.font = 'bold 92px Georgia, serif';
+  g.fillText([`Bonne année ${YEAR} !`, `Happy New Year ${YEAR}!`, `Feliz Ano Novo ${YEAR}!`][l], W / 2, 930);
+  g.fillStyle = '#FFFFFF';
+  g.font = 'bold 64px Georgia, serif';
+  let y = wrap(parishName, W / 2, 1040, 940, 74);
+  g.fillStyle = 'rgba(255,240,205,.95)';
+  g.font = 'italic 50px Georgia, serif';
+  y = wrap(`« ${verse.text[l]} »`, W / 2, y + 130, 900, 66);
+  g.fillStyle = '#F6D65E';
+  g.font = '40px Arial, sans-serif';
+  g.fillText(`${verse.book[l]} ${verse.place}`, W / 2, y + 80);
+  if (from) {
+    g.fillStyle = 'rgba(255,255,255,.85)';
+    g.font = '40px Arial, sans-serif';
+    g.fillText([`De la part de ${from}`, `From ${from}`, `Da parte de ${from}`][l], W / 2, y + 160);
+  }
+  g.fillStyle = 'rgba(255,255,255,.7)';
+  g.font = '36px Arial, sans-serif';
+  g.fillText('Je suis KCCiste · jesuiskcciste.com', W / 2, H - 90);
+  return new Promise((res) => c.toBlob((b) => res(b), 'image/jpeg', 0.9));
+}
+
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; kind: 'glint' | 'comet' | 'burst'; color: string }
 interface Star { x: number; y: number; z: number; t: number }
 
-export function buildWishesUrl(from: string, locale: Locale): string {
+export function buildWishesUrl(from: string, locale: Locale, parish?: number): string {
   const q = new URLSearchParams();
+  if (parish) q.set('p', String(parish));
   if (from) q.set('de', from);
   q.set('lang', locale);
   q.set('v', '2');
   return `${PUBLIC_SITE_URL}${PATH}?${q.toString()}`;
 }
 
-export function buildWishesMessage(from: string, locale: Locale): string {
+export function buildWishesMessage(from: string, locale: Locale, parish?: number): string {
   const t = { fr: 0, en: 1, pt: 2 }[locale];
   const lines = [
     ['💌 *MEILLEURS VŒUX À VOUS TOUS !*', '💌 *BEST WISHES TO YOU ALL!*', '💌 *VOTOS DE FELIZ ANO A TODOS!*'][t],
     [`Vous avez reçu un message surprise pour ${YEAR}. Ouvrez l’enveloppe : le logo KCC en sort avec mes vœux.`, `You have received a surprise message for ${YEAR}. Open the envelope: the KCC logo comes out with my wishes.`, `Recebeu uma mensagem surpresa para ${YEAR}. Abra o envelope: o logótipo KCC sai com os meus votos.`][t],
+    parish ? [`🎁 Pour : ${OFFICIAL_PARISHES.find((x) => x.n === parish)?.name ?? ''}`, `🎁 For: ${OFFICIAL_PARISHES.find((x) => x.n === parish)?.name ?? ''}`, `🎁 Para: ${OFFICIAL_PARISHES.find((x) => x.n === parish)?.name ?? ''}`][t] : '',
     ['👇 Ouvrez ici :', '👇 Open here:', '👇 Abra aqui:'][t],
-    buildWishesUrl(from, locale),
+    buildWishesUrl(from, locale, parish),
     '',
     from ? [`De la part de ${from}`, `From ${from}`, `Da parte de ${from}`][t] : '',
     'Je suis KCCiste · https://jesuiskcciste.com',
     [`Rejoignez le groupe WhatsApp : ${WHATSAPP_GROUP_URL}`, `Join the WhatsApp group: ${WHATSAPP_GROUP_URL}`, `Junte-se ao grupo WhatsApp: ${WHATSAPP_GROUP_URL}`][t],
   ];
-  return lines.filter((l, i) => l || i === 4).join('\n');
+  return lines.filter((l, i) => l || i === 5).join('\n');
 }
 
 const CSS = `
@@ -103,6 +191,8 @@ export default function BestWishesPage() {
   const { locale, tx } = useI18n();
   const [params] = useSearchParams();
   const from = (params.get('de') ?? '').trim().slice(0, MAX_NAME);
+  // Cadeau d’une paroisse : ?p=<numéro dans la liste officielle>.
+  const parish = OFFICIAL_PARISHES.find((x) => x.n === Number(params.get('p')));
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -481,6 +571,23 @@ export default function BestWishesPage() {
     window.setTimeout(() => setEnv('open'), 1500);
   };
 
+  /** Télécharge (ou partage) l’image de statut de la paroisse. */
+  const saveStatus = async () => {
+    if (!parish) return;
+    const l = ({ fr: 0, en: 1, pt: 2 } as const)[locale];
+    const blob = await drawStatusImage(parish.name, parishVerse(parish.n), l, from);
+    if (!blob) return;
+    const file = new File([blob], `bonne-annee-2027-${parish.n}.jpg`, { type: 'image/jpeg' });
+    try {
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+    } catch { /* partage annulé : on télécharge */ }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+
   const replay = () => {
     setStep(0);
     motion.current.target += 360;
@@ -489,8 +596,8 @@ export default function BestWishesPage() {
   };
 
   const sender = mine || '';
-  const message = buildWishesMessage(sender, locale);
-  const shareUrl = buildWishesUrl(sender, locale);
+  const message = buildWishesMessage(sender, locale, parish?.n);
+  const shareUrl = buildWishesUrl(sender, locale, parish?.n);
   const onPrepare = (e: FormEvent) => {
     e.preventDefault();
     setMine(name.trim().slice(0, MAX_NAME));
@@ -542,6 +649,11 @@ export default function BestWishesPage() {
           </h1>
           {from && (
             <p className={`mt-1 text-sm text-white/85 transition-opacity duration-300 ${env === 'opening' ? 'opacity-0' : ''}`}>{tx(`De la part de ${from}`, `From ${from}`, `Da parte de ${from}`)}</p>
+          )}
+          {parish && (
+            <p className={`mt-3 rounded-full border border-gold-300/50 bg-gold-300/15 px-4 py-1.5 font-display text-lg font-bold text-gold-100 transition-opacity duration-300 ${env === 'opening' ? 'opacity-0' : ''}`}>
+              {tx('Pour', 'For', 'Para')} : {parish.name}
+            </p>
           )}
           <button
             type="button"
@@ -601,7 +713,9 @@ export default function BestWishesPage() {
           </p>
           </div>
           <p className="mv-pop mt-2 text-sm font-semibold text-white/85" style={{ animationDelay: '.3s' }}>
-            {tx('À tous les membres du groupe « Je suis KCCiste »', 'To all the members of the “Je suis KCCiste” group', 'A todos os membros do grupo «Je suis KCCiste»')}
+            {parish
+              ? tx(`À tous les membres · ${parish.name}`, `To all the members · ${parish.name}`, `A todos os membros · ${parish.name}`)
+              : tx('À tous les membres du groupe « Je suis KCCiste »', 'To all the members of the “Je suis KCCiste” group', 'A todos os membros do grupo «Je suis KCCiste»')}
           </p>
 
           {/* Le logo KCC en relief : on le touche, il tourne dans la lumière du ciel. */}
@@ -662,13 +776,17 @@ export default function BestWishesPage() {
             <div ref={finalRef} className="mv-pop mv-card mt-4 w-full rounded-3xl px-5 py-5" style={{ animationDelay: '.4s' }}>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-200">{tx('Paix à vous', 'Peace be with you', 'A paz esteja convosco')}</p>
               <p className="mt-3 text-[15px] leading-relaxed text-white/90">
-                {tx(
+                {parish ? tx(
+                  'Chers frères et sœurs de la paroisse, merci pour votre fidélité cette année. Entrons ensemble dans 2027, le cœur rempli de reconnaissance envers l’Éternel.',
+                  'Dear brothers and sisters of the parish, thank you for your faithfulness this year. Let us enter 2027 together, our hearts full of thanksgiving to the Eternal.',
+                  'Queridos irmãos e irmãs da paróquia, obrigado pela vossa fidelidade este ano. Entremos juntos em 2027, com o coração cheio de gratidão ao Eterno.',
+                ) : tx(
                   'Chers membres du groupe « Je suis KCCiste », merci pour chaque prière, chaque message et chaque vocal partagé cette année. Vous êtes notre famille. Entrons ensemble dans 2027, la main dans la main, le cœur rempli de reconnaissance envers l’Éternel.',
                   'Dear members of the “Je suis KCCiste” group, thank you for every prayer, every message and every voice note shared this year. You are our family. Let us enter 2027 together, hand in hand, our hearts full of thanksgiving to the Eternal.',
                   'Queridos membros do grupo «Je suis KCCiste», obrigado por cada oração, cada mensagem e cada áudio partilhado este ano. Vocês são a nossa família. Entremos juntos em 2027, de mãos dadas, com o coração cheio de gratidão ao Eterno.',
                 )}
               </p>
-              <p className="mt-3 font-display text-lg italic leading-relaxed text-white">
+              <p className={`mt-3 font-display italic leading-relaxed text-white ${parish ? "text-base" : "text-lg"}`}>
                 {tx(
                   '« Que l’Éternel te bénisse et te garde ! Que l’Éternel fasse rayonner sa face sur toi et te soit favorable ! Que l’Éternel dirige son regard vers toi et t’accorde la paix ! »',
                   '“May the Eternal bless you and keep you! May the Eternal make His face shine upon you and be gracious to you! May the Eternal turn His face toward you and grant you peace!”',
@@ -676,7 +794,21 @@ export default function BestWishesPage() {
                 )}
               </p>
               <p className="mt-2 text-sm text-gold-200/90">{tx('Nombres 6:24-26', 'Numbers 6:24-26', 'Números 6:24-26')}</p>
+              {parish && (() => {
+                const pv = parishVerse(parish.n);
+                return (
+                  <div className="mt-4 rounded-2xl bg-white/[0.06] px-4 py-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-200">{tx('La parole pour votre paroisse en 2027', 'The word for your parish in 2027', 'A palavra para a vossa paróquia em 2027')}</p>
+                    <p className="mt-2 font-display text-base italic leading-relaxed text-white">« {tx(...pv.text)} »</p>
+                    <p className="mt-1 text-sm text-gold-200/90">{tx(...pv.book)} {pv.place}</p>
+                    <button type="button" onClick={saveStatus} className="mt-3 inline-flex items-center gap-2 rounded-full bg-gold-300 px-4 py-2 text-sm font-bold text-night-950 hover:brightness-110">
+                      <Download className="h-4 w-4" aria-hidden /> {tx('Image pour mon statut', 'Image for my status', 'Imagem para o meu estado')}
+                    </button>
+                  </div>
+                );
+              })()}
               <p className="mt-4 font-display text-2xl font-semibold text-gold-100">{tx(`Bonne année ${YEAR} !`, `Happy New Year ${YEAR}!`, `Feliz Ano Novo ${YEAR}!`)}</p>
+              {parish && <p className="mt-1 font-display text-lg font-semibold text-gold-200">{parish.name}</p>}
               {from && <p className="mt-1 text-sm text-white/80">{tx(`De la part de ${from}`, `From ${from}`, `Da parte de ${from}`)}</p>}
             </div>
           )}

@@ -112,6 +112,7 @@ export default function BestWishesPage() {
   const stageRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLDivElement>(null);
   const orbRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const finalRef = useRef<HTMLDivElement>(null);
   const motion = useRef({ rot: 0, target: 0, tiltX: 0, tiltY: 0, heat: 0, rain: 0, last: 0 });
   const parts = useRef<Particle[]>([]);
   const stars = useRef<Star[]>([]);
@@ -124,6 +125,12 @@ export default function BestWishesPage() {
   const [copied, setCopied] = useState(false);
   const [mine, setMine] = useState('');
   const done = step >= WISHES.length;
+  // Au dernier vœu : le message final remplit l’écran (on le fait défiler en vue).
+  useEffect(() => {
+    if (!done) return;
+    const id = window.setTimeout(() => finalRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 800);
+    return () => window.clearTimeout(id);
+  }, [done]);
 
   usePageMeta({
     title: from ? tx(`💌 ${from} vous a envoyé un message surprise. Ouvrez-le !`, `💌 ${from} sent you a surprise message. Open it!`, `💌 ${from} enviou-lhe uma mensagem surpresa. Abra-a!`) : tx('💌 Vous avez reçu un message surprise. Ouvrez-le !', '💌 You have received a surprise message. Open it!', '💌 Recebeu uma mensagem surpresa. Abra-a!'),
@@ -580,7 +587,7 @@ export default function BestWishesPage() {
             </p>
           )}
           <div ref={titleRef} style={{ transformStyle: 'preserve-3d' }}>
-          <h1 className="mv-title-wrap mt-1 font-display text-[2.15rem] font-bold leading-[1.1] sm:text-5xl">
+          <h1 className={`mv-title-wrap mt-1 font-display font-bold leading-[1.1] transition-all duration-700 ${done ? "text-2xl" : "text-[2.15rem] sm:text-5xl"}`}>
             <span aria-hidden>🎉 </span>
             <span className="mv-title">{tx('MEILLEURS VŒUX À VOUS TOUS !', 'BEST WISHES TO YOU ALL!', 'VOTOS DE FELIZ ANO A TODOS!')}</span>
             <span aria-hidden> 🎉</span>
@@ -588,7 +595,7 @@ export default function BestWishesPage() {
           <p className="mt-2 flex items-center justify-center gap-3 font-display font-semibold">
             <span className="h-px w-10 bg-gradient-to-r from-transparent to-gold-300/80" aria-hidden />
             <span aria-hidden className="text-sm text-gold-100">✦</span>
-            <span className="mv-year text-5xl tracking-[0.12em]">{YEAR}</span>
+            <span className={`mv-year tracking-[0.12em] transition-all duration-700 ${done ? "text-3xl" : "text-5xl"}`}>{YEAR}</span>
             <span aria-hidden className="text-sm text-gold-100">✦</span>
             <span className="h-px w-10 bg-gradient-to-l from-transparent to-gold-300/80" aria-hidden />
           </p>
@@ -603,7 +610,7 @@ export default function BestWishesPage() {
             type="button"
             onClick={ignite}
             aria-label={tx('Toucher le logo KCC', 'Tap the KCC logo', 'Tocar no logótipo KCC')}
-            className="relative mt-8 aspect-square w-[min(64vw,250px)] touch-manipulation select-none outline-none [-webkit-tap-highlight-color:transparent]"
+            className={`relative aspect-square touch-manipulation transition-all duration-700 select-none outline-none [-webkit-tap-highlight-color:transparent] ${done ? "mt-4 w-[min(30vw,120px)]" : "mt-8 w-[min(64vw,250px)]"}`} 
           >
             {flashKey > 0 && <span key={`r${flashKey}`} className="mv-ring pointer-events-none absolute left-1/2 top-1/2 h-full w-full rounded-full border-4 border-gold-200/80" aria-hidden />}
             <div ref={glowRef} className="h-full w-full" style={{ perspective: '900px' }}>
@@ -628,7 +635,7 @@ export default function BestWishesPage() {
           </button>
 
           {/* Le vœu révélé par le dernier toucher. */}
-          <div className="mt-6 min-h-[8.5rem] w-full">
+          <div className={done ? "hidden" : "mt-6 min-h-[8.5rem] w-full"}>
             {step === 0 ? (
               <p className="mv-hint text-base font-semibold text-gold-100">
                 <span aria-hidden>👆 </span>
@@ -652,7 +659,7 @@ export default function BestWishesPage() {
           </div>
 
           {done && (
-            <div className="mv-pop mv-card mt-4 w-full rounded-3xl px-5 py-5" style={{ animationDelay: '.4s' }}>
+            <div ref={finalRef} className="mv-pop mv-card mt-4 w-full rounded-3xl px-5 py-5" style={{ animationDelay: '.4s' }}>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-200">{tx('Paix à vous', 'Peace be with you', 'A paz esteja convosco')}</p>
               <p className="mt-3 text-[15px] leading-relaxed text-white/90">
                 {tx(

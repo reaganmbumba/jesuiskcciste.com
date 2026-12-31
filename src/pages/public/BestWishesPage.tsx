@@ -16,7 +16,7 @@ import { useI18n, type Locale } from '@/i18n';
 
 const PATH = '/meilleurs-voeux';
 const YEAR = 2027;
-const SHARE_IMAGE = '/images/meilleurs-voeux-2027-partage.jpg';
+const SHARE_IMAGE = '/images/meilleurs-voeux-2027-enveloppe.jpg';
 const LOGO = '/images/logo-kcc.svg';
 const MAX_NAME = 40;
 const LAYERS = 7;
@@ -41,21 +41,23 @@ export function buildWishesUrl(from: string, locale: Locale): string {
   const q = new URLSearchParams();
   if (from) q.set('de', from);
   q.set('lang', locale);
+  q.set('v', '2');
   return `${PUBLIC_SITE_URL}${PATH}?${q.toString()}`;
 }
 
 export function buildWishesMessage(from: string, locale: Locale): string {
   const t = { fr: 0, en: 1, pt: 2 }[locale];
   const lines = [
-    ['🎉 MEILLEURS VŒUX À VOUS TOUS ! 🎉', '🎉 BEST WISHES TO YOU ALL! 🎉', '🎉 VOTOS DE FELIZ ANO A TODOS! 🎉'][t],
-    [`Touchez le logo KCC : il tourne dans la lumière du ciel et révèle mes vœux pour ${YEAR}.`, `Tap the KCC logo: it spins in the light from heaven and reveals my wishes for ${YEAR}.`, `Toque no logótipo KCC: ele gira na luz do céu e revela os meus votos para ${YEAR}.`][t],
+    ['💌 *MEILLEURS VŒUX À VOUS TOUS !*', '💌 *BEST WISHES TO YOU ALL!*', '💌 *VOTOS DE FELIZ ANO A TODOS!*'][t],
+    [`Vous avez reçu un message surprise pour ${YEAR}. Ouvrez l’enveloppe : le logo KCC en sort avec mes vœux.`, `You have received a surprise message for ${YEAR}. Open the envelope: the KCC logo comes out with my wishes.`, `Recebeu uma mensagem surpresa para ${YEAR}. Abra o envelope: o logótipo KCC sai com os meus votos.`][t],
+    ['👇 Ouvrez ici :', '👇 Open here:', '👇 Abra aqui:'][t],
     buildWishesUrl(from, locale),
     '',
     from ? [`De la part de ${from}`, `From ${from}`, `Da parte de ${from}`][t] : '',
     'Je suis KCCiste · https://jesuiskcciste.com',
     [`Rejoignez le groupe WhatsApp : ${WHATSAPP_GROUP_URL}`, `Join the WhatsApp group: ${WHATSAPP_GROUP_URL}`, `Junte-se ao grupo WhatsApp: ${WHATSAPP_GROUP_URL}`][t],
   ];
-  return lines.filter((l, i) => l || i === 3).join('\n');
+  return lines.filter((l, i) => l || i === 4).join('\n');
 }
 
 const CSS = `
@@ -79,6 +81,22 @@ const CSS = `
 .mv-flipin { transform-origin: 50% 0%; animation: mv-flipin .8s cubic-bezier(.2,.8,.3,1) both; }
 .mv-orb { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 9999px; background: radial-gradient(circle closest-side, #ffffff 0%, #fff6dc 22%, rgba(255,232,170,.55) 45%, rgba(255,226,150,0) 100%); }
 .mv-year { color: #F6D65E; text-shadow: 0 1px 0 #d9a92c, 0 2px 0 #c99a24, 0 3px 0 #b8891d, 0 4px 0 #a37817, 0 5px 0 #8d6611, 0 6px 10px rgba(0,0,0,.45), 0 0 24px rgba(255,220,140,.45); }
+@keyframes mv-badge { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.14) } }
+@keyframes mv-envfloat { 0%, 100% { transform: translateY(0) rotateX(8deg) rotateY(-6deg) } 50% { transform: translateY(-10px) rotateX(4deg) rotateY(6deg) } }
+@keyframes mv-envwiggle { 0%, 88%, 100% { rotate: 0deg } 91% { rotate: -4deg } 94% { rotate: 4deg } 97% { rotate: -2deg } }
+.mv-env { position: relative; width: min(80vw, 330px); aspect-ratio: 1.42; transform-style: preserve-3d; animation: mv-envfloat 4s ease-in-out infinite, mv-envwiggle 3.2s ease-in-out infinite; }
+.mv-env-back { position: absolute; inset: 0; border-radius: 18px; background: linear-gradient(160deg, #24407e, #0f1f47); border: 2px solid rgba(246,214,94,.75); box-shadow: 0 24px 50px rgba(0,0,0,.5), 0 0 40px rgba(255,236,190,.25); }
+.mv-env-letter { position: absolute; left: 7%; right: 7%; top: 8%; bottom: 8%; border-radius: 12px; background: linear-gradient(#fffaf0, #f3e3bb); display: grid; place-items: center; transition: transform .8s cubic-bezier(.2,.9,.3,1.2) .45s; z-index: 2; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.mv-env-pocket { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.mv-env-flap { position: absolute; left: 0; right: 0; top: 0; height: 62%; transform-origin: 50% 0; transform-style: preserve-3d; z-index: 4; transition: transform .7s cubic-bezier(.4,0,.2,1), z-index 0s .35s; }
+.mv-env-flap > div { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 50% 100%); backface-visibility: hidden; }
+.mv-env-seal { position: absolute; left: 50%; top: 62%; width: 30%; aspect-ratio: 1; transform: translate(-50%, -50%); z-index: 5; border-radius: 9999px; background: radial-gradient(circle at 35% 30%, #fff1b8, #f6d65e 35%, #c99a24 75%, #8d6611); box-shadow: 0 6px 16px rgba(0,0,0,.45), inset 0 -3px 6px rgba(0,0,0,.25), 0 0 22px rgba(255,220,140,.6); display: grid; place-items: center; transition: transform .5s ease, opacity .5s ease; }
+.mv-env-badge { position: absolute; right: -14px; top: -16px; z-index: 6; width: 52px; height: 52px; border-radius: 9999px; background: radial-gradient(circle at 35% 30%, #ff7a7a, #e53935 60%, #b71c1c); color: #fff; font-weight: 800; font-size: 26px; display: grid; place-items: center; box-shadow: 0 6px 14px rgba(0,0,0,.4); animation: mv-badge 1.1s ease-in-out infinite; transition: transform .3s ease, opacity .3s ease; }
+.mv-env.is-opening { animation: none; transform: rotateX(6deg); }
+.mv-env.is-opening .mv-env-flap { transform: rotateX(180deg); z-index: 1; }
+.mv-env.is-opening .mv-env-seal { transform: translate(-50%, -160%) scale(.4); opacity: 0; }
+.mv-env.is-opening .mv-env-badge { transform: scale(0); opacity: 0; }
+.mv-env.is-opening .mv-env-letter { transform: translateY(-62%) scale(1.05); }
 .mv-title-wrap { filter: drop-shadow(0 2px 14px rgba(255,220,140,.35)); }
 `;
 
@@ -101,6 +119,7 @@ export default function BestWishesPage() {
   const permAsked = useRef(false);
 
   const [step, setStep] = useState(0);
+  const [env, setEnv] = useState<'closed' | 'opening' | 'open'>('closed');
   const [flashKey, setFlashKey] = useState(0);
   const [name, setName] = useState('');
   const [copied, setCopied] = useState(false);
@@ -108,7 +127,7 @@ export default function BestWishesPage() {
   const done = step >= WISHES.length;
 
   usePageMeta({
-    title: from ? tx(`${from} vous souhaite ses meilleurs vœux`, `${from} sends you best wishes`, `${from} deseja-lhe os melhores votos`) : tx('🎉 Meilleurs vœux à vous tous !', '🎉 Best wishes to you all!', '🎉 Votos de feliz ano a todos!'),
+    title: from ? tx(`💌 ${from} vous a envoyé un message surprise. Ouvrez-le !`, `💌 ${from} sent you a surprise message. Open it!`, `💌 ${from} enviou-lhe uma mensagem surpresa. Abra-a!`) : tx('💌 Vous avez reçu un message surprise. Ouvrez-le !', '💌 You have received a surprise message. Open it!', '💌 Recebeu uma mensagem surpresa. Abra-a!'),
     description: tx(
       `Touchez le logo KCC : il tourne dans la lumière du ciel et révèle des vœux pour ${YEAR}. Puis envoyez-le à vos proches sur WhatsApp.`,
       `Tap the KCC logo: it spins in the light from heaven and reveals wishes for ${YEAR}. Then send it to your loved ones on WhatsApp.`,
@@ -436,6 +455,28 @@ export default function BestWishesPage() {
     });
   }, []);
 
+  /** Ouvrir l’enveloppe : le rabat s’ouvre, le sceau KCC saute, la lettre monte, puis la page apparaît. */
+  const openEnvelope = () => {
+    if (env !== 'closed') return;
+    if (!permAsked.current) {
+      permAsked.current = true;
+      const D = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
+      if (D?.requestPermission) void D.requestPermission().catch(() => undefined);
+    }
+    setEnv('opening');
+    playSound('combo', 2);
+    try { navigator.vibrate?.([60, 40, 120]); } catch { /* non pris en charge */ }
+    window.setTimeout(() => {
+      const m = motion.current;
+      m.heat = 1;
+      m.target += 720;
+      setFlashKey((k) => k + 1);
+      const wr = wrapRef.current?.getBoundingClientRect();
+      if (wr) burst(wr.width / 2, wr.height * 0.45, 90, ['#FFFFFF', '#FFF6D8', '#F6D65E'], 5);
+    }, 900);
+    window.setTimeout(() => setEnv('open'), 1500);
+  };
+
   const replay = () => {
     setStep(0);
     motion.current.target += 360;
@@ -486,7 +527,55 @@ export default function BestWishesPage() {
         </button>
       </div>
 
-      <div className="relative z-20 h-full overflow-y-auto overscroll-contain">
+      {/* L’enveloppe fermée, avec le sceau KCC : on la touche pour ouvrir le message. */}
+      {env !== 'open' && (
+        <div className={`absolute inset-0 z-[25] flex flex-col items-center justify-center px-6 text-center text-white transition-opacity duration-500 ${env === 'opening' ? 'pointer-events-none opacity-0 [transition-delay:1050ms]' : ''}`}>
+          <p className={`text-xs font-semibold uppercase tracking-[0.22em] text-gold-200 transition-opacity duration-300 ${env === 'opening' ? 'opacity-0' : ''}`}>
+            {tx('Vous avez reçu', 'You have received', 'Recebeu')}
+          </p>
+          <h1 className={`mv-title-wrap mt-1 font-display text-3xl font-bold leading-tight transition-opacity duration-300 ${env === 'opening' ? 'opacity-0' : ''}`}>
+            <span className="mv-title">{tx('un message surprise !', 'a surprise message!', 'uma mensagem surpresa!')}</span>
+          </h1>
+          {from && (
+            <p className={`mt-1 text-sm text-white/85 transition-opacity duration-300 ${env === 'opening' ? 'opacity-0' : ''}`}>{tx(`De la part de ${from}`, `From ${from}`, `Da parte de ${from}`)}</p>
+          )}
+          <button
+            type="button"
+            onClick={openEnvelope}
+            aria-label={tx('Ouvrir l’enveloppe', 'Open the envelope', 'Abrir o envelope')}
+            className="mt-12 touch-manipulation outline-none [-webkit-tap-highlight-color:transparent]"
+            style={{ perspective: '1000px' }}
+          >
+            <div className={`mv-env ${env === 'opening' ? 'is-opening' : ''}`}>
+              <div className="mv-env-back" />
+              <div className="mv-env-letter">
+                <img src={LOGO} alt="" className="h-[58%] w-auto drop-shadow-[0_2px_6px_rgba(141,102,17,.5)]" draggable={false} />
+              </div>
+              <svg className="mv-env-pocket" viewBox="0 0 142 100" preserveAspectRatio="none" aria-hidden>
+                <defs>
+                  <linearGradient id="mvp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2b4b8f" /><stop offset="1" stopColor="#14275a" /></linearGradient>
+                </defs>
+                <path d="M2 4 L71 58 L140 4 L140 92 Q140 98 134 98 L8 98 Q2 98 2 92 Z" fill="url(#mvp)" />
+                <path d="M2 96 L60 50 M140 96 L82 50" stroke="rgba(246,214,94,.55)" strokeWidth="1" fill="none" />
+              </svg>
+              <div className="mv-env-flap">
+                <div style={{ background: 'linear-gradient(180deg, #34589f, #1c3772)', borderTop: '2px solid rgba(246,214,94,.75)' }} />
+                <div style={{ background: 'linear-gradient(180deg, #e9d7a8, #cdb37a)', transform: 'rotateX(180deg)' }} />
+              </div>
+              <div className="mv-env-seal">
+                <img src={LOGO} alt="" className="h-[74%] w-[74%] [filter:brightness(.55)_sepia(1)_saturate(2)]" draggable={false} />
+              </div>
+              <span className="mv-env-badge" aria-hidden>1</span>
+            </div>
+          </button>
+          <p className={`mv-hint mt-12 text-base font-semibold text-gold-100 transition-opacity duration-300 ${env === 'opening' ? 'opacity-0' : ''}`}>
+            <span aria-hidden>👆 </span>
+            {tx('Touchez l’enveloppe pour l’ouvrir', 'Tap the envelope to open it', 'Toque no envelope para o abrir')}
+          </p>
+        </div>
+      )}
+
+      <div className={`relative z-20 h-full overflow-y-auto overscroll-contain transition-opacity duration-700 ${env === 'open' ? '' : 'pointer-events-none opacity-0'}`}>
         <div data-mv-top className="mx-auto flex min-h-full max-w-md flex-col items-center px-5 pb-10 pt-16 text-center text-white" style={{ perspective: '800px' }}>
           {from && (
             <p className="mv-pop text-xs font-semibold uppercase tracking-[0.2em] text-gold-200/90">

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, Copy, Search, Share2 } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { OFFICIAL_PARISHES, PARISH_COUNTRIES, type ParishCountry } from '@/content/paroisses';
 import { useI18n, type Locale } from '@/i18n';
@@ -14,6 +14,11 @@ import { buildWishesMessage, buildWishesUrl } from './BestWishesPage';
 const MAX_NAME = 40;
 
 /** Message WhatsApp avec toutes les paroisses, un lien après chaque nom. */
+/** Lien court d'une paroisse : jesuiskcciste.com/v/41 (redirige vers son enveloppe). */
+export function shortWishesUrl(n: number, locale: Locale): string {
+  return `jesuiskcciste.com/v/${n}${locale === 'fr' ? '' : locale === 'en' ? 'e' : 'p'}`;
+}
+
 export function buildParishListMessage(from: string, locale: Locale): string {
   const t = { fr: 0, en: 1, pt: 2 }[locale];
   const head = [
@@ -21,7 +26,8 @@ export function buildParishListMessage(from: string, locale: Locale): string {
     ['Bonne année 2027 ! Cherchez votre paroisse et touchez le lien pour ouvrir son enveloppe : une parole pour 2027, une bénédiction et une image pour votre statut.', 'Happy New Year 2027! Find your parish and tap the link to open its envelope: a word for 2027, a blessing and an image for your status.', 'Feliz Ano Novo 2027! Procure a sua paróquia e toque no link para abrir o envelope: uma palavra para 2027, uma bênção e uma imagem para o seu estado.'][t],
     '',
   ];
-  const rows = OFFICIAL_PARISHES.map((p) => `${p.name} 👉 ${buildWishesUrl(from, locale, p.n)}`);
+  // Lien court (WhatsApp ne permet pas de cacher un lien derrière « clique ici »).
+  const rows = OFFICIAL_PARISHES.map((p) => `${p.name} 👉 ${shortWishesUrl(p.n, locale)}`);
   const foot = ['', from ? [`De la part de ${from}`, `From ${from}`, `Da parte de ${from}`][t] : '', 'Je suis KCCiste · https://jesuiskcciste.com'].filter((l, i) => l || i === 0);
   return [...head, ...rows, ...foot].join('\n');
 }
@@ -70,7 +76,7 @@ export default function ParishGiftsPage() {
         <p className="text-center text-xs font-semibold uppercase tracking-[0.22em] text-gold-200">{tx('Bonne année 2027', 'Happy New Year 2027', 'Feliz Ano Novo 2027')}</p>
         <h1 className="mt-1 text-center font-display text-3xl font-bold text-gold-100">{tx('🎁 Un cadeau pour chaque paroisse', '🎁 A gift for every parish', '🎁 Um presente para cada paróquia')}</h1>
         <p className="mx-auto mt-2 max-w-md text-center text-sm text-white/80">
-          {tx('Touchez « 👉 ici » après le nom de votre paroisse : son enveloppe KCC s’ouvre avec une parole pour 2027, une bénédiction et une image pour votre statut.', 'Tap “👉 here” after your parish name: its KCC envelope opens with a word for 2027, a blessing and an image for your status.', 'Toque em «👉 aqui» depois do nome da sua paróquia: o envelope KCC abre com uma palavra para 2027, uma bênção e uma imagem para o seu estado.')}
+          {tx('Touchez « 👉 clique ici » après le nom de votre paroisse : son enveloppe KCC s’ouvre avec une parole pour 2027, une bénédiction et une image pour votre statut.', 'Tap “👉 tap here” after your parish name: its KCC envelope opens with a word for 2027, a blessing and an image for your status.', 'Toque em «👉 toque aqui» depois do nome da sua paróquia: o envelope KCC abre com uma palavra para 2027, uma bênção e uma imagem para o seu estado.')}
         </p>
 
         <div className="mt-6 grid gap-2 rounded-3xl border border-gold-300/30 bg-white/[0.06] p-4">
@@ -97,7 +103,7 @@ export default function ParishGiftsPage() {
                   <li key={p.n} className="flex items-center gap-3 px-4 py-2.5">
                     <span className="min-w-0 flex-1 text-sm text-white/90">{p.name}</span>
                     <Link to={`/meilleurs-voeux${path}`} className="shrink-0 rounded-full bg-gold-300 px-3 py-1 text-sm font-bold text-night-950 hover:brightness-110">
-                      👉 {tx('ici', 'here', 'aqui')}
+                      👉 {tx('clique ici', 'tap here', 'toque aqui')}
                     </Link>
                     <a href={`https://wa.me/?text=${encodeURIComponent(buildWishesMessage(name, locale, p.n))}`} target="_blank" rel="noopener noreferrer" aria-label={tx(`Envoyer le cadeau de ${p.name} sur WhatsApp`, `Send the ${p.name} gift on WhatsApp`, `Enviar o presente de ${p.name} no WhatsApp`)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#25D366] text-white">
                       <Share2 className="h-4 w-4" aria-hidden />
@@ -114,4 +120,13 @@ export default function ParishGiftsPage() {
       </div>
     </div>
   );
+}
+
+/** /v/:code → /meilleurs-voeux?p=… (code = numéro, suivi de e pour anglais ou p pour portugais). */
+export function ShortWishesRedirect() {
+  const { code = '' } = useParams();
+  const m = /^(\d{1,3})([ep]?)$/.exec(code);
+  if (!m) return <Navigate to="/meilleurs-voeux/paroisses" replace />;
+  const lang = m[2] === 'e' ? 'en' : m[2] === 'p' ? 'pt' : 'fr';
+  return <Navigate to={`/meilleurs-voeux?p=${m[1]}&lang=${lang}&v=2`} replace />;
 }
